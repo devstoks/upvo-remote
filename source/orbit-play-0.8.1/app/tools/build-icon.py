@@ -19,8 +19,8 @@ def main():
     # so builds would no longer match the released source.
     source = QImage(str(ROOT / 'web/brand/icon.png'))
     if source.isNull():
-        raise RuntimeError('Invalid Orbit Play icon PNG')
-    iconset = BUILD / 'OrbitPlay.iconset'
+        raise RuntimeError('Invalid UPVO Remote icon PNG')
+    iconset = BUILD / 'UPVORemote.iconset'
     iconset.mkdir(parents=True, exist_ok=True)
     for size in (16, 32, 128, 256, 512):
         for scale in (1, 2):
@@ -31,7 +31,7 @@ def main():
             if not canvas.save(str(iconset / f'icon_{size}x{size}{suffix}.png'), 'PNG'):
                 raise RuntimeError('Cannot save app icon')
     if sys.platform == 'darwin':
-        subprocess.run(['iconutil', '-c', 'icns', str(iconset), '-o', str(BUILD / 'OrbitPlay.icns')], check=True)
+        subprocess.run(['iconutil', '-c', 'icns', str(iconset), '-o', str(BUILD / 'UPVORemote.icns')], check=True)
     # Windows reads PNG-compressed ICO entries; 256 is the largest it accepts.
     sizes = [(16, 'icon_16x16.png'), (32, 'icon_32x32.png'), (64, 'icon_32x32@2x.png'),
              (128, 'icon_128x128.png'), (256, 'icon_256x256.png')]
@@ -42,7 +42,7 @@ def main():
     for size, data in images:
         entries += struct.pack('<BBBBHHII', size % 256, size % 256, 0, 0, 1, 32, len(data), offset)
         offset += len(data)
-    (BUILD / 'OrbitPlay.ico').write_bytes(header + entries + b''.join(data for _, data in images))
+    (BUILD / 'UPVORemote.ico').write_bytes(header + entries + b''.join(data for _, data in images))
     resources = BUILD / 'package-resources'
     resources.mkdir(parents=True, exist_ok=True)
     (resources / 'orbit-play.png').write_bytes((iconset / 'icon_256x256@2x.png').read_bytes())

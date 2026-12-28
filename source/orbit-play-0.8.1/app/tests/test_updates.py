@@ -22,7 +22,7 @@ class VersionTests(unittest.TestCase):
             self.assertFalse(updates.newer(invalid, '0.1.0'))
 
     def test_release_page_is_built_from_the_version_only(self):
-        self.assertEqual(updates.release_page('0.4.0'), 'https://github.com/saawant12/orbit-play-ps5/releases/tag/v0.4.0')
+        self.assertEqual(updates.release_page('0.4.0'), 'https://github.com/devstoks/upvo-remote/releases/tag/v0.4.0')
         with self.assertRaises(ValueError):
             updates.release_page('0.4.0?x=1')
 
@@ -33,7 +33,7 @@ class VersionTests(unittest.TestCase):
             self.assertEqual(updates.fetch_latest(), '0.4.0')
         request = opened.call_args[0][0]
         self.assertEqual(request.full_url, updates.LATEST)
-        self.assertTrue(request.get_header('User-agent').startswith('Orbit-Play/'))
+        self.assertTrue(request.get_header('User-agent').startswith('UPVO-Remote/'))
         for body in [{'tag_name': '0.4.0'}, {'tag_name': 'v0.4'}, [], {'name': 'v0.4.0'}]:
             with self.subTest(body=body), patch('orbit_play.updates.urllib.request.urlopen', respond(body)), self.assertRaises(ValueError):
                 updates.fetch_latest()
@@ -63,7 +63,7 @@ class ServiceUpdateTests(unittest.TestCase):
         self.service.check_updates()
         self.assertEqual(self.latest.call_count, 2)
         self.service.start('open_update', {})
-        self.assertEqual(self.opened, ['https://github.com/saawant12/orbit-play-ps5/releases/tag/v99.0.0'])
+        self.assertEqual(self.opened, ['https://github.com/devstoks/upvo-remote/releases/tag/v99.0.0'])
 
     def test_a_failed_check_is_retried_and_recorded_without_detail(self):
         self.latest.side_effect = OSError('offline private-detail')

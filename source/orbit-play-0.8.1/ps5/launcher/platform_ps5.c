@@ -40,11 +40,11 @@ static int prepare(void) {
 }
 
 static int register_title(void) {
-    int result = install_title ? install_title("ORPL00001", "/user/app/", NULL)
+    int result = install_title ? install_title("UPVR00001", "/user/app/", NULL)
                                : sceAppInstUtilAppInstallAll(NULL);
     if (result)
         orbit_play_launcher_record_error(install_title ? "register-title" : "register-app-scan", 0, result);
-    printf("Orbit Play launcher registration (%s): 0x%x\n", registration_method, result);
+    printf("UPVO Remote launcher registration (%s): 0x%x\n", registration_method, result);
     return result ? -1 : 0;
 }
 

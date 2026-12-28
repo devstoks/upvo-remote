@@ -186,7 +186,7 @@ class SocketTests(unittest.TestCase):
         self.assertIn("second ['press_circle', 'release_circle', 'press_square', 'release_square']", result.stdout)
 
     def test_stop_from_orbit_play_removes_the_control_files(self):
-        # Orbit Play stops a player with SIGTERM; the player must still close its controls.
+        # UPVO Remote stops a player with SIGTERM; the player must still close its controls.
         import signal, tempfile, time
         folder = Path(tempfile.mkdtemp())
         player = subprocess.Popen([sys.executable, '-c', textwrap.dedent(f'''
@@ -231,7 +231,7 @@ class SocketTests(unittest.TestCase):
 
             from orbit_play import control
             app = QApplication([])
-            window = QMainWindow(); window.setWindowTitle('Orbit Play Player · ps5-2'); window.show()
+            window = QMainWindow(); window.setWindowTitle('UPVO Remote Player · ps5-2'); window.show()
             folder = Path(tempfile.mkdtemp())
             remote = RemoteControl(Mock(), folder, window); remote.start()
             answer = []
@@ -246,7 +246,7 @@ class SocketTests(unittest.TestCase):
         ''')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('pid matches True', result.stdout)
-        self.assertIn('title Orbit Play Player · ps5-2', result.stdout)
+        self.assertIn('title UPVO Remote Player · ps5-2', result.stdout)
         self.assertIn('window None', result.stdout)
 
 
@@ -268,11 +268,11 @@ class ChoosePs5Tests(unittest.TestCase):
 
 class AppCommandTests(unittest.TestCase):
     def test_the_app_runs_control_without_loading_the_player(self):
-        # The built app is the command (OrbitPlay control ...), so no Python install is needed.
+        # The built app is the command (UPVORemote control ...), so no Python install is needed.
         result = run('''
             import atexit, runpy, sys
             atexit.register(lambda: print('qt loaded', 'PyQt6' in sys.modules))
-            sys.argv = ['OrbitPlay', 'control', '--state-dir', '/nonexistent-orbit-play', 'status']
+            sys.argv = ['UPVORemote', 'control', '--state-dir', '/nonexistent-orbit-play', 'status']
             runpy.run_path('tools/entry.py', run_name='__main__')
         ''')
         self.assertEqual(result.returncode, 2, result.stderr)
@@ -281,12 +281,12 @@ class AppCommandTests(unittest.TestCase):
         self.assertIn('qt loaded False', result.stdout)
         usage = run('''
             import runpy, sys
-            sys.argv = ['/Applications/Orbit Play.app/Contents/MacOS/OrbitPlay', 'control']
+            sys.argv = ['/Applications/UPVO Remote.app/Contents/MacOS/UPVORemote', 'control']
             sys.executable = sys.argv[0]
             runpy.run_path('tools/entry.py', run_name='__main__')
         ''')
         self.assertEqual(usage.returncode, 1, usage.stderr)
-        self.assertIn('  OrbitPlay control press cross', usage.stdout)
+        self.assertIn('  UPVORemote control press cross', usage.stdout)
         self.assertNotIn('{prog}', usage.stdout)
 
     def test_without_unix_sockets_or_a_saved_port_no_player_is_listening(self):
@@ -392,7 +392,7 @@ class CopyNameTests(unittest.TestCase):
         from orbit_play.storage import copy_name, default_path
         self.assertEqual(copy_name(None), '')
         self.assertEqual(copy_name(str(default_path())), '')
-        self.assertEqual(copy_name('~/OrbitPlay/ps5-2'), 'ps5-2')
+        self.assertEqual(copy_name('~/UPVORemote/ps5-2'), 'ps5-2')
 
 
 if __name__ == '__main__':

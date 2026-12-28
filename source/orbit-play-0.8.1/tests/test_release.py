@@ -54,7 +54,7 @@ class ReleaseTests(unittest.TestCase):
                 list(archive['source_files'](self.root))
 
     def test_versions_and_bundled_helper_must_match(self):
-        app=self.root/'Orbit Play.app'
+        app=self.root/'UPVO Remote.app'
         resources=app/'Contents/Resources';(resources/'resources').mkdir(parents=True)
         helper=self.root/'helper.elf';helper.write_bytes(b'fixture helper')
         (resources/'resources/orbit-play.elf').write_bytes(helper.read_bytes())
@@ -68,8 +68,8 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):release['validate_pair'](app,helper,'0.1.0-beta.1')
 
     def test_the_mac_player_app_inside_the_bundle_holds_the_helper(self):
-        app=self.root/'Orbit Play.app'
-        resources=app/'Contents/Helpers/Orbit Play Player.app/Contents/Resources';(resources/'resources').mkdir(parents=True)
+        app=self.root/'UPVO Remote.app'
+        resources=app/'Contents/Helpers/UPVO Remote Player.app/Contents/Resources';(resources/'resources').mkdir(parents=True)
         (app/'Contents/Resources').mkdir()  # only the icon stays in the outer bundle
         helper=self.root/'helper.elf';helper.write_bytes(b'fixture helper')
         (resources/'resources/orbit-play.elf').write_bytes(helper.read_bytes())
@@ -126,7 +126,7 @@ class ReleaseTests(unittest.TestCase):
         helper=self.root/'orbit-play.elf';helper.write_bytes(b'helper')
         node=self.root/'link/dist/node/linux-arm64/orbit-link-node';node.parent.mkdir(parents=True);node.write_bytes(b'node')
         dist=self.root/'dist';builds=dist/'linux-arm64';builds.mkdir(parents=True)
-        installer=builds/'OrbitPlay-0.2.0-beta.1-linux-arm64.AppImage';installer.write_bytes(b'appimage')
+        installer=builds/'UPVORemote-0.2.0-beta.1-linux-arm64.AppImage';installer.write_bytes(b'appimage')
         def record(**changes):
             data={'version':'0.2.0-beta.1','platform':'linux-arm64','file':installer.name,
                   'sha256':hashlib.sha256(b'appimage').hexdigest(),

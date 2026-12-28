@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=Orbit Play
+Name=UPVO Remote
 Comment=Local PS5 Remote Play
-Exec=OrbitPlay
+Exec=UPVORemote
 Icon=orbit-play
 Categories=Game;
 Terminal=false

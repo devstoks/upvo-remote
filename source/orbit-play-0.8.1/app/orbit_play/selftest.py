@@ -10,7 +10,7 @@ from . import __version__, link
 def run():
     for name in ("index.html", "style.css", "app.js", "brand/orbit-mark.png",
                  "brand/orbit-play-wordmark.png", "brand/bitpress-background.png",
-                 "brand/icon.png", "fonts/PixelifySans.ttf", "fonts/OFL.txt"):
+                 "brand/icon.png", "fonts/Outfit.ttf", "fonts/OFL.txt"):
         if not (ROOT / "web" / name).is_file():
             raise RuntimeError("Missing interface resource: " + name)
     helper = ROOT / "resources" / "orbit-play.elf"

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identidade da UPVO -->
+    <color name="md_primary">#B78AFF</color>
+    <color name="md_on_primary">#260A55</color>
+    <color name="md_primary_container">#5A1FC0</color>
+    <color name="md_on_primary_container">#EBDDFF</color>
+    <color name="md_secondary">#C9B6EE</color>
+    <color name="md_on_secondary">#2B1F45</color>
+    <color name="md_secondary_container">#2A2040</color>
+    <color name="md_on_secondary_container">#E8DDFF</color>
+    <color name="md_tertiary">#8FB4FF</color>
+    <color name="md_on_tertiary">#0B2757</color>
+    <color name="md_tertiary_container">#1E3D77</color>
+    <color name="md_on_tertiary_container">#D8E4FF</color>
+    <color name="md_error">#FFB4AB</color>
+    <color name="md_on_error">#690005</color>
+    <color name="md_error_container">#93000A</color>
+    <color name="md_on_error_container">#FFDAD6</color>
+    <color name="md_background">#050407</color>
+    <color name="md_surface">#050407</color>
+    <color name="md_on_surface">#F6F2FC</color>
+    <color name="md_surface_variant">#2E2540</color>
+    <color name="md_on_surface_variant">#A6A0B1</color>
+    <color name="md_surface_container_lowest">#030205</color>
+    <color name="md_surface_container_low">#0A0710</color>
+    <color name="md_surface_container">#100A19</color>
+    <color name="md_surface_container_high">#181024</color>
+    <color name="md_surface_container_highest">#211730</color>
+    <color name="md_outline">#7D748C</color>
+    <color name="md_outline_variant">#2E2540</color>
+    <color name="md_inverse_surface">#F6F2FC</color>
+    <color name="md_inverse_on_surface">#100A19</color>
+    <color name="md_inverse_primary">#6F22E6</color>
+
+    <!-- Console states -->
+    <color name="state_ready">#8BD88F</color>
+    <color name="state_standby">#F4C06C</color>
+    <color name="state_unknown">#A08C86</color>
+
+    <color name="accent">@color/md_primary</color>
+
+    <color name="stream_text">@android:color/white</color>
+    <color name="stream_background">@android:color/black</color>
+    <color name="stream_overlay_background">#99000000</color>
+
+    <color name="control_primary">#22ffffff</color>
+    <color name="control_pressed">#88ffffff</color>
+
+    <color name="item_delete_background">#B71C1C</color>
+</resources>

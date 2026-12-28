@@ -1,4 +1,4 @@
-"""Build and verify both Orbit Play components, then assemble one local release."""
+"""Build and verify both UPVO Remote components, then assemble one local release."""
 import argparse
 import hashlib
 import json
@@ -29,7 +29,7 @@ def digest(path):
 
 def validate_pair(app, helper, version):
     # Since 0.6.0 the bundled files live in the player app inside the Mac bundle.
-    player = app / 'Contents/Helpers/Orbit Play Player.app'
+    player = app / 'Contents/Helpers/UPVO Remote Player.app'
     resources = (player if player.is_dir() else app) / 'Contents/Resources'
     manifest = json.loads((resources / 'resources/helper.json').read_text())
     if (resources / 'VERSION').read_text().strip() != version or manifest.get('version') != version:
@@ -43,7 +43,7 @@ def validate_pair(app, helper, version):
 
 def write_metadata(directory, version, artifacts, hardware_verified=False):
     manifest = {
-        'product': 'Orbit Play', 'version': version, 'protocol': 3,
+        'product': 'UPVO Remote', 'version': version, 'protocol': 3,
         'hardware_verified': hardware_verified, 'mac_signing': 'ad-hoc', 'notarized': False,
         'first_launch': 'Privacy & Security → Open Anyway if macOS blocks the app; '
                         'More info → Run anyway if Windows SmartScreen warns',
@@ -83,7 +83,7 @@ def platform_builds(dist, version, helper, source):
     dist/windows-x64 folder here."""
     found = {}
     for name in PLATFORMS:
-        for record_path in sorted((Path(dist) / name).glob(f'OrbitPlay-{version}-*.build.json')):
+        for record_path in sorted((Path(dist) / name).glob(f'UPVORemote-{version}-*.build.json')):
             record = json.loads(record_path.read_text())
             installer = record_path.parent / record['file']
             if (record.get('version') != version or record.get('platform') != name
@@ -139,9 +139,9 @@ def main():
     run([python, mac / 'tools/package.py', '--helper', helper, '--installer'])
     host = 'macos-arm64' if platform.machine() == 'arm64' else 'macos-x64'
     dist = ROOT / 'dist'
-    app = dist / host / 'Orbit Play.app'
+    app = dist / host / 'UPVO Remote.app'
     run([python, mac / 'tools/verify-mac.py', app])
-    dmg = dist / host / f'OrbitPlay-{version}-{host}.dmg'
+    dmg = dist / host / f'UPVORemote-{version}-{host}.dmg'
     run(['hdiutil', 'verify', dmg])
     validate_pair(app, helper, version)
     host_inventory = dist / host / f'native-{host}.json'

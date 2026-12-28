@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Press the Orbit Play player's controller buttons from a script, whichever app is in front.
+"""Press the UPVO Remote player's controller buttons from a script, whichever app is in front.
 
-Turn on "Let other apps on this computer control the player" in Orbit Play's
+Turn on "Let other apps on this computer control the player" in UPVO Remote's
 playback settings and start a stream, then:
 
   {prog} press cross            press and release (100 ms)
@@ -12,14 +12,14 @@ playback settings and start a stream, then:
   {prog} status
 
 Choose the PS5 on every command: put --state-dir DIR before the command, or
-set ORBIT_PLAY_STATE_DIR. DIR is the folder of the copy of Orbit Play that
-streams that PS5: ~/Library/Application Support/Orbit Play on a Mac,
-~/.config/orbit-play on Linux or %APPDATA%\\Orbit Play on Windows for the normal
+set ORBIT_PLAY_STATE_DIR. DIR is the folder of the copy of UPVO Remote that
+streams that PS5: ~/Library/Application Support/UPVO Remote on a Mac,
+~/.config/orbit-play on Linux or %APPDATA%\\UPVO Remote on Windows for the normal
 copy, or the --state-dir another copy was started with. Without a choice the command refuses, so a forgotten
 setting never presses buttons on another PS5:
 
-  {prog} --state-dir ~/OrbitPlay/ps5-b press cross
-  ORBIT_PLAY_STATE_DIR=~/OrbitPlay/ps5-b {prog} press cross
+  {prog} --state-dir ~/UPVORemote/ps5-b press cross
+  ORBIT_PLAY_STATE_DIR=~/UPVORemote/ps5-b {prog} press cross
 
 Buttons: cross circle square triangle up down left right l1 r1 l2 r2 l3 r3
 options create ps touchpad. Stick x and y go from -1 to 1 (y -1 is up).
@@ -27,7 +27,7 @@ A timed command returns once it has been released. Prints the player's JSON
 reply. Exit status: 0 done, 1 refused (or no PS5 chosen), 2 no player is listening.
 """
 # Standard library only, and no imports from the rest of the app: the built app runs this as
-# `OrbitPlay control`, and the file also works on its own, copied anywhere as orbit-player-control.
+# `UPVORemote control`, and the file also works on its own, copied anywhere as orbit-player-control.
 import json
 import os
 from pathlib import Path

@@ -49,9 +49,9 @@ class IdentityStorageTests(unittest.TestCase):
             Store()
 
     def test_default_folder_for_each_platform(self):
-        self.assertEqual(default_path('darwin', {}), self.home / 'Library/Application Support/Orbit Play')
-        self.assertEqual(default_path('win32', {'APPDATA': '/fixture/Roaming'}), Path('/fixture/Roaming/Orbit Play'))
-        self.assertEqual(default_path('win32', {}), self.home / 'AppData/Roaming/Orbit Play')
+        self.assertEqual(default_path('darwin', {}), self.home / 'Library/Application Support/UPVO Remote')
+        self.assertEqual(default_path('win32', {'APPDATA': '/fixture/Roaming'}), Path('/fixture/Roaming/UPVO Remote'))
+        self.assertEqual(default_path('win32', {}), self.home / 'AppData/Roaming/UPVO Remote')
         self.assertEqual(default_path('linux', {'XDG_CONFIG_HOME': '/fixture/config'}), Path('/fixture/config/orbit-play'))
         for value in ({}, {'XDG_CONFIG_HOME': ''}, {'XDG_CONFIG_HOME': 'relative'}):
             self.assertEqual(default_path('linux', value), self.home / '.config/orbit-play')

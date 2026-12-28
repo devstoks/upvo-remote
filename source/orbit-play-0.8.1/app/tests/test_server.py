@@ -28,7 +28,7 @@ class ServerTests(unittest.TestCase):
     def test_static_ui_needs_no_secrets(self):
         status,body,headers=self.request("/")
         self.assertEqual(status,200);self.assertIn(b"Connect your console",body)
-        self.assertIn(b'<title>Orbit Play</title>',body)
+        self.assertIn(b'<title>UPVO Remote</title>',body)
         self.assertNotIn(b'Smoothflow',body)
         self.assertNotIn(self.server.token.encode(),body)
         self.assertIn("frame-ancestors 'none'",headers["Content-Security-Policy"])
@@ -42,7 +42,7 @@ class ServerTests(unittest.TestCase):
             ('/brand/orbit-mark.png', 'image/png', b'\x89PNG'),
             ('/brand/orbit-play-wordmark.png', 'image/png', b'\x89PNG'),
             ('/brand/bitpress-background.png', 'image/png', b'\x89PNG'),
-            ('/fonts/PixelifySans.ttf', 'font/ttf', b'\x00\x01\x00\x00'),
+            ('/fonts/Outfit.ttf', 'font/ttf', b'\x00\x01\x00\x00'),
         ]:
             with self.subTest(path=path):
                 status, body, headers = self.request(path)

@@ -1,9 +1,9 @@
-Orbit Play {version}
+UPVO Remote {version}
 Linux · x64 or arm64
 
 RUN ON LINUX
 
-1. Make the AppImage executable: chmod +x OrbitPlay-{version}-linux-*.AppImage
+1. Make the AppImage executable: chmod +x UPVORemote-{version}-linux-*.AppImage
 2. Run it. If your system needs FUSE for AppImages, install your distribution's
    libfuse2 package, or run the AppImage with --appimage-extract-and-run.
 
@@ -11,9 +11,9 @@ CONNECT YOUR PS5
 
 1. Load your jailbreak and stay logged into the PS5 profile you want to use.
    Open Payload Manager, or enable an ELF loader.
-2. In Orbit Play, choose Console setup, enter the PS5's local IP address and
-   choose Start helper on PS5. Orbit Play sends the helper included with this
-   {version} release and starts it. If an older Orbit Play helper is still
+2. In UPVO Remote, choose Console setup, enter the PS5's local IP address and
+   choose Start helper on PS5. UPVO Remote sends the helper included with this
+   {version} release and starts it. If an older UPVO Remote helper is still
    running, stop it in Payload Manager or restart the PS5 first.
 3. Enter the six-digit code shown on the PS5 to trust this computer.
 4. Pair locally, then start playing. The PS5 remembers this computer, so the
@@ -28,8 +28,8 @@ tested setup and beta status.
 PLAY AWAY FROM HOME
 
 At home, choose Console setup → Play away from home → Turn on. Away from home,
-open Orbit Play and choose Start playing. Not at home? On the PS5, open the Orbit
-Play icon and choose Play away from home → Get a code; then in Orbit Play choose
+open UPVO Remote and choose Start playing. Not at home? On the PS5, open the Orbit
+Play icon and choose Play away from home → Get a code; then in UPVO Remote choose
 Console setup → Not at home? Set up from anywhere. Keep the PS5 on (not in Rest
 Mode), online and running the helper.
 

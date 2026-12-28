@@ -11,8 +11,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* Orbit Play's own home-screen icon opens its page; it is not something to play. */
-#define OWN_TITLE "ORPL00001"
+/* UPVO Remote's own home-screen icon opens its page; it is not something to play. */
+#define OWN_TITLE "UPVR00001"
 static const char *const app_roots[] = {"/user/app", "/mnt/ext0/user/app", "/mnt/ext0/ps5/user/app",
                                         "/mnt/ext1/user/app", "/mnt/ext1/ps5/user/app"};
 static const char *const meta_roots[] = {"/user/appmeta", "/user/appmeta/external"};

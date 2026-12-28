@@ -1,4 +1,4 @@
-; Orbit Play's Windows setup program: a Start menu entry and an uninstaller, for this user only.
+; UPVO Remote's Windows setup program: a Start menu entry and an uninstaller, for this user only.
 ; Built by tools/package.py with Inno Setup 6 (ISCC), from the same app folder as the zip.
 ;
 ; The app goes into its own folder inside the install folder, under the name the zip uses, so the
@@ -12,22 +12,22 @@
 [Setup]
 ; The same ID in every version: a newer setup replaces an older install. updater.py uses it to
 ; keep the version in Windows' list of installed apps right after a self-update.
-AppId={{8E6C1F0B-5C0F-4B3A-9E07-0E3B6A0C5D21}
-AppName=Orbit Play
+AppId={{6E46F2EB-4463-4EF5-A083-52FBE9145234}
+AppName=UPVO Remote
 AppVersion={#Version}
-AppVerName=Orbit Play {#Version}
+AppVerName=UPVO Remote {#Version}
 AppPublisher=Orbit
-AppPublisherURL=https://orbitplay.dev
-AppSupportURL=https://github.com/saawant12/orbit-play-ps5/issues
-DefaultDirName={localappdata}\Programs\Orbit Play
+AppPublisherURL=https://github.com/devstoks/upvo-remote
+AppSupportURL=https://github.com/devstoks/upvo-remote/issues
+DefaultDirName={localappdata}\Programs\UPVO Remote
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
 OutputDir={#Output}
-OutputBaseFilename=OrbitPlay-{#Version}-windows-x64-setup
+OutputBaseFilename=UPVORemote-{#Version}-windows-x64-setup
 SetupIconFile={#Icon}
-UninstallDisplayName=Orbit Play
-UninstallDisplayIcon={app}\Orbit Play\OrbitPlay.exe
+UninstallDisplayName=UPVO Remote
+UninstallDisplayIcon={app}\UPVO Remote\UPVORemote.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -41,21 +41,21 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [InstallDelete]
 ; A copy that updated itself holds files no setup listed: start from an empty app folder.
-Type: filesandordirs; Name: "{app}\Orbit Play"
+Type: filesandordirs; Name: "{app}\UPVO Remote"
 
 [Files]
-Source: "{#Folder}\*"; DestDir: "{app}\Orbit Play"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#Folder}\*"; DestDir: "{app}\UPVO Remote"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Orbit Play"; Filename: "{app}\Orbit Play\OrbitPlay.exe"
-Name: "{autodesktop}\Orbit Play"; Filename: "{app}\Orbit Play\OrbitPlay.exe"; Tasks: desktopicon
+Name: "{autoprograms}\UPVO Remote"; Filename: "{app}\UPVO Remote\UPVORemote.exe"
+Name: "{autodesktop}\UPVO Remote"; Filename: "{app}\UPVO Remote\UPVORemote.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\Orbit Play\OrbitPlay.exe"; Description: "{cm:LaunchProgram,Orbit Play}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\UPVO Remote\UPVORemote.exe"; Description: "{cm:LaunchProgram,UPVO Remote}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; The app folder as the last self-update left it, and what an interrupted update may have left.
-; Pairings and settings live in %APPDATA%\Orbit Play and are kept.
-Type: filesandordirs; Name: "{app}\Orbit Play"
-Type: filesandordirs; Name: "{app}\.Orbit Play.update"
-Type: filesandordirs; Name: "{app}\.Orbit Play.old"
+; Pairings and settings live in %APPDATA%\UPVO Remote and are kept.
+Type: filesandordirs; Name: "{app}\UPVO Remote"
+Type: filesandordirs; Name: "{app}\.UPVO Remote.update"
+Type: filesandordirs; Name: "{app}\.UPVO Remote.old"

@@ -1,5 +1,5 @@
 """One step of the away-from-home test, run on the computer. Each step is a
-new process, like opening Orbit Play again; its state stays in /tmp/orbit-play.
+new process, like opening UPVO Remote again; its state stays in /tmp/orbit-play.
    scenario.py home CODE   trust the console and turn on play away from home
    scenario.py away        find the console through Orbit Link and use its ports
    scenario.py back CODE   at home again: direct connection (trusted again after

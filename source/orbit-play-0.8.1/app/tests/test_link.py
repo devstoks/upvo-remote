@@ -485,7 +485,7 @@ class NodeTests(unittest.TestCase):
         with patch.dict('os.environ', {'ORBIT_LINK_NO_PORTMAP': '1'}):
             self.node.start()
         process = self.node.process
-        # Orbit Play went away without stopping it: its end of the pipe closes.
+        # UPVO Remote went away without stopping it: its end of the pipe closes.
         process.stdin.close()
         process.wait(timeout=5)
         self.node.process = None

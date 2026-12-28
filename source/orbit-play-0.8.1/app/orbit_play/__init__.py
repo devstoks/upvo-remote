@@ -1,4 +1,4 @@
-"""Orbit Play: local PS5 pairing and playback."""
+"""UPVO Remote: local PS5 pairing and playback."""
 from pathlib import Path
 import sys
 

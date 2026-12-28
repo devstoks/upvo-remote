@@ -16,6 +16,7 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
@@ -126,7 +127,15 @@ class OrbitActivity: Activity()
 	{
 		content.removeAllViews()
 		actions.clear()
-		add(text(getString(R.string.orbit_title), 28f).apply { typeface = Typeface.DEFAULT_BOLD }, 0)
+		val header = LinearLayout(this).apply {
+			setGravity(Gravity.CENTER_VERTICAL)
+			addView(ImageView(context).apply { setImageResource(R.mipmap.ic_launcher) }, dp(56), dp(56))
+			addView(text(getString(R.string.orbit_title), 28f).apply {
+				typeface = Typeface.DEFAULT_BOLD
+				setPadding(dp(14), 0, 0, 0)
+			})
+		}
+		add(header, 0)
 		val paired = store.identity != null && store.mac >= 0
 		if(paired && !pairing)
 		{

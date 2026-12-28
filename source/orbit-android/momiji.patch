@@ -1,5 +1,5 @@
 diff --git a/android/app/build.gradle b/android/app/build.gradle
-index 266363ea..cd1a1e1d 100644
+index 266363ea..3b3b6301 100644
 --- a/android/app/build.gradle
 +++ b/android/app/build.gradle
 @@ -26,11 +26,12 @@ android {
@@ -7,14 +7,14 @@ index 266363ea..cd1a1e1d 100644
      ndkVersion '26.1.10909125'
      defaultConfig {
 -        applicationId "io.github.yazanj082.momiji"
-+        applicationId "io.github.devstoks.orbitmobile"
++        applicationId "io.github.devstoks.upvoremote"
 +        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
          minSdk 24
          targetSdk 36
 -        versionCode 33
 -        versionName "1.2.1"
-+        versionCode 1
-+        versionName "0.1.0-exp2"
++        versionCode 2
++        versionName "0.2.0-beta1"
          externalNativeBuild {
              cmake {
                  // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),
@@ -175,14 +175,365 @@ index 1e155fc2..40145aa3 100644
  	private fun startSession(session: Session)
  	{
  		_state.value = StreamStateConnecting
+diff --git a/android/app/src/main/java/com/metallic/chiaki/settings/SettingsFragment.kt b/android/app/src/main/java/com/metallic/chiaki/settings/SettingsFragment.kt
+index c14cfca8..8a32400f 100644
+--- a/android/app/src/main/java/com/metallic/chiaki/settings/SettingsFragment.kt
++++ b/android/app/src/main/java/com/metallic/chiaki/settings/SettingsFragment.kt
+@@ -244,35 +244,25 @@ class SettingsFragment: PreferenceFragmentCompat(), TitleFragment
+ 		}
+ 	}
+ 
+-	/** An email with the app version and the device filled in, as those matter for most problems */
++	/** An issue with the app version and the device filled in, as those matter for most problems */
+ 	private fun sendFeedback()
+ 	{
+-		val email = getString(R.string.feedback_email)
+-		val subject = getString(R.string.feedback_subject, BuildConfig.VERSION_NAME)
++		val issues = getString(R.string.issues_url)
+ 		val body = getString(R.string.feedback_body, BuildConfig.VERSION_NAME, BuildConfig.FLAVOR,
+ 			"${Build.MANUFACTURER} ${Build.MODEL}", Build.VERSION.RELEASE, Build.VERSION.SDK_INT)
+-		// Some mail apps only read the mailto address, others only the extras
+-		val uri = Uri.parse("mailto:$email?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}")
+-		val intent = Intent(Intent.ACTION_SENDTO, uri).apply {
+-			putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
+-			putExtra(Intent.EXTRA_SUBJECT, subject)
+-			putExtra(Intent.EXTRA_TEXT, body)
++		try
++		{
++			startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$issues/new?body=${Uri.encode(body)}")))
+ 		}
+-		// TVs rarely have a usable email app, and Android TV's placeholder for one does nothing
+-		if(!Preferences(requireContext()).isTv)
++		catch(e: ActivityNotFoundException)
+ 		{
+-			try
+-			{
+-				startActivity(intent)
+-				return
+-			}
+-			catch(e: ActivityNotFoundException) {}
++			// TV boxes may come without a browser
++			MaterialAlertDialogBuilder(requireContext())
++				.setTitle(R.string.preferences_about_feedback_title)
++				.setMessage(issues)
++				.setPositiveButton(android.R.string.ok, null)
++				.show()
+ 		}
+-		MaterialAlertDialogBuilder(requireContext())
+-			.setTitle(R.string.preferences_about_feedback_title)
+-			.setMessage(getString(R.string.feedback_no_email_app, email, getString(R.string.issues_url)))
+-			.setPositiveButton(android.R.string.ok, null)
+-			.show()
+ 	}
+ 
+ 	/** The details of Custom, which away from home can use too */
+diff --git a/android/app/src/main/res/values-ar/strings.xml b/android/app/src/main/res/values-ar/strings.xml
+index d5b191f8..e33d37d5 100644
+--- a/android/app/src/main/res/values-ar/strings.xml
++++ b/android/app/src/main/res/values-ar/strings.xml
+@@ -74,25 +74,25 @@
+     <string name="regist_running_info">أبقِ الرمز ظاهرًا على شاشة جهاز الألعاب حتى ينتهي التسجيل.</string>
+     <string name="regist_success_title">تم تسجيل جهاز الألعاب</string>
+     <string name="regist_success_title_named">تم تسجيل %s</string>
+-    <string name="regist_success_info">يمكنك الآن اللعب عليه من Momiji متى كان يعمل أو في وضع الراحة.</string>
++    <string name="regist_success_info">يمكنك الآن اللعب عليه من UPVO Remote متى كان يعمل أو في وضع الراحة.</string>
+     <string name="regist_failed_title">لم ينجح التسجيل</string>
+     <string name="regist_failed_info">تأكد من أن صلاحية الرمز على جهاز الألعاب لم تنتهِ، وأن هذا الجهاز على الشبكة نفسها التي عليها جهاز الألعاب، ثم حاول مجددًا.</string>
+-    <string name="regist_again_failed_info">تأكد من أن الرمز من الملف الشخصي الذي تريد اللعب به وأن صلاحيته لم تنتهِ، وأن هذا الجهاز على الشبكة نفسها التي عليها جهاز الألعاب، ثم حاول مجددًا. وحتى ذلك الحين، يبقى Momiji يلعب بالحساب السابق.</string>
++    <string name="regist_again_failed_info">تأكد من أن الرمز من الملف الشخصي الذي تريد اللعب به وأن صلاحيته لم تنتهِ، وأن هذا الجهاز على الشبكة نفسها التي عليها جهاز الألعاب، ثم حاول مجددًا. وحتى ذلك الحين، يبقى UPVO Remote يلعب بالحساب السابق.</string>
+     <string name="action_start_playing">ابدأ اللعب</string>
+     <string name="action_done">تم</string>
+     <string name="action_show_details">إظهار التفاصيل</string>
+     <string name="action_hide_details">إخفاء التفاصيل</string>
+     <string name="title_regist">تسجيل جهاز ألعاب</string>
+-    <string name="regist_subtitle">اربط Momiji بجهاز الألعاب في ثلاث خطوات.</string>
++    <string name="regist_subtitle">اربط UPVO Remote بجهاز الألعاب في ثلاث خطوات.</string>
+     <string name="title_regist_again">تغيير حساب PSN</string>
+     <string name="regist_again_subtitle">سجّل %s مجددًا بالحساب الذي تريد اللعب به. على جهاز الألعاب، انتقل أولًا إلى الملف الشخصي لذلك الحساب: يجب أن يأتي رمز الخطوة 3 منه.</string>
+     <string name="regist_step_console">جهاز الألعاب</string>
+     <string name="regist_step_account">حسابك على PlayStation</string>
+     <string name="regist_step_pin">رمز الربط</string>
+-    <string name="regist_account_info">يحتاج التسجيل إلى مُعرّف حسابك على PSN، ويمكن لتطبيق Momiji إيجاده لك:</string>
++    <string name="regist_account_info">يحتاج التسجيل إلى مُعرّف حسابك على PSN، ويمكن لتطبيق UPVO Remote إيجاده لك:</string>
+     <string name="regist_guide_sign_in">سجّل الدخول بحساب Sony. تعمل مفاتيح المرور وكلمات المرور المحفوظة كالمعتاد.</string>
+     <string name="regist_guide_redirect">تُفتح صفحة لا يظهر فيها سوى «redirect».</string>
+-    <string name="regist_guide_leaf">اضغط زر الورقة هذا في المتصفح، فيملأ Momiji مُعرّف حسابك.</string>
++    <string name="regist_guide_leaf">اضغط زر الورقة هذا في المتصفح، فيملأ UPVO Remote مُعرّف حسابك.</string>
+     <string name="psn_sign_in_reminder">بعد تسجيل الدخول، اضغط زر الورقة في صفحة «redirect».</string>
+     <string name="hint_regist_host">المضيف</string>
+     <string name="regist_broadcast">إرسال عام (Broadcast)</string>
+@@ -100,23 +100,23 @@
+     <string name="regist_option_ps4_ge_7">PS4 ≥ 7.0, &lt; 8</string>
+     <string name="regist_option_ps4_ge_8">PS4 ≥ 8.0</string>
+     <string name="action_psn_sign_in">تسجيل الدخول بحساب Sony</string>
+-    <string name="psn_sign_in_info">لا يقرأ Momiji سوى مُعرّف حسابك، ولا يحتفظ بأي شيء آخر.</string>
++    <string name="psn_sign_in_info">لا يقرأ UPVO Remote سوى مُعرّف حسابك، ولا يحتفظ بأي شيء آخر.</string>
+     <string name="title_psn_sign_in">تسجيل الدخول إلى PlayStation Network</string>
+     <string name="psn_sign_in_fetching">جارٍ جلب مُعرّف حسابك…</string>
+     <string name="psn_sign_in_failed">تعذّر الحصول على مُعرّف حسابك</string>
+     <string name="psn_sign_in_no_code">لم تُرسل Sony رمز تسجيل الدخول.</string>
+     <string name="psn_sign_in_done">تم ملء مُعرّف الحساب</string>
+     <string name="action_try_again">إعادة المحاولة</string>
+-    <string name="action_psn_sign_in_finish">الإنهاء في Momiji</string>
+-    <string name="action_psn_sign_in_in_app">لا يظهر زر الورقة؟ سجّل الدخول داخل Momiji</string>
+-    <string name="internet_play_sign_in_in_app">تسجيل الدخول داخل Momiji</string>
++    <string name="action_psn_sign_in_finish">الإنهاء في UPVO Remote</string>
++    <string name="action_psn_sign_in_in_app">لا يظهر زر الورقة؟ سجّل الدخول داخل UPVO Remote</string>
++    <string name="internet_play_sign_in_in_app">تسجيل الدخول داخل UPVO Remote</string>
+     <string name="internet_play_sign_in_in_app_summary">إذا لم يظهر زر الورقة في المتصفح بعد تسجيل الدخول</string>
+     <string name="psn_sign_in_not_finished">سجّل الدخول أولًا، ثم اضغط زر الورقة في الصفحة التي يظهر فيها «redirect».</string>
+     <string name="psn_sign_in_signing_in">جارٍ تسجيل الدخول…</string>
+     <string name="psn_sign_in_failed_internet_play">تعذّر تسجيل الدخول</string>
+     <string name="action_not_now">ليس الآن</string>
+     <string name="shortcut_play_console">العب على %s</string>
+-    <string name="shortcut_console_removed">لم يعد جهاز الألعاب هذا مسجّلًا في Momiji</string>
++    <string name="shortcut_console_removed">لم يعد جهاز الألعاب هذا مسجّلًا في UPVO Remote</string>
+     <string name="shortcut_pin_failed">لم تقبل الشاشة الرئيسية الاختصار</string>
+     <string name="action_add_to_home_screen">إضافة إلى الشاشة الرئيسية</string>
+     <string name="tile_open">فتح</string>
+@@ -127,7 +127,7 @@
+     <string name="widget_play_description">للعب على آخر جهاز ألعاب لعبت عليه</string>
+     <string name="widget_play_subtitle">%s · اضغط للعب</string>
+     <string name="widget_play_none">اضغط للفتح</string>
+-    <string name="tv_channel_name">أجهزة الألعاب في Momiji</string>
++    <string name="tv_channel_name">أجهزة الألعاب في UPVO Remote</string>
+     <string name="tv_program_description">%s · اختر للعب</string>
+     <string name="connect_host_looking">جارٍ البحث عن %s…</string>
+     <string name="connect_host_your_console">جهاز الألعاب</string>
+@@ -147,7 +147,7 @@
+     <string name="internet_play_sign_out_confirm">هل تريد تسجيل الخروج من PlayStation Network؟ سيحتاج اللعب خارج المنزل بعدها إلى تسجيل دخول جديد.</string>
+     <string name="internet_play_about">طريقة العمل</string>
+     <string name="internet_play_how_title">خارج المنزل</string>
+-    <string name="internet_play_how">تظهر أجهزة الألعاب المرتبطة بحسابك على PSN في الشاشة الرئيسية عندما لا تكون على الشبكة نفسها التي عليها هذا الجهاز. ويتصل بها Momiji عندئذٍ عبر PlayStation Network، كما يفعل تطبيق اللعب عن بُعد الرسمي، ويشغّلها من وضع الراحة.</string>
++    <string name="internet_play_how">تظهر أجهزة الألعاب المرتبطة بحسابك على PSN في الشاشة الرئيسية عندما لا تكون على الشبكة نفسها التي عليها هذا الجهاز. ويتصل بها UPVO Remote عندئذٍ عبر PlayStation Network، كما يفعل تطبيق اللعب عن بُعد الرسمي، ويشغّلها من وضع الراحة.</string>
+     <string name="internet_play_console_title">على جهاز الألعاب</string>
+     <string name="internet_play_console">فعّل اللعب عن بُعد. ومن أجل وضع الراحة، فعّل أيضًا «البقاء متصلًا بالإنترنت» و«تمكين تشغيل جهاز PS5 من الشبكة» في إعدادات توفير الطاقة. ولا يمكن الوصول إلى جهاز PS4 إلا إذا كان جهاز PS4 الأساسي في حسابك.</string>
+     <string name="internet_play_router_title">الراوتر في منزلك</string>
+@@ -302,7 +302,7 @@
+     <string name="preferences_motion_enabled_title">الحركة</string>
+     <string name="preferences_motion_enabled_summary">استخدام مستشعرات الحركة في وحدة التحكم (DualSense وDualShock 4)، أو مستشعرات الجهاز إن لم تتوفر، لحركة وحدة التحكم</string>
+     <string name="preferences_home_screen_title">البدء مع الجهاز</string>
+-    <string name="preferences_home_screen_summary">عرض Momiji كشاشة رئيسية، ليبدأ جهاز التلفزيون به مباشرةً</string>
++    <string name="preferences_home_screen_summary">عرض UPVO Remote كشاشة رئيسية، ليبدأ جهاز التلفزيون به مباشرةً</string>
+     <string name="action_android_settings">إعدادات Android</string>
+     <string name="preferences_dualsense_enabled_title">ميزات DualSense (PS5)</string>
+     <string name="preferences_dualsense_enabled_summary">المشغّلات التكيّفية وشريط الإضاءة والاهتزاز اللمسي، الذي يعمل كاهتزاز. تحتاج المشغّلات التكيّفية إلى وحدة DualSense وإلى الوصول إلى جهاز HID الخاص بها</string>
+@@ -315,9 +315,8 @@
+     <string name="action_rest_mode">تحويل إلى وضع الراحة</string>
+     <string name="preferences_about_feedback_title">إرسال ملاحظات</string>
+     <string name="preferences_about_feedback_summary">أبلغ عن مشكلة أو اقترح فكرة عبر البريد الإلكتروني</string>
+-    <string name="feedback_subject">ملاحظات حول Momiji %s</string>
+-    <string name="feedback_body">\n\n\n---\nMomiji %1$s (%2$s)\nالجهاز: %3$s\nAndroid %4$s (API %5$d)</string>
+-    <string name="feedback_no_email_app">أرسل ملاحظاتك بالبريد الإلكتروني إلى %1$s، أو افتح بلاغًا على %2$s. شكرًا لك!</string>
++    <string name="feedback_subject">ملاحظات حول UPVO Remote %s</string>
++    <string name="feedback_body">\n\n\n---\nUPVO Remote %1$s (%2$s)\nالجهاز: %3$s\nAndroid %4$s (API %5$d)</string>
+     <string name="rest_mode_running">جارٍ تحويل %s إلى وضع الراحة…</string>
+     <string name="rest_mode_done">يتحوّل %s إلى وضع الراحة</string>
+     <string name="rest_mode_failed">تعذّر تحويل %s إلى وضع الراحة. تأكد من أنه يعمل وعلى الشبكة نفسها التي عليها هذا الجهاز.</string>
+@@ -337,7 +336,7 @@
+     <string name="second_screen_menu">قائمة البث</string>
+     <string name="action_save">حفظ</string>
+     <string name="rename_console_title">إعادة تسمية جهاز الألعاب</string>
+-    <string name="rename_console_hint">الاسم في Momiji واختصاراته</string>
++    <string name="rename_console_hint">الاسم في UPVO Remote واختصاراته</string>
+     <string name="rename_console_reset">استخدام %s</string>
+     <string name="session_logs_empty_info">لا توجد سجلات جلسات.</string>
+     <string name="registered_hosts_empty_info">لا توجد أجهزة ألعاب مسجّلة.</string>
+@@ -345,25 +344,25 @@
+     <string name="display_hosts_empty_discovery_off_info">ابحث في شبكتك للعثور على جهاز الألعاب، أو أضفه بنفسك.</string>
+     <string name="display_hosts_empty_discovery_on_info">جارٍ البحث في شبكتك… يجب أن يكون جهاز الألعاب يعمل أو في وضع الراحة، وعلى الشبكة نفسها.</string>
+     <string name="display_hosts_empty_vpn_info">شبكة VPN مفعّلة، وقد تُخفي أجهزة الألعاب على شبكتك المنزلية. أوقفها، أو اسمح باتصالات الشبكة المحلية (LAN) في تطبيق VPN.</string>
+-    <string name="support_info">تطبيق Momiji مجاني ومفتوح المصدر. إن أعجبك، يمكنك دعم تطويره.</string>
++    <string name="support_info">تطبيق UPVO Remote مجاني ومفتوح المصدر. إن أعجبك، يمكنك دعم تطويره.</string>
+     <string name="support_prompt_title">شكرًا لأنك تلعب</string>
+-    <string name="support_prompt_text">لعبت أكثر من 10 ساعات مع Momiji. التطبيق مجاني، بلا إعلانات، ويطوّره مطوّر واحد.</string>
++    <string name="support_prompt_text">لعبت أكثر من 10 ساعات مع UPVO Remote. التطبيق مجاني، بلا إعلانات، ويطوّره مطوّر واحد.</string>
+     <string name="support_prompt_dismiss">إغلاق</string>
+-    <string name="action_support">ادعم Momiji</string>
++    <string name="action_support">ادعم UPVO Remote</string>
+     <string name="preferences_category_title_about">حول التطبيق</string>
+     <string name="preferences_about_version">الإصدار %s · مجاني ومفتوح المصدر بموجب ترخيص AGPL-3.0</string>
+     <string name="preferences_about_source_title">الشيفرة المصدرية</string>
+     <string name="preferences_about_credits_title">مبني على Chiaki</string>
+-    <string name="preferences_about_credits_summary">مبني على Chiaki من Florian Märkl، وchiaki-ng من Street Pea، ونسخة Android من SalamiTheMan، مع جميع المساهمين فيها. تطبيق Momiji غير تابع لشركة Sony Interactive Entertainment.</string>
++    <string name="preferences_about_credits_summary">مبني على Chiaki من Florian Märkl، وchiaki-ng من Street Pea، ونسخة Android من SalamiTheMan، مع جميع المساهمين فيها. Momiji, Orbit Play. تطبيق UPVO Remote غير تابع لشركة Sony Interactive Entertainment.</string>
+ 
+     <!-- Why a console can't be found or a stream ended -->
+     <string name="help_title_console_busy">جهاز الألعاب مشغول</string>
+     <string name="help_title_couldnt_connect">تعذّر الاتصال</string>
+     <string name="help_title_stream_ended">انتهى البث</string>
+-    <string name="help_unreachable">تعذّر على Momiji الوصول إلى جهاز الألعاب. تأكد من أنه يعمل أو في وضع الراحة، وعلى الشبكة نفسها التي عليها هذا الجهاز، ومن عدم تشغيل VPN.</string>
++    <string name="help_unreachable">تعذّر على UPVO Remote الوصول إلى جهاز الألعاب. تأكد من أنه يعمل أو في وضع الراحة، وعلى الشبكة نفسها التي عليها هذا الجهاز، ومن عدم تشغيل VPN.</string>
+     <string name="help_rp_in_use">اللعب عن بُعد قيد الاستخدام على جهاز الألعاب، من جهاز آخر أو من جلسة لم تُغلق بعد. أنهِ الجلسة الأخرى أو انتظر قليلًا، ثم أعد الاتصال.</string>
+     <string name="help_rp_crash">توقف اللعب عن بُعد عن العمل على جهاز الألعاب. أعد تشغيل جهاز الألعاب، ثم أعد الاتصال.</string>
+-    <string name="help_rp_version">إصدار اللعب عن بُعد على جهاز الألعاب غير معروف لتطبيق Momiji. حدّث برنامج نظام جهاز الألعاب، ثم أعد الاتصال.</string>
++    <string name="help_rp_version">إصدار اللعب عن بُعد على جهاز الألعاب غير معروف لتطبيق UPVO Remote. حدّث برنامج نظام جهاز الألعاب، ثم أعد الاتصال.</string>
+     <string name="help_refused">رفض جهاز الألعاب الاتصال. تأكد من أن اللعب عن بُعد مفعّل. وقد يحتاج جهاز الألعاب الذي يستيقظ للتو إلى بضع ثوانٍ أخرى.</string>
+     <string name="help_not_allowed">اللعب عن بُعد غير مسموح للحساب الذي سُجّل به جهاز الألعاب. على جهاز الألعاب، فعّل اللعب عن بُعد وأنت مسجّل الدخول بذلك الحساب، أو سجّل مجددًا بالحساب الذي تلعب به: «تغيير حساب PSN» في قائمة جهاز الألعاب.</string>
+     <string name="help_register_again">لم يعد جهاز الألعاب يقبل هذا التسجيل. سجّله مجددًا: «تغيير حساب PSN» في قائمة جهاز الألعاب.</string>
 diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
-index 833f1531..7cc0629f 100644
+index 833f1531..46e7392e 100644
 --- a/android/app/src/main/res/values/strings.xml
 +++ b/android/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
  <resources>
 -    <string name="app_name" translatable="false">Momiji</string>
-+    <string name="app_name" translatable="false">Orbit Mobile</string>
++    <string name="app_name" translatable="false">UPVO Remote</string>
      <string name="title_settings">Settings</string>
      <string name="alert_message_standby_wakeup">The console is in rest mode. Wake it up and connect as soon as it\'s ready, instead of connecting right away?</string>
      <string name="alert_message_session_create_error">Failed to create Session: %s</string>
+@@ -75,25 +75,25 @@
+     <string name="regist_running_info">Keep the code on your console\'s screen until this finishes.</string>
+     <string name="regist_success_title">Your console is registered</string>
+     <string name="regist_success_title_named">%s is registered</string>
+-    <string name="regist_success_info">You can now play on it from Momiji whenever it\'s on or in rest mode.</string>
++    <string name="regist_success_info">You can now play on it from UPVO Remote whenever it\'s on or in rest mode.</string>
+     <string name="regist_failed_title">Registration didn\'t work</string>
+     <string name="regist_failed_info">Make sure the code on your console hasn\'t expired and that this device is on the same network as the console. Then try again.</string>
+-    <string name="regist_again_failed_info">Make sure the code comes from the profile you want to play as and hasn\'t expired, and that this device is on the same network as the console. Then try again. Until then, Momiji keeps playing as the earlier account.</string>
++    <string name="regist_again_failed_info">Make sure the code comes from the profile you want to play as and hasn\'t expired, and that this device is on the same network as the console. Then try again. Until then, UPVO Remote keeps playing as the earlier account.</string>
+     <string name="action_start_playing">Start playing</string>
+     <string name="action_done">Done</string>
+     <string name="action_show_details">Show details</string>
+     <string name="action_hide_details">Hide details</string>
+     <string name="title_regist">Register a console</string>
+-    <string name="regist_subtitle">Link Momiji to your console in three steps.</string>
++    <string name="regist_subtitle">Link UPVO Remote to your console in three steps.</string>
+     <string name="title_regist_again">Change PSN account</string>
+     <string name="regist_again_subtitle">Register %s again with the account you want to play as. On the console, switch to that account\'s profile first: the code in step 3 has to come from it.</string>
+     <string name="regist_step_console">Your console</string>
+     <string name="regist_step_account">Your PlayStation account</string>
+     <string name="regist_step_pin">Link code</string>
+-    <string name="regist_account_info">Registration needs your PSN Account ID. Momiji can find it for you:</string>
++    <string name="regist_account_info">Registration needs your PSN Account ID. UPVO Remote can find it for you:</string>
+     <string name="regist_guide_sign_in">Sign in with your Sony account. Passkeys and saved passwords work as usual.</string>
+     <string name="regist_guide_redirect">A page opens that only says “redirect”.</string>
+-    <string name="regist_guide_leaf">Tap this leaf button in the browser. Momiji then fills in your Account ID.</string>
++    <string name="regist_guide_leaf">Tap this leaf button in the browser. UPVO Remote then fills in your Account ID.</string>
+     <string name="psn_sign_in_reminder">After signing in, tap the leaf button on the “redirect” page.</string>
+     <string name="hint_regist_host">Host</string>
+     <string name="regist_broadcast">Broadcast</string>
+@@ -102,16 +102,16 @@
+     <string name="regist_option_ps4_ge_8">PS4 ≥ 8.0</string>
+     <string name="regist_option_ps5" translatable="false">PS5</string>
+     <string name="action_psn_sign_in">Sign in with Sony</string>
+-    <string name="psn_sign_in_info">Momiji only reads your Account ID and keeps nothing else.</string>
++    <string name="psn_sign_in_info">UPVO Remote only reads your Account ID and keeps nothing else.</string>
+     <string name="title_psn_sign_in">PlayStation Network sign-in</string>
+     <string name="psn_sign_in_fetching">Getting your Account ID…</string>
+     <string name="psn_sign_in_failed">Couldn\'t get your Account ID</string>
+     <string name="psn_sign_in_no_code">Sony didn\'t return a sign-in code.</string>
+     <string name="psn_sign_in_done">Account ID filled in</string>
+     <string name="action_try_again">Try again</string>
+-    <string name="action_psn_sign_in_finish">Finish in Momiji</string>
+-    <string name="action_psn_sign_in_in_app">No leaf button? Sign in inside Momiji</string>
+-    <string name="internet_play_sign_in_in_app">Sign in inside Momiji</string>
++    <string name="action_psn_sign_in_finish">Finish in UPVO Remote</string>
++    <string name="action_psn_sign_in_in_app">No leaf button? Sign in inside UPVO Remote</string>
++    <string name="internet_play_sign_in_in_app">Sign in inside UPVO Remote</string>
+     <string name="internet_play_sign_in_in_app_summary">If the browser shows no leaf button after signing in</string>
+     <string name="psn_sign_in_not_finished">Sign in first. Then tap the leaf button on the page that says \"redirect\".</string>
+     <string name="psn_sign_in_signing_in">Signing in…</string>
+@@ -120,7 +120,7 @@
+ 
+     <!-- Shortcuts, the Quick Settings tile and the widget -->
+     <string name="shortcut_play_console">Play %s</string>
+-    <string name="shortcut_console_removed">This console is no longer registered in Momiji</string>
++    <string name="shortcut_console_removed">This console is no longer registered in UPVO Remote</string>
+     <string name="shortcut_pin_failed">The home screen didn\'t take the shortcut</string>
+     <string name="action_add_to_home_screen">Add to home screen</string>
+     <string name="tile_open">Open</string>
+@@ -131,7 +131,7 @@
+     <string name="widget_play_description">Plays the console you played last</string>
+     <string name="widget_play_subtitle">%s · Tap to play</string>
+     <string name="widget_play_none">Tap to open</string>
+-    <string name="tv_channel_name">Momiji consoles</string>
++    <string name="tv_channel_name">UPVO Remote consoles</string>
+     <string name="tv_program_description">%s · Select to play</string>
+     <string name="connect_host_looking">Looking for %s…</string>
+     <string name="connect_host_your_console">your console</string>
+@@ -153,7 +153,7 @@
+     <string name="internet_play_sign_out_confirm">Sign out of PlayStation Network? Playing away from home needs a new sign-in afterwards.</string>
+     <string name="internet_play_about">How it works</string>
+     <string name="internet_play_how_title">Away from home</string>
+-    <string name="internet_play_how">The consoles of your PSN account show up on the main screen when they aren\'t on the same network as this device. Momiji then connects to them through PlayStation Network, like the official Remote Play app, and wakes them up from rest mode.</string>
++    <string name="internet_play_how">The consoles of your PSN account show up on the main screen when they aren\'t on the same network as this device. UPVO Remote then connects to them through PlayStation Network, like the official Remote Play app, and wakes them up from rest mode.</string>
+     <string name="internet_play_console_title">On your console</string>
+     <string name="internet_play_console">Turn on Remote Play. For rest mode, also turn on \"Stay connected to the internet\" and \"Enable turning on PS5 from network\" in the power saving settings. A PS4 can only be reached if it is the primary PS4 of your account.</string>
+     <string name="internet_play_router_title">Your home router</string>
+@@ -315,7 +315,7 @@
+     <string name="preferences_motion_enabled_title">Motion</string>
+     <string name="preferences_motion_enabled_summary">Use the controller\'s motion sensors (DualSense, DualShock 4), or else the device\'s, for controller motion</string>
+     <string name="preferences_home_screen_title">Start with the Device</string>
+-    <string name="preferences_home_screen_summary">Offer Momiji as the home screen, so a TV box starts right into it</string>
++    <string name="preferences_home_screen_summary">Offer UPVO Remote as the home screen, so a TV box starts right into it</string>
+     <string name="action_android_settings">Android Settings</string>
+     <string name="preferences_dualsense_enabled_title">DualSense Features (PS5)</string>
+     <string name="preferences_dualsense_enabled_summary">Adaptive triggers, lightbar and haptics, which are played as vibration. Adaptive triggers need a DualSense and access to its HID device</string>
+@@ -326,13 +326,11 @@
+     <string name="preferences_button_haptic_enabled_title">Touch Haptics</string>
+     <string name="preferences_button_haptic_enabled_summary">Use phone vibration motor for short haptic feedback on button touches</string>
+     <string name="action_rest_mode">Put in rest mode</string>
+-    <string name="feedback_email" translatable="false">momiji.yallav@gmail.com</string>
+-    <string name="issues_url" translatable="false">https://github.com/yazanj082/momiji/issues</string>
++    <string name="issues_url" translatable="false">https://github.com/devstoks/upvo-remote/issues</string>
+     <string name="preferences_about_feedback_title">Send feedback</string>
+-    <string name="preferences_about_feedback_summary">Report a problem or suggest an idea by email</string>
+-    <string name="feedback_subject">Momiji %s feedback</string>
+-    <string name="feedback_body">\n\n\n---\nMomiji %1$s (%2$s)\nDevice: %3$s\nAndroid %4$s (API %5$d)</string>
+-    <string name="feedback_no_email_app">Send your feedback by email to %1$s, or open an issue at %2$s. Thank you!</string>
++    <string name="preferences_about_feedback_summary">Report a problem or suggest an idea on GitHub</string>
++    <string name="feedback_subject">UPVO Remote %s feedback</string>
++    <string name="feedback_body">\n\n\n---\nUPVO Remote %1$s (%2$s)\nDevice: %3$s\nAndroid %4$s (API %5$d)</string>
+     <string name="rest_mode_running">Putting %s in rest mode…</string>
+     <string name="rest_mode_done">%s is going into rest mode</string>
+     <string name="rest_mode_failed">Couldn\'t put %s in rest mode. Make sure it\'s on and on the same network as this device.</string>
+@@ -356,7 +354,7 @@
+     <string name="second_screen_options" translatable="false">Options</string>
+     <string name="action_save">Save</string>
+     <string name="rename_console_title">Rename console</string>
+-    <string name="rename_console_hint">Name in Momiji and its shortcuts</string>
++    <string name="rename_console_hint">Name in UPVO Remote and its shortcuts</string>
+     <string name="rename_console_reset">Use %s</string>
+     <string name="session_logs_empty_info">No Session Logs recorded.</string>
+     <string name="registered_hosts_empty_info">No Consoles registered.</string>
+@@ -364,19 +362,19 @@
+     <string name="display_hosts_empty_discovery_off_info">Search your network to find your console, or add one yourself.</string>
+     <string name="display_hosts_empty_discovery_on_info">Searching your network… Your console needs to be on or in rest mode, on the same network.</string>
+     <string name="display_hosts_empty_vpn_info">A VPN is on, which can hide consoles on your home network. Turn it off, or allow local network (LAN) connections in the VPN app.</string>
+-    <string name="support_info">Momiji is free and open source. If you enjoy it, you can support its development.</string>
++    <string name="support_info">UPVO Remote is free and open source. If you enjoy it, you can support its development.</string>
+     <string name="support_prompt_title">Thanks for playing</string>
+-    <string name="support_prompt_text">You\'ve played over 10 hours with Momiji. It\'s free, has no ads, and is made by one developer.</string>
++    <string name="support_prompt_text">You\'ve played over 10 hours with UPVO Remote. It\'s free, has no ads, and is made by one developer.</string>
+     <string name="support_prompt_dismiss">Close</string>
+-    <string name="action_support">Support Momiji</string>
+-    <string name="support_url" translatable="false">https://github.com/yazanj082/momiji#support</string>
+-    <string name="source_url" translatable="false">https://github.com/yazanj082/momiji</string>
++    <string name="action_support">Support UPVO Remote</string>
++    <string name="support_url" translatable="false"></string>
++    <string name="source_url" translatable="false">https://github.com/devstoks/upvo-remote</string>
+     <string name="preferences_category_title_about">About</string>
+     <string name="preferences_about_version">Version %s · Free and open source under the AGPL-3.0 license</string>
+     <string name="preferences_about_source_title">Source code</string>
+-    <string name="preferences_about_source_summary" translatable="false">github.com/yazanj082/momiji</string>
++    <string name="preferences_about_source_summary" translatable="false">github.com/devstoks/upvo-remote</string>
+     <string name="preferences_about_credits_title">Based on Chiaki</string>
+-    <string name="preferences_about_credits_summary">Built on Chiaki by Florian Märkl, chiaki-ng by Street Pea and the Android version by SalamiTheMan, with all their contributors. Momiji is not affiliated with Sony Interactive Entertainment.</string>
++    <string name="preferences_about_credits_summary">Built on Momiji by Yazan Jarrar, Orbit Play by saawant12, Chiaki by Florian Märkl, chiaki-ng by Street Pea and the Android version by SalamiTheMan, with all their contributors. Modified version, not endorsed by them. UPVO Remote is not affiliated with Sony Interactive Entertainment.</string>
+ 
+     <!-- Don't localize these -->
+     <string name="preferences_discovery_enabled_key" translatable="false">discovery_enabled</string>
+@@ -402,10 +400,10 @@
+     <string name="help_title_console_busy">The console is busy</string>
+     <string name="help_title_couldnt_connect">Couldn\'t connect</string>
+     <string name="help_title_stream_ended">The stream ended</string>
+-    <string name="help_unreachable">Momiji couldn\'t reach the console. Check that it is on or in rest mode, on the same network as this device, and that no VPN is on.</string>
++    <string name="help_unreachable">UPVO Remote couldn\'t reach the console. Check that it is on or in rest mode, on the same network as this device, and that no VPN is on.</string>
+     <string name="help_rp_in_use">Remote Play is in use on the console, from another device or a session that hasn\'t finished closing. End the other session or wait a moment, then reconnect.</string>
+     <string name="help_rp_crash">Remote Play stopped working on the console. Restart the console, then reconnect.</string>
+-    <string name="help_rp_version">The console\'s Remote Play version isn\'t one Momiji knows. Update the console\'s system software, then reconnect.</string>
++    <string name="help_rp_version">The console\'s Remote Play version isn\'t one UPVO Remote knows. Update the console\'s system software, then reconnect.</string>
+     <string name="help_refused">The console turned the connection down. Check that Remote Play is on. A console that is just waking up can need a few more seconds.</string>
+     <string name="help_not_allowed">Remote Play isn\'t allowed for the account the console was registered with. On the console, turn on Remote Play while signed in to that account, or register again with the account you play on: Change PSN account, in the console\'s menu.</string>
+     <string name="help_register_again">The console doesn\'t accept this registration anymore. Register it again: Change PSN account, in the console\'s menu.</string>

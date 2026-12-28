@@ -10,17 +10,17 @@ from .controls import default_keymap, label
 from .i18n import tr
 from .runtime import ROOT
 
-INK = '#352334'
-CREAM = '#f4ebd4'
-YELLOW = '#f0ef64'
-MUTED = '#d1becd'
+INK = '#050407'
+CREAM = '#F6F2FC'
+YELLOW = '#B78AFF'
+MUTED = '#A6A0B1'
 _font_family = None
 
 
 def pixel_font(size, bold=False):
     global _font_family
     if _font_family is None:
-        font_id = QFontDatabase.addApplicationFont(str(ROOT / 'web/fonts/PixelifySans.ttf'))
+        font_id = QFontDatabase.addApplicationFont(str(ROOT / 'web/fonts/Outfit.ttf'))
         families = QFontDatabase.applicationFontFamilies(font_id)
         _font_family = families[0] if families else 'monospace'
     font = QFont(_font_family)
@@ -38,10 +38,10 @@ def logo(size, parent=None):
 
 
 BUTTON_STYLE = f'''
-    QPushButton {{ color: {CREAM}; background: transparent; border: 1px solid #776275;
+    QPushButton {{ color: {CREAM}; background: transparent; border: 1px solid #3B2F4C;
         padding: 8px 14px; }}
     QPushButton:hover, QPushButton:checked {{ color: {YELLOW}; border-color: {YELLOW}; }}
-    QPushButton:focus {{ border: 1px solid {CREAM}; background: #241923; }}
+    QPushButton:focus {{ border: 1px solid {CREAM}; background: #100A19; }}
     QPushButton#resume {{ background: {YELLOW}; color: {INK}; border: 2px solid {YELLOW}; }}
     QPushButton#resume:focus {{ border: 2px solid {CREAM}; }}
     QPushButton#resume:hover {{ background: {CREAM}; }}
@@ -88,7 +88,7 @@ class ControlsGuide(QDialog):
     def __init__(self, parent, keymap=None, mouse_aim=False):
         super().__init__(parent)
         keymap = keymap or default_keymap()
-        self.setWindowTitle('Orbit Play · ' + tr('Controls'))
+        self.setWindowTitle('UPVO Remote · ' + tr('Controls'))
         self.setWindowIcon(QIcon(str(ROOT / 'web/brand/icon.png')))
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
@@ -122,7 +122,7 @@ class ControlsGuide(QDialog):
             for row, (key, action) in enumerate(rows):
                 key_label = QLabel(key)
                 key_label.setObjectName('key')
-                key_label.setStyleSheet('background: #241923; padding: 6px 8px;')
+                key_label.setStyleSheet('background: #100A19; padding: 6px 8px;')
                 grid.addWidget(key_label, row, 0)
                 action_label = QLabel(action)
                 action_label.setStyleSheet(f'color: {MUTED};')
@@ -132,7 +132,7 @@ class ControlsGuide(QDialog):
             columns.addLayout(group)
         layout.addLayout(columns)
         note = QLabel((tr('Click the video to aim with the mouse; F2 releases it.') if mouse_aim else
-                       tr('Click the video to focus.')) + ' ' + tr('Change these keys under Controls in Orbit Play.')
+                       tr('Click the video to focus.')) + ' ' + tr('Change these keys under Controls in UPVO Remote.')
                       + ' ' + tr('Inputs release when you switch away.'))
         note.setWordWrap(True)
         note.setFont(pixel_font(17))
@@ -151,7 +151,7 @@ class ControlsGuide(QDialog):
         for widget in self.findChildren(QLabel) + self.findChildren(QPushButton):
             if widget not in (title, note):
                 widget.setFont(pixel_font(18))
-        # Pixelify draws 5 like an S, so key names use the system font.
+        # Outfit draws 5 like an S, so key names use the system font.
         for widget in self.findChildren(QLabel, 'key'):
             font = QFont()
             font.setPixelSize(17)

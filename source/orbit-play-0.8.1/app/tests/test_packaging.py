@@ -25,7 +25,7 @@ class PackagingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as build:
             subprocess.run([sys.executable, str(ROOT / 'tools/build-icon.py')], check=True, capture_output=True,
                            env={**os.environ, 'ORBIT_PLAY_BUILD': build, 'QT_QPA_PLATFORM': 'offscreen'})
-            self.assertTrue((Path(build) / 'OrbitPlay.ico').is_file())
+            self.assertTrue((Path(build) / 'UPVORemote.ico').is_file())
         self.assertEqual(fingerprint(REPOSITORY), before)
 
     def test_every_mac_build_step_targets_the_same_oldest_macos(self):
@@ -115,21 +115,21 @@ class WindowsSetupTests(unittest.TestCase):
 
     def test_it_installs_for_one_user_where_the_app_can_replace_itself(self):
         self.assertIn('PrivilegesRequired=lowest', self.recipe)
-        self.assertIn('DefaultDirName={localappdata}\\Programs\\Orbit Play', self.recipe)
+        self.assertIn('DefaultDirName={localappdata}\\Programs\\UPVO Remote', self.recipe)
         # The app sits in its own folder, named as the zip names it, beside the uninstaller: the
-        # self-update swaps that folder whole and must find OrbitPlay.exe in it.
-        self.assertIn('DestDir: "{app}\\Orbit Play"', self.recipe)
-        self.assertEqual(len(re.findall(r'Filename: "\{app\}\\Orbit Play\\OrbitPlay\.exe"', self.recipe)), 3)
-        target = Path('C:/Users/someone/AppData/Local/Programs/Orbit Play/Orbit Play')
-        self.assertEqual(updater.install_target(True, target / 'OrbitPlay.exe', 'win32', {}) is None,
+        # self-update swaps that folder whole and must find UPVORemote.exe in it.
+        self.assertIn('DestDir: "{app}\\UPVO Remote"', self.recipe)
+        self.assertEqual(len(re.findall(r'Filename: "\{app\}\\UPVO Remote\\UPVORemote\.exe"', self.recipe)), 3)
+        target = Path('C:/Users/someone/AppData/Local/Programs/UPVO Remote/UPVO Remote')
+        self.assertEqual(updater.install_target(True, target / 'UPVORemote.exe', 'win32', {}) is None,
                          not os.access(target.parent, os.W_OK))
         # What an update leaves beside the app while it runs is cleaned up with it.
-        for left in ('.Orbit Play.update', '.Orbit Play.old'):
+        for left in ('.UPVO Remote.update', '.UPVO Remote.old'):
             self.assertIn(f'Name: "{{app}}\\{left}"', self.recipe)
-        self.assertEqual(f'.{target.name}.update', '.Orbit Play.update')
+        self.assertEqual(f'.{target.name}.update', '.UPVO Remote.update')
         # Start menu entry, uninstaller entry, and a clean app folder over a copy that updated itself.
-        self.assertIn('Name: "{autoprograms}\\Orbit Play"', self.recipe)
-        self.assertIn('UninstallDisplayName=Orbit Play', self.recipe)
+        self.assertIn('Name: "{autoprograms}\\UPVO Remote"', self.recipe)
+        self.assertIn('UninstallDisplayName=UPVO Remote', self.recipe)
         self.assertIn('[InstallDelete]', self.recipe)
 
     def test_a_self_update_keeps_windows_list_of_apps_right(self):
@@ -139,11 +139,11 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn('Set-ItemProperty -LiteralPath $Installed -Name DisplayVersion -Value $Version', updater.WINDOWS_SWAP)
         with tempfile.TemporaryDirectory() as folder, patch('orbit_play.updater.subprocess.Popen') as started:
             folder = Path(folder)
-            target, staged = folder / 'Orbit Play', folder / '.Orbit Play.update' / 'Orbit Play'
+            target, staged = folder / 'UPVO Remote', folder / '.UPVO Remote.update' / 'UPVO Remote'
             updater.finish(staged, target, folder, 'win32', 4242, version='0.9.0')
             command = started.call_args.args[0]
             self.assertEqual(command[0], 'powershell.exe')
-            self.assertEqual(command[-6:], ['4242', str(target), str(staged), str(folder / '.Orbit Play.old'),
+            self.assertEqual(command[-6:], ['4242', str(target), str(staged), str(folder / '.UPVO Remote.old'),
                                             str(staged.parent), '0.9.0'])
             self.assertEqual((folder / 'swap.ps1').read_text(), updater.WINDOWS_SWAP)
 
@@ -176,7 +176,7 @@ class WindowsSetupTests(unittest.TestCase):
             node.write_bytes(b'node')
             inventory = windows / 'native-windows-x64.json'
             inventory.write_text('{}')
-            for name in ('OrbitPlay-0.8.0-windows-x64.zip', 'OrbitPlay-0.8.0-windows-x64-setup.exe'):
+            for name in ('UPVORemote-0.8.0-windows-x64.zip', 'UPVORemote-0.8.0-windows-x64-setup.exe'):
                 (windows / name).write_bytes(name.encode())
                 (windows / (name + '.build.json')).write_text(json.dumps({
                     'version': '0.8.0', 'platform': 'windows-x64', 'file': name, 'sha256': digest(windows / name),
@@ -184,11 +184,11 @@ class WindowsSetupTests(unittest.TestCase):
                     'source_sha256': 'source'}))
             found = builds(dist, '0.8.0', helper, 'source')
             # The zip stays the one the app's self-update downloads, whichever record is read first.
-            self.assertEqual(found['windows-x64']['installer'].name, 'OrbitPlay-0.8.0-windows-x64.zip')
-            self.assertEqual([path.name for path in found['windows-x64']['also']], ['OrbitPlay-0.8.0-windows-x64-setup.exe'])
-            self.assertEqual(updater.package_name('0.8.0', 'windows-x64'), 'OrbitPlay-0.8.0-windows-x64.zip')
+            self.assertEqual(found['windows-x64']['installer'].name, 'UPVORemote-0.8.0-windows-x64.zip')
+            self.assertEqual([path.name for path in found['windows-x64']['also']], ['UPVORemote-0.8.0-windows-x64-setup.exe'])
+            self.assertEqual(updater.package_name('0.8.0', 'windows-x64'), 'UPVORemote-0.8.0-windows-x64.zip')
             # A setup program built from other source is refused like any other build.
-            record = windows / 'OrbitPlay-0.8.0-windows-x64-setup.exe.build.json'
+            record = windows / 'UPVORemote-0.8.0-windows-x64-setup.exe.build.json'
             record.write_text(record.read_text().replace('"source"', '"other"'))
             with self.assertRaises(ValueError):
                 builds(dist, '0.8.0', helper, 'source')

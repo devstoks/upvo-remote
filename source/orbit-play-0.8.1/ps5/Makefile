@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 SDK_IMAGE ?= orbit-play-sdk:fw14
-export SF_BUILD ?= fw14-exp1
+export SF_BUILD ?= fw14-exp2
 PYTHON ?= python3
 CC := clang
 TEST_PORT ?= 34180
@@ -30,7 +30,7 @@ build/generated/launcher.h: tools/embed-launcher.py launcher/sce_sys/param.json 
 	$(PYTHON) tools/embed-launcher.py
 build/generated/version.h: ../VERSION ../tools/version-header.py
 	$(PYTHON) ../tools/version-header.py ../VERSION $@
-build/generated/web.h: tools/embed-web.py payload/main.c $(wildcard ../i18n/*.json) web/index.html web/away.html web/computers.html web/style.css ../assets/brand/orbit-mark.png ../assets/brand/orbit-play-wordmark.png ../assets/brand/bitpress-background.png ../assets/fonts/PixelifySans.ttf
+build/generated/web.h: tools/embed-web.py payload/main.c $(wildcard ../i18n/*.json) web/index.html web/away.html web/computers.html web/style.css ../assets/brand/orbit-mark.png ../assets/brand/orbit-play-wordmark.png ../assets/brand/bitpress-background.png ../assets/fonts/Outfit.ttf
 	$(PYTHON) tools/embed-web.py
 $(TEST_HELPER): build/generated/version.h build/generated/web.h payload/main.c payload/platform_mock.c payload/platform.h payload/preparation.c payload/preparation.h payload/live.h payload/link.h payload/link_mock.c payload/games.c payload/games.h
 	@mkdir -p build

@@ -53,7 +53,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply(403, {"message": "Invalid origin."})
             return False
         if auth and not hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + self.server.token):
-            self.reply(401, {"message": tr("Open Orbit Play from its app or launch command to reconnect.")})
+            self.reply(401, {"message": tr("Open UPVO Remote from its app or launch command to reconnect.")})
             return False
         return True
 
@@ -64,7 +64,7 @@ class Handler(BaseHTTPRequestHandler):
                   "/brand/orbit-mark.png": ("brand/orbit-mark.png", "image/png"),
                   "/brand/orbit-play-wordmark.png": ("brand/orbit-play-wordmark.png", "image/png"),
                   "/brand/bitpress-background.png": ("brand/bitpress-background.png", "image/png"),
-                  "/fonts/PixelifySans.ttf": ("fonts/PixelifySans.ttf", "font/ttf")}
+                  "/fonts/Outfit.ttf": ("fonts/Outfit.ttf", "font/ttf")}
         if not self.allowed(auth=self.path not in public):
             return
         if self.path in public:
@@ -91,7 +91,7 @@ class Handler(BaseHTTPRequestHandler):
             if payload.is_file():
                 self.reply(200, payload.read_bytes(), "application/octet-stream")
             else:
-                self.reply(404, {"message": "Run make helper from the Orbit Play repository root to build and copy the PS5 helper."})
+                self.reply(404, {"message": "Run make helper from the UPVO Remote repository root to build and copy the PS5 helper."})
         else:
             self.reply(404, {"message": "Not found."})
 

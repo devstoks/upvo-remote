@@ -200,9 +200,9 @@ void sf_install_launcher(void) {
     int fd = state_directory();
     if (fd >= 0) {
         if (orbit_play_launcher_ensure(fd)<0)
-            sf_notify("Orbit Play is running. Home-screen icon could not be registered.");
+            sf_notify("UPVO Remote is running. Home-screen icon could not be registered.");
         close(fd);
-    } else sf_notify("Orbit Play is running, but its console storage folder could not be opened.");
+    } else sf_notify("UPVO Remote is running, but its console storage folder could not be opened.");
 }
 
 int sceRegMgrSetInt(int, int);

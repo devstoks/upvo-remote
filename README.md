@@ -1,11 +1,14 @@
-# Orbit Play no PS5 14.23 (port experimental)
-Status: helper `fw14-exp1` funcionou no PS5 14.23 (28/12/2026), relatado pelo dono do console.
+# UPVO Remote
+Jogue no seu PS5 desbloqueado pelo Mac ou pelo Android, em casa ou fora, sem PSN.
 
-- `docs/TESTE-PS5.md`: como testar
-- `docs/AUDITORIA.md`: causa, mudanças e o que falta
-- `releases/`: ELFs para o PS5
-- `source/`: código (tag Git `original-0.8.1` = oficial intacto), sonda e emulador
-- `source/orbit-android/`: app para Android (experimental), ver o README de lá
-- `logs/`, `build/`, `build-mac.sh`
+**Status: beta.** Testado em um PS5 14.23 (ElNino), um MacBook Air M1 e um celular Android.
 
-Licenças: helper GPL-3.0-or-later, app AGPL-3.0. Projeto original: saawant12/orbit-play-ps5.
+- `releases/`: helper do PS5 (`.elf`) e app Android (`.apk`)
+- `source/orbit-play-0.8.1/`: app de computador, helper e Orbit Link (tag Git `original-0.8.1` = original intacto)
+- `source/orbit-android/`: app Android; `./source/orbit-android/build-apk.sh` gera o APK
+- `source/brand/make.py`: gera a marca e os ícones
+- `docs/`: auditoria e testes no PS5
+- [CREDITS.md](CREDITS.md): projetos em que se baseia e licenças
+
+Não inclui jailbreak nem jogos. Jogar fora de casa usa, por enquanto, o servidor público do Orbit Link.
+Sem vínculo com a Sony Interactive Entertainment.

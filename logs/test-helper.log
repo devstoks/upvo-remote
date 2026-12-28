@@ -1,5 +1,8 @@
+python3 ../tools/version-header.py ../VERSION build/generated/version.h
 python3 tools/embed-web.py
 clang -D_GNU_SOURCE -std=c11 -O2 -Wall -Wextra -Werror -DSF_TEST -DSF_PORT=34180 -DSF_LIVE_TTL=2 -Ibuild/generated -pthread payload/main.c payload/preparation.c payload/games.c payload/platform_mock.c payload/link_mock.c -o build/helper-test-34180
+clang -D_GNU_SOURCE -std=c11 -O2 -Wall -Wextra -Werror -Ipayload payload/cache_sync.c tests/test_cache_sync.c -o build/cache-test
+clang -D_GNU_SOURCE -std=c11 -O2 -Wall -Wextra -Werror -Ipayload payload/permission_sync.c tests/test_permission_sync.c -o build/permission-test
 ./build/cache-test
 cache-sync guards, bounded writes, 20 read/write failures, partial writes, rollback and concurrent-change checks passed
 ./build/permission-test
@@ -109,6 +112,6 @@ test_user_switch_during_initialization_cannot_generate_for_the_other_user (test_
 test_computer_reaches_the_helper_through_orbit_link (test_link_e2e.AwayFromHomeTests.test_computer_reaches_the_helper_through_orbit_link) ... skipped 'needs make test-link'
 
 ----------------------------------------------------------------------
-Ran 102 tests in 23.817s
+Ran 102 tests in 23.564s
 
 OK (skipped=1)

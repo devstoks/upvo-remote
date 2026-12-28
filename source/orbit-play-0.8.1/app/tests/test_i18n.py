@@ -160,7 +160,7 @@ class SourceTests(unittest.TestCase):
                        'Works once, for {minutes} minutes.', 'Mic on', 'Same as this computer', 'Nothing', 'Cross'):
             self.assertIn(phrase, english)
         # The product's name and sample values are never phrases.
-        for phrase in ('Orbit Play', 'PS5_IP', '000000', '720p'):
+        for phrase in ('UPVO Remote', 'PS5_IP', '000000', '720p'):
             self.assertNotIn(phrase, english)
 
     def test_every_listed_language_has_a_catalogue_once_translated(self):

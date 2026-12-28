@@ -238,7 +238,7 @@ class Service:
     def diagnostics(self):
         helper_log = self._helper_log()
         with self.lock:
-            return {'app': 'Orbit Play', 'version': __version__, 'helper_protocol': self.protocol,
+            return {'app': 'UPVO Remote', 'version': __version__, 'helper_protocol': self.protocol,
                     'helper_version': self.helper_version, 'firmware': self.firmware,
                     'tested_firmware': list(TESTED_FIRMWARE),
                     'settings': dict(self.preferences), 'started_at': self.started_at,
@@ -309,7 +309,7 @@ class Service:
                 except Exception:
                     pass
         except Exception:
-            self.error(FlowError('internal', tr('Orbit Play could not finish. Find the console again and retry.')))
+            self.error(FlowError('internal', tr('UPVO Remote could not finish. Find the console again and retry.')))
             self.record(action, 'internal')
         finally:
             with self.lock:
@@ -509,7 +509,7 @@ class Service:
             if error.code != 'unreachable':
                 raise
             self.route = None
-            missing = FlowError('unreachable', tr('No Orbit Play helper answered at this address. Choose Start helper on '
+            missing = FlowError('unreachable', tr('No UPVO Remote helper answered at this address. Choose Start helper on '
                                 'PS5 to send it, or run orbit-play.elf with your payload loader.'))
             if not away:
                 raise missing from None
@@ -648,7 +648,7 @@ class Service:
             # Connected to the server, which does not see the PS5: it is off, or its helper isn't running.
             if settled and server == 'connected' and not (peer and peer.get('online')):
                 raise FlowError('away_offline', tr('Your PS5 isn’t online for play away from home. Keep it on (not in '
-                                'Rest Mode), connected to the internet, with the Orbit Play helper running.'))
+                                'Rest Mode), connected to the internet, with the UPVO Remote helper running.'))
             online = bool(peer and peer.get('online'))
             if online and waited >= 20 and not told:
                 told = True
@@ -684,7 +684,7 @@ class Service:
             self.link_node.act('leave', {})  # this computer moves to the PS5's network
         if not self.link_node.act('setup', {'server': server, 'code': code.strip()}):
             raise FlowError('link_join', tr('That away code didn’t work. Each code works once, for 30 minutes: get a new '
-                            'one on the PS5’s Orbit Play page.'))
+                            'one on the PS5’s UPVO Remote page.'))
         deadline = time.monotonic() + 15
         while True:
             self.check_cancel()
@@ -872,7 +872,7 @@ class Service:
         data = loader.bundled_helper()
         with self.lock:
             self.state.update(stage='find', host=host, user=None, preparation=None,
-                              message=tr('Sending the Orbit Play helper to your PS5…'))
+                              message=tr('Sending the UPVO Remote helper to your PS5…'))
         launch_error = None
         try:
             method = loader.start_helper(host, data, manager_port, loader_port)
@@ -940,7 +940,7 @@ class Service:
                 try:
                     manager.probe()
                 except loader.Unavailable:
-                    raise FlowError('replace_manual', tr('Payload Manager is not answering, so Orbit Play can\'t stop '
+                    raise FlowError('replace_manual', tr('Payload Manager is not answering, so UPVO Remote can\'t stop '
                                     'the running helper. {how}', how=tr(loader.STOP_BY_HAND))) from None
                 if type(pid) is not int or pid <= 1:
                     raise FlowError('replace_manual', tr('The running helper did not say which process it is. {how}',
@@ -969,7 +969,7 @@ class Service:
         self.setup_available = False
         health = self.helper.request('GET', '/v1/health')
         if health.get('app') != 'orbit-play' or type(health.get('protocol')) is not int or health['protocol'] != 3:
-            raise FlowError('protocol', tr('This is not a compatible Orbit Play helper.'))
+            raise FlowError('protocol', tr('This is not a compatible UPVO Remote helper.'))
         self.protocol = health['protocol']
         self.setup_available = health.get('setup_available') is True
         self.link_available = health.get('link') is True
@@ -1227,7 +1227,7 @@ class Service:
             # this for the profile, so the user does it on the PS5.
             return tr('Under Settings → System → Remote Play, turn on Enable Remote Play, then pair.')
         if self.firmware not in TESTED_FIRMWARE or self.live_repair is False:
-            return tr('Orbit Play could not prepare the live connection for this profile. Restart the PS5, run the '
+            return tr('UPVO Remote could not prepare the live connection for this profile. Restart the PS5, run the '
                       'helper again and retry. Export diagnostics from Console setup → Profile & connection options if it still fails.')
         return tr('Check Remote Play availability for this profile. Export diagnostics from Console setup → Profile & connection options before retrying.')
 
@@ -1360,7 +1360,7 @@ class Service:
                     with self.lock:
                         self.passcode_player = None
                         self.state.update(stage='playing', passcode_incorrect=False,
-                                          message=tr('Your stream is open in the Orbit Play player.'))
+                                          message=tr('Your stream is open in the UPVO Remote player.'))
                     if self.game_pending and self.session_proof:
                         # On its own thread: the player's output and the lease keep being served.
                         title, self.game_pending = self.game_pending, None
@@ -1484,7 +1484,7 @@ class Service:
         with self.lock:
             self.saved['updates'] = dict(self.saved.get('updates') or {}, enabled=enabled)
             self._save()
-            self.state['message'] = (tr('Orbit Play checks for updates once a day.') if enabled
+            self.state['message'] = (tr('UPVO Remote checks for updates once a day.') if enabled
                                      else tr('Update checks are off.'))
         if enabled:
             threading.Thread(target=self.check_updates, daemon=True).start()
@@ -1504,14 +1504,14 @@ class Service:
         self.updating = True
         try:
             with self.lock:
-                self.state['message'] = tr('Checking Orbit Play {version}…', version=version)
+                self.state['message'] = tr('Checking UPVO Remote {version}…', version=version)
             size, sha256 = updater.release_entry(version, name)
             def progress(done, total):
                 with self.lock:
-                    self.state['message'] = tr('Downloading Orbit Play {version}… {value1}%', version=version, value1=done * 100 // total)
+                    self.state['message'] = tr('Downloading UPVO Remote {version}… {value1}%', version=version, value1=done * 100 // total)
             package = updater.download(version, name, size, sha256, folder, progress, self.cancel.is_set)
             with self.lock:
-                self.state['message'] = tr('Installing Orbit Play {version}…', version=version)
+                self.state['message'] = tr('Installing UPVO Remote {version}…', version=version)
             try:
                 if sys.platform == 'darwin':
                     staged = updater.stage_macos(package, target, version)
@@ -1523,7 +1523,7 @@ class Service:
                 package.unlink(missing_ok=True)
             self.record('update_app', 'installed')
             with self.lock:
-                self.state['message'] = tr('Restarting into Orbit Play {version}…', version=version)
+                self.state['message'] = tr('Restarting into UPVO Remote {version}…', version=version)
             updater.finish(staged, target, folder, version=version)
         finally:
             self.updating = False
@@ -1764,8 +1764,8 @@ class Service:
         self._save()
         with self.lock:
             self.state['message'] = {
-                'on': tr('Auto-start is on. Payload Manager starts the Orbit Play helper each time the jailbreak loads it.'),
-                'listed': tr('The Orbit Play helper is on Payload Manager’s Autoload list, but Autoload is turned off '
+                'on': tr('Auto-start is on. Payload Manager starts the UPVO Remote helper each time the jailbreak loads it.'),
+                'listed': tr('The UPVO Remote helper is on Payload Manager’s Autoload list, but Autoload is turned off '
                              'there. Turn Autoload on in Payload Manager on the PS5.'),
                 'off': tr('Auto-start is off. After a PS5 restart, choose Start helper on PS5.')}[state]
 

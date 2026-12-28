@@ -1,8 +1,8 @@
 #!/bin/bash
-# Gera o APK do Orbit Mobile (Android 7+, ARM de 64 e 32 bits). Mac ou Linux.
+# Gera o APK do UPVO Remote (Android 7+, ARM de 64 e 32 bits). Mac ou Linux.
 #   ./build-apk.sh              verifica o que falta e compila
 #   ./build-apk.sh --instalar   no Mac, instala antes o que falta pelo Homebrew
-# Resultado: releases/orbit-mobile-<versão>.apk na raiz do projeto.
+# Resultado: releases/upvo-remote-<versão>.apk na raiz do projeto.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 WORK=${ORBIT_ANDROID_WORK:-$HERE/.work}; SRC=$WORK/momiji
@@ -72,7 +72,7 @@ if [ ! -f "$KEYS/key.jks" ]; then
   mkdir -p "$KEYS"; chmod 700 "$KEYS"
   python3 -c "import secrets; print(secrets.token_hex(16))" > "$KEYS/password"; chmod 600 "$KEYS/password"
   "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -genkeypair -keystore "$KEYS/key.jks" -alias orbit -keyalg RSA -keysize 3072 -validity 10000 \
-    -dname "CN=Orbit Mobile" -storepass:file "$KEYS/password" -keypass:file "$KEYS/password"
+    -dname "CN=UPVO Remote" -storepass:file "$KEYS/password" -keypass:file "$KEYS/password"
 fi
 PW=$(cat "$KEYS/password")
 printf 'sdk.dir=%s\nchiakiKeystore=%s\nchiakiKeystorePW=%s\nchiakiKeyAlias=orbit\nchiakiKeyPW=%s\n' "$ANDROID_HOME" "$KEYS/key.jks" "$PW" "$PW" > "$SRC/android/local.properties"
@@ -84,5 +84,5 @@ export PATH="$WORK/venv/bin:$PATH"
 ( cd "$SRC/android" && bash ./gradlew --no-daemon assembleFdroidRelease )
 VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' "$SRC/android/app/build.gradle" | head -1)
 mkdir -p "$ROOT/releases"
-cp "$SRC"/android/app/build/outputs/apk/fdroid/release/*.apk "$ROOT/releases/orbit-mobile-$VERSION.apk"
-echo "Pronto: releases/orbit-mobile-$VERSION.apk"
+cp "$SRC"/android/app/build/outputs/apk/fdroid/release/*.apk "$ROOT/releases/upvo-remote-$VERSION.apk"
+echo "Pronto: releases/upvo-remote-$VERSION.apk"

@@ -132,9 +132,9 @@ class HelperTests(unittest.TestCase):
 
     def test_local_console_page_and_notification_show_address(self):
         body=self.console_page()
-        self.assertIn("<title>Orbit Play</title>",body)
+        self.assertIn("<title>UPVO Remote</title>",body)
         self.assertNotIn("Smoothflow",body)
-        self.assertIn("Orbit Play",self.notification)
+        self.assertIn("UPVO Remote",self.notification)
         self.assertIn("Console address",body)
         self.assertIn("Trust your computer",body)
         self.assertIn("10.0.0.42",body)
@@ -164,7 +164,7 @@ class HelperTests(unittest.TestCase):
                 ('/assets/orbit-mark.png','image/png',ROOT.parent/'assets/brand/orbit-mark.png'),
                 ('/assets/orbit-play-wordmark.png','image/png',ROOT.parent/'assets/brand/orbit-play-wordmark.png'),
                 ('/assets/bitpress-background.png','image/png',ROOT.parent/'assets/brand/bitpress-background.png'),
-                ('/assets/PixelifySans.ttf','font/ttf',ROOT.parent/'assets/fonts/PixelifySans.ttf')]
+                ('/assets/Outfit.ttf','font/ttf',ROOT.parent/'assets/fonts/Outfit.ttf')]
         for route,mime,source in assets:
             with self.subTest(route=route):
                 c=http.client.HTTPConnection('127.0.0.1',PORT,timeout=5)
@@ -836,7 +836,7 @@ class HelperTests(unittest.TestCase):
         self.title('user/app','PPSA09999')                                            # no param file: its title ID
         self.title('user/appmeta','PPSA07777',self.names(en_US='Mounted Game'),where='user/appmeta')   # known to the console by its information alone
         self.title('user/appmeta','PPSA06666')                                        # information folder without a name
-        self.title('user/app','ORPL00001',self.names(en_US='Orbit Play'))             # this helper's own icon
+        self.title('user/app','UPVR00001',self.names(en_US='UPVO Remote'))             # this helper's own icon
         self.title('user/app','PPSA04444',b'{"localizedParameters":',where='user/appmeta')   # cut short
         self.title('user/app','PPSA03333',b'{"x":[1,{"a":"}"}],"localizedParameters":{"en-US":{"titleName":"Caf\\u00e9 \\ud83c\\udfae \\\\ ok"},"defaultLanguage":"fr-FR"}}',where='user/appmeta')
         self.title('user/app','PPSA02222',b'{"localizedParameters":{"defaultLanguage":"en-US","en-US":{"titleName":"Bad \xff name"}}}',where='user/appmeta')
@@ -857,14 +857,14 @@ class HelperTests(unittest.TestCase):
 
     def test_a_game_starts_only_for_the_running_stream_and_only_from_the_list(self):
         self.title('user/app','PPSA01234',self.names(en_US='Astro'),where='user/appmeta')
-        self.title('user/app','ORPL00001',self.names(en_US='Orbit Play'))
+        self.title('user/app','UPVR00001',self.names(en_US='UPVO Remote'))
         auth=self.unlock();launched=Path(self.temp.name)/'game-launched'
         # No stream: nothing starts, with or without a review that was never used for one.
         self.assertEqual(self.request('POST','/v1/games/PPSA01234/launch',auth),(409,{'code':'session_expired'}))
         lease=self.session_review(auth)
         self.assertEqual(self.request('POST','/v1/games/PPSA01234/launch',lease),(409,{'code':'session_expired'}))
         self.assertEqual(self.request('POST','/v1/session',lease)[0],200)
-        for path,answer in (('/v1/games/PPSA00000/launch',(404,{'code':'game'})),('/v1/games/ORPL00001/launch',(404,{'code':'game'})),
+        for path,answer in (('/v1/games/PPSA00000/launch',(404,{'code':'game'})),('/v1/games/UPVR00001/launch',(404,{'code':'game'})),
                             ('/v1/games/ppsa01234/launch',(404,{'code':'game'})),('/v1/games/PPSA01234/start',(404,{'code':'route'})),
                             ('/v1/games/PPSA01234',(404,{'code':'route'})),('/v1/games/PPSA012345/launch',(404,{'code':'route'}))):
             self.assertEqual(self.request('POST',path,lease),answer,path)
@@ -1194,7 +1194,7 @@ class HelperTests(unittest.TestCase):
         self.process.terminate();self.process.wait(timeout=3);self.process.stdout.close()
         self.launch(SF_TEST_LANGUAGE='de')
         self.assertIn(german['Trust this computer with code {code}'].replace('{code}',self.code),self.notification)
-        self.assertIn(german['Open Orbit Play on your computer to connect.'],self.notification)
+        self.assertIn(german['Open UPVO Remote on your computer to connect.'],self.notification)
         # The helper's own answers to the app never change with the language.
         self.assertEqual(self.request('GET','/v1/health')[1]['app'],'orbit-play')
 

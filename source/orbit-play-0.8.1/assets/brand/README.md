@@ -1,4 +1,4 @@
-# Orbit Play identity
+# UPVO Remote identity
 
 Bit Press is the app interface direction. The pixel **O** with one detached square is the shared
 product logo for the Mac app, player, PS5 launcher and repository artwork.
@@ -16,7 +16,7 @@ The assets were generated separately with the built-in OpenAI ImageGen tool from
 concepts. Keep the logo shape and wordmark intact. Do not introduce console
 hardware, Sony branding, glowing ribbons or game characters.
 
-The UI uses locally bundled Pixelify Sans for menus and system text for longer
+The UI uses locally bundled Outfit for menus and system text for longer
 instructions and safety reviews. Controls and status are live HTML; no complete
 interface screenshot is used as an application background. Selection uses square
 brackets and a short stepped transition that respects reduced-motion preferences.

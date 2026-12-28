@@ -207,21 +207,21 @@ def main():
             manifest.append({'name': name, 'version': version, 'licence': entry.get('licence', ''),
                              'origin': origin, 'platforms': sorted(set(entry['platforms'])), 'files': files})
 
-        readme = [f'Orbit Play {args.version}: third-party source code', '',
+        readme = [f'UPVO Remote {args.version}: third-party source code', '',
                   'This archive contains the complete source code of the GPL, LGPL and AGPL',
-                  'components shipped in the Orbit Play release for these platforms:',
+                  'components shipped in the UPVO Remote release for these platforms:',
                   '  ' + ', '.join(tags), '',
-                  'Orbit Play\'s own source is in orbit-play-<version>-source.tar.gz.',
+                  'UPVO Remote\'s own source is in orbit-play-<version>-source.tar.gz.',
                   'SOURCES.json lists each component, its licence, the platforms that ship',
                   'it, and every file here with its SHA-256 and where it came from.', '',
                   'The engine (chiaki-py) is AGPL-3.0: its upstream sources and submodules',
-                  'are included together with the patch Orbit Play applies.']
+                  'are included together with the patch UPVO Remote applies.']
         if offers:
             readme += ['', 'QT SOURCE', '',
                        'The Qt libraries are LGPL-3.0 and shipped unmodified. Their complete',
                        'source is the official Qt release archive below, not repeated here',
                        'because of its size. If it ever becomes unavailable there, request a',
-                       'copy through the issue tracker of the Orbit Play repository; it will be',
+                       'copy through the issue tracker of the UPVO Remote repository; it will be',
                        'provided at no charge for as long as this release is distributed.', '', *offers]
         for name, data in (('README.txt', '\n'.join(readme) + '\n'),
                            ('SOURCES.json', json.dumps({'version': args.version, 'platforms': tags,

@@ -114,7 +114,7 @@ def main():
                ('/assets/orbit-mark.png', 'image/png', SHARED / 'brand/orbit-mark.png'),
                ('/assets/orbit-play-wordmark.png', 'image/png', SHARED / 'brand/orbit-play-wordmark.png'),
                ('/assets/bitpress-background.png', 'image/png', SHARED / 'brand/bitpress-background.png'),
-               ('/assets/PixelifySans.ttf', 'font/ttf', SHARED / 'fonts/PixelifySans.ttf')]
+               ('/assets/Outfit.ttf', 'font/ttf', SHARED / 'fonts/Outfit.ttf')]
     entries = []
     for index, (route, content_type, source) in enumerate(sources):
         name = 'sf_web_data_' + str(index)

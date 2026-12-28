@@ -47,46 +47,46 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(updater.package_tag('win32', 'ARM64'), 'windows-x64')
         self.assertEqual(updater.package_tag('linux', 'x86_64'), 'linux-x64')
         self.assertEqual(updater.package_tag('linux', 'aarch64'), 'linux-arm64')
-        self.assertEqual(updater.package_name('0.6.0', 'macos-arm64'), 'OrbitPlay-0.6.0-macos-arm64.dmg')
-        self.assertEqual(updater.package_name('0.6.0', 'windows-x64'), 'OrbitPlay-0.6.0-windows-x64.zip')
-        self.assertEqual(updater.package_name('0.6.0', 'linux-arm64'), 'OrbitPlay-0.6.0-linux-arm64.AppImage')
+        self.assertEqual(updater.package_name('0.6.0', 'macos-arm64'), 'UPVORemote-0.6.0-macos-arm64.dmg')
+        self.assertEqual(updater.package_name('0.6.0', 'windows-x64'), 'UPVORemote-0.6.0-windows-x64.zip')
+        self.assertEqual(updater.package_name('0.6.0', 'linux-arm64'), 'UPVORemote-0.6.0-linux-arm64.AppImage')
 
     def test_only_a_release_copy_it_can_replace_updates_itself(self):
-        app = self.root / 'Orbit Play.app'
+        app = self.root / 'UPVO Remote.app'
         (app / 'Contents/MacOS').mkdir(parents=True)
-        executable = app / 'Contents/MacOS/OrbitPlay'
+        executable = app / 'Contents/MacOS/UPVORemote'
         self.assertIsNone(updater.install_target(False, executable, 'darwin'))
         self.assertEqual(updater.install_target(True, executable, 'darwin'), app)
-        moved = self.root / 'AppTranslocation/X/Orbit Play.app/Contents/MacOS/OrbitPlay'
+        moved = self.root / 'AppTranslocation/X/UPVO Remote.app/Contents/MacOS/UPVORemote'
         self.assertIsNone(updater.install_target(True, moved, 'darwin'))
-        folder = self.root / 'Orbit Play'
-        self.assertEqual(updater.install_target(True, folder / 'OrbitPlay.exe', 'win32'), folder)
+        folder = self.root / 'UPVO Remote'
+        self.assertEqual(updater.install_target(True, folder / 'UPVORemote.exe', 'win32'), folder)
         self.assertIsNone(updater.install_target(True, folder / 'python.exe', 'win32'))
-        image = self.root / 'OrbitPlay-0.5.5-linux-x64.AppImage'
+        image = self.root / 'UPVORemote-0.5.5-linux-x64.AppImage'
         image.write_bytes(b'image')
         self.assertEqual(updater.install_target(True, '/tmp/.mount/AppRun', 'linux', {'APPIMAGE': str(image)}), image)
         self.assertIsNone(updater.install_target(True, '/usr/bin/orbit', 'linux', {}))
 
-    def release(self, version='0.6.0', name='OrbitPlay-0.6.0-macos-arm64.dmg', data=b'package'):
-        listing = {'product': 'Orbit Play', 'version': version,
+    def release(self, version='0.6.0', name='UPVORemote-0.6.0-macos-arm64.dmg', data=b'package'):
+        listing = {'product': 'UPVO Remote', 'version': version,
                    'artifacts': [{'file': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}]}
         return {'release.json': json.dumps(listing).encode(), name: data}
 
     def test_the_release_lists_the_size_and_checksum_it_must_match(self):
         files = self.release()
         opener = opener_for(files)
-        self.assertEqual(updater.release_entry('0.6.0', 'OrbitPlay-0.6.0-macos-arm64.dmg', opener),
+        self.assertEqual(updater.release_entry('0.6.0', 'UPVORemote-0.6.0-macos-arm64.dmg', opener),
                          (7, hashlib.sha256(b'package').hexdigest()))
-        self.assertEqual(opener.calls, ['https://github.com/saawant12/orbit-play-ps5/releases/download/v0.6.0/release.json'])
-        for bad in (self.release(version='0.6.1'), self.release(name='OrbitPlay-0.6.0-linux-x64.AppImage'),
-                    {'release.json': b'{"version": "0.6.0", "artifacts": [{"file": "OrbitPlay-0.6.0-macos-arm64.dmg", "bytes": 7, "sha256": "x"}]}'},
+        self.assertEqual(opener.calls, ['https://github.com/devstoks/upvo-remote/releases/download/v0.6.0/release.json'])
+        for bad in (self.release(version='0.6.1'), self.release(name='UPVORemote-0.6.0-linux-x64.AppImage'),
+                    {'release.json': b'{"version": "0.6.0", "artifacts": [{"file": "UPVORemote-0.6.0-macos-arm64.dmg", "bytes": 7, "sha256": "x"}]}'},
                     {'release.json': b'not json'}, {}):
             with self.subTest(bad=bad), self.assertRaises(FlowError) as error:
-                updater.release_entry('0.6.0', 'OrbitPlay-0.6.0-macos-arm64.dmg', opener_for(bad))
+                updater.release_entry('0.6.0', 'UPVORemote-0.6.0-macos-arm64.dmg', opener_for(bad))
             self.assertEqual(error.exception.code, 'update_failed')
 
     def test_only_a_download_matching_the_release_is_kept(self):
-        name, data = 'OrbitPlay-0.6.0-macos-arm64.dmg', b'package' * 1000
+        name, data = 'UPVORemote-0.6.0-macos-arm64.dmg', b'package' * 1000
         digest = hashlib.sha256(data).hexdigest()
         seen = []
         path = updater.download('0.6.0', name, len(data), digest, self.root / 'updates',
@@ -106,22 +106,22 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(list((self.root / 'updates').iterdir()), [])
 
     def test_the_windows_package_unpacks_beside_the_app_and_never_outside_it(self):
-        target = self.root / 'Orbit Play'
+        target = self.root / 'UPVO Remote'
         target.mkdir()
         package = self.root / 'new.zip'
         with zipfile.ZipFile(package, 'w') as archive:
-            archive.writestr('Orbit Play/OrbitPlay.exe', b'new')
-            archive.writestr('Orbit Play/_internal/data', b'data')
+            archive.writestr('UPVO Remote/UPVORemote.exe', b'new')
+            archive.writestr('UPVO Remote/_internal/data', b'data')
         staged = updater.stage_windows(package, target)
-        self.assertEqual(staged, self.root / '.Orbit Play.update/Orbit Play')
-        self.assertEqual((staged / 'OrbitPlay.exe').read_bytes(), b'new')
+        self.assertEqual(staged, self.root / '.UPVO Remote.update/UPVO Remote')
+        self.assertEqual((staged / 'UPVORemote.exe').read_bytes(), b'new')
         with zipfile.ZipFile(package, 'w') as archive:
-            archive.writestr('Orbit Play/OrbitPlay.exe', b'new')
+            archive.writestr('UPVO Remote/UPVORemote.exe', b'new')
             archive.writestr('../escape', b'bad')
         with self.assertRaises(FlowError):
             updater.stage_windows(package, target)
         self.assertFalse((self.root.parent / 'escape').exists())
-        self.assertFalse((self.root / '.Orbit Play.update').exists())
+        self.assertFalse((self.root / '.UPVO Remote.update').exists())
 
     @unittest.skipIf(os.name == 'nt', 'POSIX swap scripts')
     def test_after_the_app_quits_the_new_copy_takes_its_place_and_starts(self):
@@ -131,7 +131,7 @@ class UpdaterTests(unittest.TestCase):
         (bin_dir / 'open').write_text(f'#!/bin/sh\necho "$1" > "{opened}"\n')
         (bin_dir / 'open').chmod(0o755)
         exited = subprocess.Popen([sys.executable, '-c', 'pass']); exited.wait()
-        target, staged = self.root / 'Orbit Play.app', self.root / '.Orbit Play.app.update'
+        target, staged = self.root / 'UPVO Remote.app', self.root / '.UPVO Remote.app.update'
         (target / 'Contents').mkdir(parents=True); (target / 'Contents/old').write_text('old')
         (staged / 'Contents').mkdir(parents=True); (staged / 'Contents/new').write_text('new')
         with patch.dict(os.environ, {'PATH': f'{bin_dir}:/bin:/usr/bin'}):
@@ -139,13 +139,13 @@ class UpdaterTests(unittest.TestCase):
             self.wait_for(opened)
         self.assertEqual(opened.read_text().strip(), str(target))
         self.assertTrue((target / 'Contents/new').exists() and not (target / 'Contents/old').exists())
-        self.assertFalse(staged.exists() or (self.root / '.Orbit Play.app.old').exists())
+        self.assertFalse(staged.exists() or (self.root / '.UPVO Remote.app.old').exists())
         self.assertFalse((self.root / 'swap.sh').exists())
 
         started = self.root / 'started'
-        image = self.root / 'OrbitPlay.AppImage'
+        image = self.root / 'UPVORemote.AppImage'
         image.write_text('old'); image.chmod(0o755)
-        new = self.root / '.OrbitPlay.AppImage.update'
+        new = self.root / '.UPVORemote.AppImage.update'
         new.write_text(f'#!/bin/sh\necho new > "{started}"\n'); new.chmod(0o755)
         updater.finish(new, image, self.root, 'linux', exited.pid)
         self.wait_for(started)
@@ -161,21 +161,21 @@ class UpdaterTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'darwin', 'disk images are macOS-only')
     def test_the_mac_app_is_copied_out_of_its_disk_image_and_checked(self):
         source = self.root / 'dmg'
-        app = source / 'Orbit Play.app'
+        app = source / 'UPVO Remote.app'
         (app / 'Contents/MacOS').mkdir(parents=True)
-        shutil.copy('/usr/bin/true', app / 'Contents/MacOS/OrbitPlay')
+        shutil.copy('/usr/bin/true', app / 'Contents/MacOS/UPVORemote')
         (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
-            'CFBundleExecutable': 'OrbitPlay', 'CFBundleIdentifier': 'org.orbitstore.play.test',
+            'CFBundleExecutable': 'UPVORemote', 'CFBundleIdentifier': 'io.github.devstoks.upvoremote.test',
             'CFBundleShortVersionString': '0.6.0', 'CFBundlePackageType': 'APPL'}))
         subprocess.run(['codesign', '--force', '--sign', '-', str(app)], check=True, capture_output=True)
         package = self.root / 'new.dmg'
         subprocess.run(['hdiutil', 'create', '-quiet', '-srcfolder', str(source), '-format', 'UDZO', str(package)],
                        check=True)
-        target = self.root / 'Applications/Orbit Play.app'
+        target = self.root / 'Applications/UPVO Remote.app'
         target.mkdir(parents=True)
         staged = updater.stage_macos(package, target, '0.6.0')
-        self.assertEqual(staged, self.root / 'Applications/.Orbit Play.app.update')
-        self.assertTrue((staged / 'Contents/MacOS/OrbitPlay').is_file())
+        self.assertEqual(staged, self.root / 'Applications/.UPVO Remote.app.update')
+        self.assertTrue((staged / 'Contents/MacOS/UPVORemote').is_file())
         with self.assertRaises(FlowError):
             updater.stage_macos(package, target, '0.6.1')  # another version than the release says
         self.assertFalse(staged.exists())
@@ -198,7 +198,7 @@ class ServiceUpdateTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 'update_unavailable')
 
     def test_a_verified_update_is_installed_then_the_app_restarts(self):
-        target = Path(self.temp.name) / 'Orbit Play.app'
+        target = Path(self.temp.name) / 'UPVO Remote.app'
         self.service.update_target, self.service.quit_app = target, Mock()
         package = Path(self.temp.name) / 'package'
         messages = []
@@ -214,8 +214,8 @@ class ServiceUpdateTests(unittest.TestCase):
                 patch.object(updater, stage, return_value=Path('staged')) as staged, \
                 patch.object(updater, 'finish') as finish:
             self.service.update_app({})
-        entry.assert_called_once_with('99.0.0', 'OrbitPlay-99.0.0-macos-arm64.dmg')
-        self.assertEqual(messages, ['Downloading Orbit Play 99.0.0… 50%'])
+        entry.assert_called_once_with('99.0.0', 'UPVORemote-99.0.0-macos-arm64.dmg')
+        self.assertEqual(messages, ['Downloading UPVO Remote 99.0.0… 50%'])
         staged.assert_called_once()
         finish.assert_called_once_with(Path('staged'), target, Path(self.temp.name) / 'updates', version='99.0.0')
         self.service.quit_app.assert_called_once()
@@ -223,7 +223,7 @@ class ServiceUpdateTests(unittest.TestCase):
         self.assertFalse(self.service.updating)
 
     def test_a_failed_update_keeps_the_app_running(self):
-        self.service.update_target, self.service.quit_app = Path(self.temp.name) / 'Orbit Play.app', Mock()
+        self.service.update_target, self.service.quit_app = Path(self.temp.name) / 'UPVO Remote.app', Mock()
         with patch.object(updater, 'package_tag', return_value='macos-arm64'), \
                 patch.object(updater, 'release_entry', side_effect=FlowError('update_failed', 'no package')), \
                 self.assertRaises(FlowError):

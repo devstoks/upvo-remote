@@ -8,9 +8,9 @@ ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 
 def engine_command():
     if getattr(sys, "frozen", False):
-        # On a Mac the player is an app of its own, Orbit Play Player (see
-        # tools/package.py), so its window isn't a second copy of Orbit Play.
-        player = Path(sys.executable).parent.parent / "Helpers/Orbit Play Player.app/Contents/MacOS/OrbitPlayPlayer"
+        # On a Mac the player is an app of its own, UPVO Remote Player (see
+        # tools/package.py), so its window isn't a second copy of UPVO Remote.
+        player = Path(sys.executable).parent.parent / "Helpers/UPVO Remote Player.app/Contents/MacOS/UPVORemotePlayer"
         if sys.platform == "darwin" and player.is_file():
             return [str(player), "--engine"]
         return [sys.executable, "--engine"]

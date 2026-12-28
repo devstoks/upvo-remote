@@ -7,7 +7,7 @@ Each hold ends with the player process, so a crash can't leave the computer awak
 import ctypes
 import sys
 
-REASON = 'Orbit Play is streaming from your PS5'
+REASON = 'UPVO Remote is streaming from your PS5'
 
 
 def _windows():
@@ -78,7 +78,7 @@ def _linux():
     except OSError:
         pass
     service, path = 'org.freedesktop.ScreenSaver', '/org/freedesktop/ScreenSaver'
-    cookie = call(service, path, service, 'Inhibit', 'Orbit Play', REASON)[0]
+    cookie = call(service, path, service, 'Inhibit', 'UPVO Remote', REASON)[0]
     return lambda: call(service, path, service, 'UnInhibit', uint(cookie))
 
 

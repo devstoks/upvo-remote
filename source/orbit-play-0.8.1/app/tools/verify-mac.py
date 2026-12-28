@@ -29,7 +29,7 @@ def verify_binaries(app):
     if not icon.is_file() or icon.read_bytes()[:4] != b'icns':
         raise RuntimeError("Mac app bundle icon is missing or invalid")
     # The bundled files live in the player app inside the bundle (tools/package.py, nest_player).
-    player = app / "Contents/Helpers/Orbit Play Player.app"
+    player = app / "Contents/Helpers/UPVO Remote Player.app"
     resources = player / "Contents/Resources" if player.is_dir() else app / "Contents/Resources"
     window_icon = resources / "resources/orbit-play.png"
     if not window_icon.is_file() or window_icon.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
@@ -77,9 +77,9 @@ def main():
     env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
     with tempfile.TemporaryDirectory(prefix="orbit-play-portable-") as temporary:
         root = Path(temporary).resolve()
-        app = root / "Orbit Play.app"
+        app = root / "UPVO Remote.app"
         subprocess.run(["ditto", str(source), str(app)], check=True)
-        executable = app / "Contents/MacOS/OrbitPlay"
+        executable = app / "Contents/MacOS/UPVORemote"
         # Neither Python nor native dependencies can read the development
         # environment or reach the network during this relocated import probe.
         profile = ('(version 1)(allow default)(deny network*)'
@@ -100,9 +100,9 @@ def main():
                 if not selector.select(20):
                     raise RuntimeError("The relocated app did not start its local server")
                 line = process.stdout.readline().strip()
-            if not line.startswith("Orbit Play: "):
+            if not line.startswith("UPVO Remote: "):
                 raise RuntimeError("The relocated app did not return a local server address")
-            url = urlsplit(line.removeprefix("Orbit Play: "))
+            url = urlsplit(line.removeprefix("UPVO Remote: "))
             if url.hostname != "127.0.0.1":
                 raise RuntimeError("The interface must bind to loopback")
 
@@ -116,7 +116,7 @@ def main():
                 return response.status, data
 
             status, page = request("/")
-            assert status == 200 and b"Orbit Play" in page, "Packaged UI is unavailable"
+            assert status == 200 and b"UPVO Remote" in page, "Packaged UI is unavailable"
             assert request("/api/state")[0] == 401, "State must require authentication"
             status, state = request("/api/state", True)
             assert status == 200 and json.loads(state)["stage"] == "find", "Clean start failed"

@@ -14,13 +14,13 @@ ok  cancelar a busca -> cancelled
 ok  fora de casa desativado -> unreachable
 TUDO OK
 --- log do helper
-[1798473352] started 0.8.1 on firmware 14.23
-[1798473354] trust code: a wrong code was refused
-[1798473354] trust code: a computer was trusted
-[1798473354] trusted computers: a computer was saved
-[1798473354] pairing started (live repair on)
-[1798473355] pairing cancelled (code 0)
-[1798473355] stream started (live repair on, 0 ms)
-[1798473355] stream ended by the computer after 0 s
-[1798473356] stream started (live repair on, 0 ms)
-[1798473367] stream ended by the computer after 11 s
+[1798478793] started 0.8.1 on firmware 14.23
+[1798478796] trust code: a wrong code was refused
+[1798478796] trust code: a computer was trusted
+[1798478796] trusted computers: a computer was saved
+[1798478796] pairing started (live repair on)
+[1798478797] pairing cancelled (code 0)
+[1798478797] stream started (live repair on, 0 ms)
+[1798478797] stream ended by the computer after 0 s
+[1798478798] stream started (live repair on, 0 ms)
+[1798478809] stream ended by the computer after 11 s

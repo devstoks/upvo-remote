@@ -22,7 +22,7 @@ datas = [(str(root.parent / "VERSION"), "."),
          (str(build / "package-resources"), "resources"),
          (str(build / "notices"), "notices")]
 # Only SDL's core is needed for controllers. The optional image/font/audio
-# extensions have additional loader dependencies and are not used by Orbit Play.
+# extensions have additional loader dependencies and are not used by UPVO Remote.
 sdl_library = {"darwin": "libSDL3.dylib", "win32": "SDL3.dll"}.get(sys.platform, "libSDL3.so")
 sdl_bin = Path(find_spec("sdl3").origin).parent / "bin"
 controller = build / "controller"
@@ -54,17 +54,17 @@ a = Analysis([str(root / "tools/entry.py")], pathex=[str(root)],
              excludes=["chiaki_py.psn", "chiaki_py.gui.stream.views.cuda_view", "tkinter"],
              noarchive=False, optimize=1)
 pyz = PYZ(a.pure)
-icon = {"darwin": str(build / "OrbitPlay.icns"), "win32": str(build / "OrbitPlay.ico")}.get(sys.platform)
-exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="OrbitPlay", icon=icon,
+icon = {"darwin": str(build / "UPVORemote.icns"), "win32": str(build / "UPVORemote.ico")}.get(sys.platform)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="UPVORemote", icon=icon,
           debug=False, bootloader_ignore_signals=False, strip=False, upx=False, console=False,
           target_arch=machine if sys.platform == "darwin" else None,
           codesign_identity=None, entitlements_file=None)
-coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="OrbitPlay")
+coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="UPVORemote")
 if sys.platform == "darwin":
-    app = BUNDLE(coll, name="Orbit Play.app", bundle_identifier="org.orbitstore.play",
+    app = BUNDLE(coll, name="UPVO Remote.app", bundle_identifier="io.github.devstoks.upvoremote",
                  icon=icon, version=base_version, info_plist={
-                     "CFBundleName": "Orbit Play",
-                     "CFBundleDisplayName": "Orbit Play",
+                     "CFBundleName": "UPVO Remote",
+                     "CFBundleDisplayName": "UPVO Remote",
                      "CFBundleShortVersionString": base_version,
                      "CFBundleVersion": version.replace("-alpha.", "a").replace("-beta.", "b").replace("-rc.", "fc"),
                      "NSHighResolutionCapable": True,

@@ -19,7 +19,7 @@ def main():
         shutil.copy2(source / name, web / name)
     fonts = ROOT / 'app/web/fonts'
     fonts.mkdir(parents=True, exist_ok=True)
-    for name in ('PixelifySans.ttf', 'OFL.txt'):
+    for name in ('Outfit.ttf', 'OFL.txt'):
         shutil.copy2(ROOT / 'assets/fonts' / name, fonts / name)
     logo = QImage(str(source / 'orbit-mark.png'))
     if logo.isNull() or not logo.hasAlphaChannel():
