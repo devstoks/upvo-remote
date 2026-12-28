@@ -12,4 +12,4 @@ Cliente Android para o helper do Orbit Play, em casa ou fora. **Ainda não compi
   roteador de casa bloquearem, não conecta. Saída: servidor próprio com relay (`../orbit-play-0.8.1/link`).
 - O PS5 precisa ficar ligado, com jailbreak e helper carregados. Não acorda do repouso.
 - O perfil precisa ter o Uso Remoto já configurado (pelo app do Mac).
-- Só ARM64.
+- Só ARM (64 e 32 bits).

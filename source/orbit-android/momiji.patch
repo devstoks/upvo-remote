@@ -8,13 +8,13 @@ index 266363ea..cd1a1e1d 100644
      defaultConfig {
 -        applicationId "io.github.yazanj082.momiji"
 +        applicationId "io.github.devstoks.orbitmobile"
-+        ndk { abiFilters "arm64-v8a" }
++        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
          minSdk 24
          targetSdk 36
 -        versionCode 33
 -        versionName "1.2.1"
 +        versionCode 1
-+        versionName "0.1.0-exp1"
++        versionName "0.1.0-exp2"
          externalNativeBuild {
              cmake {
                  // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),

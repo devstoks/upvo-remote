@@ -1,5 +1,5 @@
 #!/bin/bash
-# Gera o APK do Orbit Mobile (Android 7+, ARM64). Mac ou Linux.
+# Gera o APK do Orbit Mobile (Android 7+, ARM de 64 e 32 bits). Mac ou Linux.
 #   ./build-apk.sh              verifica o que falta e compila
 #   ./build-apk.sh --instalar   no Mac, instala antes o que falta pelo Homebrew
 # Resultado: releases/orbit-mobile-<versão>.apk na raiz do projeto.
@@ -51,17 +51,20 @@ cp -R "$HERE/overlay/." "$SRC/"
 
 echo "== Orbit Link para Android"
 rustup toolchain list | grep -q . || rustup default stable
-rustup target add aarch64-linux-android
+rustup target add aarch64-linux-android armv7-linux-androideabi
 BIN=$(echo "$ANDROID_HOME/ndk/$NDK/toolchains/llvm/prebuilt/"*/bin)
 ( cd "$ROOT/source/orbit-play-0.8.1/link"
   export CC_aarch64_linux_android="$BIN/aarch64-linux-android24-clang" AR_aarch64_linux_android="$BIN/llvm-ar"
+  export CC_armv7_linux_androideabi="$BIN/armv7a-linux-androideabi24-clang" AR_armv7_linux_androideabi="$BIN/llvm-ar"
+  export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$BIN/armv7a-linux-androideabi24-clang"
   export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$BIN/aarch64-linux-android24-clang"
   # Páginas de 16 KB, exigidas por celulares novos
   export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
   export CARGO_TARGET_DIR="$WORK/link-target" ORBIT_LINK_PUBLIC_SERVER=https://link.orbitplay.dev
-  cargo build --release --locked -p link-android --target aarch64-linux-android )
-mkdir -p "$SRC/android/app/src/main/jniLibs/arm64-v8a"
-cp "$WORK/link-target/aarch64-linux-android/release/liborbit_link.so" "$SRC/android/app/src/main/jniLibs/arm64-v8a/"
+  cargo build --release --locked -p link-android --target aarch64-linux-android --target armv7-linux-androideabi )
+JNI="$SRC/android/app/src/main/jniLibs"; mkdir -p "$JNI/arm64-v8a" "$JNI/armeabi-v7a"
+cp "$WORK/link-target/aarch64-linux-android/release/liborbit_link.so" "$JNI/arm64-v8a/"
+cp "$WORK/link-target/armv7-linux-androideabi/release/liborbit_link.so" "$JNI/armeabi-v7a/"
 
 echo "== APK"
 # A mesma chave em toda build, senão o Android recusa atualizar o app. Guarde a pasta ~/.orbit-mobile.
