@@ -1,17 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="100"
     android:viewportHeight="100"
     android:tint="?attr/colorPrimary">
-    <group android:scaleX="1.15" android:scaleY="1.15" android:translateX="-7.5" android:translateY="-7.5">
+    <group android:scaleX="1.1" android:scaleY="1.1" android:translateX="-5.00" android:translateY="-3.90">
         <path
-            android:pathData="M22,36 V56 A20,20 0 0 0 62,56 V26 M46,40 L62,24 L78,40"
-            android:strokeWidth="13"
-            android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:strokeColor="#FFFFFFFF" />
+            android:fillType="evenOdd"
+            android:pathData="M13 26 C14 14 27 12 32 22 L39 39 C41 44 44 46 50 46 C56 46 59 44 61 39 L68 22 C73 12 86 14 87 26 L88 57 C89 75 79 84 65 84 H35 C21 84 11 75 12 57 Z M24.5,64 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 Z M60.5,64 a7.5,7.5 0 1 0 15,0 a7.5,7.5 0 1 0 -15,0 Z" android:fillColor="#FFFFFFFF" />
     </group>
 </vector>

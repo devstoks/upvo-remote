@@ -5,7 +5,7 @@ the helper is sent to a raw TCP ELF loader. Once a loader accepts the helper,
 no other loader is tried and no launch is repeated, so the helper never starts
 twice. Nothing else is stopped or removed.
 
-Auto-start is Payload Manager's own Autoload list: only when asked, UPVO Remote
+Auto-start is Payload Manager's own Autoload list: only when asked, Upvo remote
 adds its helper there or takes it off, and leaves every other entry as it was.
 """
 import hashlib
@@ -35,7 +35,7 @@ def bundled_helper():
     """The helper ELF shipped with this app, checked against its build manifest."""
     path = ROOT / 'resources' / NAME
     if not path.is_file():
-        raise FlowError('helper_missing', tr('This app has no PS5 helper. Run make helper from the UPVO Remote '
+        raise FlowError('helper_missing', tr('This app has no PS5 helper. Run make helper from the Upvo remote '
                         'repository root, or use a release build.'))
     data = path.read_bytes()
     manifest = ROOT / 'resources' / 'helper.json'
@@ -46,9 +46,9 @@ def bundled_helper():
         except (OSError, ValueError):
             valid = False
         if not valid:
-            raise FlowError('helper_missing', tr('The included PS5 helper does not match this app. Reinstall UPVO Remote.'))
+            raise FlowError('helper_missing', tr('The included PS5 helper does not match this app. Reinstall Upvo remote.'))
     if len(data) < 64 or data[:6] != b'\x7fELF\x02\x01' or int.from_bytes(data[18:20], 'little') != 62:
-        raise FlowError('helper_missing', tr('The included PS5 helper is not a PS5 ELF. Reinstall UPVO Remote.'))
+        raise FlowError('helper_missing', tr('The included PS5 helper is not a PS5 ELF. Reinstall Upvo remote.'))
     return data
 
 
@@ -129,7 +129,7 @@ class PayloadManager:
                 raise FlowError('loader_failed', tr('The uploaded helper was not listed by Payload Manager. '
                                 'Check Payload Manager on the PS5 before trying again.'))
             if len(matches) != 1:
-                raise FlowError('loader_failed', tr('Payload Manager lists more than one UPVO Remote helper. '
+                raise FlowError('loader_failed', tr('Payload Manager lists more than one Upvo remote helper. '
                                 'Start it from Payload Manager on the PS5.'))
             target = matches[0]
             parts = target.split('/')
@@ -208,9 +208,9 @@ class PayloadManager:
                 # The whole list is sent back, so it must be one this app read whole and can repeat.
                 if len(','.join(entries)) > AUTOLOAD_LIMIT or not all(map(repeatable, entries)):
                     raise FlowError('autostart_manual', tr(
-                        'UPVO Remote can’t safely change this PS5’s Autoload list. Add orbit-play.elf to Autoload in '
+                        'Upvo remote can’t safely change this PS5’s Autoload list. Add orbit-play.elf to Autoload in '
                         'Payload Manager on the PS5 instead.') if on else tr(
-                        'UPVO Remote can’t safely change this PS5’s Autoload list. Remove orbit-play.elf from Autoload in '
+                        'Upvo remote can’t safely change this PS5’s Autoload list. Remove orbit-play.elf from Autoload in '
                         'Payload Manager on the PS5 instead.'))
             if on and (not mine or NAME in mine or UPLOAD_SLOT in mine):
                 # What Autoload starts must be this app's helper, not one stored by an older app.
@@ -251,7 +251,7 @@ class PayloadManager:
 
 
 def names_helper(entry, listing):
-    """Whether an entry of the Autoload list is UPVO Remote's helper: by its file name, its path
+    """Whether an entry of the Autoload list is Upvo remote's helper: by its file name, its path
     or, since Payload Manager 0.6.0, the slot of a stored copy."""
     if entry in (NAME, UPLOAD_SLOT) or entry.endswith('/' + NAME):
         return True

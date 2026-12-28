@@ -1,31 +1,60 @@
-"""Gera a identidade do UPVO Remote. Marca: um U cujo braço direito sobe em seta."""
-import cairosvg, io, sys
-from PIL import Image
+"""Gera a identidade do Upvo remote.
+
+Marca: um controle de cabeça para baixo. As empunhaduras são o U e os analógicos, os olhos.
+Fundo: paisagem própria (serras e lago ao anoitecer), já desfocada para os painéis de vidro.
+"""
+import cairosvg, io
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 from fontTools.pens.svgPathPen import SVGPathPen
-G='<linearGradient id="g" gradientUnits="userSpaceOnUse" x1="18" y1="80" x2="82" y2="20"><stop offset="0" stop-color="#873BFF"/><stop offset="1" stop-color="#B78AFF"/></linearGradient>'
-U='M22 36 V56 A20 20 0 0 0 62 56 V26'; H='M46 40 L62 24 L78 40'
-def mark(stroke='url(#g)', w=13): return f'<g fill="none" stroke="{stroke}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round"><path d="{U}"/><path d="{H}"/></g>'
-BG='<radialGradient id="b" cx=".7" cy=".2" r="1"><stop offset="0" stop-color="#241041"/><stop offset=".55" stop-color="#100A19"/><stop offset="1" stop-color="#050407"/></radialGradient>'
-def svg(w,h,body): return f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 {w} {h}" width="{w}" height="{h}"><defs>{G}{BG}</defs>{body}</svg>'
-def png(name,s,w=None,h=None,rgb=False):
-    im=Image.open(io.BytesIO(cairosvg.svg2png(s.encode(),output_width=w,output_height=h)))
-    (im.convert('RGB') if rgb else im).save(name)
-def text(s, weight, size, x, y, fill, track=0):
+# corpo + olhos vazados (evenodd). Caixa: x 12..88, y 14..84, centro 50,49
+BODY='M13 26 C14 14 27 12 32 22 L39 39 C41 44 44 46 50 46 C56 46 59 44 61 39 L68 22 C73 12 86 14 87 26 L88 57 C89 75 79 84 65 84 H35 C21 84 11 75 12 57 Z'
+EYE='M{0} 64 a7.5 7.5 0 1 0 15 0 a7.5 7.5 0 1 0 -15 0 Z'
+MARK=BODY+' '+EYE.format(24.5)+' '+EYE.format(60.5)
+DEFS='''<defs><linearGradient id="w" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="84"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#C0A0FF"/></linearGradient>
+<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7A3BF0"/><stop offset=".5" stop-color="#3A1880"/><stop offset="1" stop-color="#10081F"/></linearGradient>
+<radialGradient id="h" cx=".5" cy=".05" r=".8"><stop offset="0" stop-color="#D9C2FF" stop-opacity=".5"/><stop offset="1" stop-color="#D9C2FF" stop-opacity="0"/></radialGradient></defs>'''
+def mark(fill='url(#w)'): return f'<path fill-rule="evenodd" fill="{fill}" d="{MARK}"/>'
+def svg(w,h,body): return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}">{DEFS}{body}</svg>'
+def png(name,s,w,h=None): Image.open(io.BytesIO(cairosvg.svg2png(s.encode(),output_width=w,output_height=h))).save(name)
+def tile(shape,size,scale):
+    k=size*scale/100
+    return ''.join(shape.format(f) for f in('url(#t)','url(#h)'))+f'<g transform="translate({size/2-50*k} {size/2-49*k}) scale({k})">{mark()}</g>'
+def text(s,weight,size,x,y,fill):
     f=instantiateVariableFont(TTFont('Outfit.ttf'),{'wght':weight}); gs=f.getGlyphSet(); cm=f.getBestCmap(); k=size/f['head'].unitsPerEm; out=''
     for c in s:
-        p=SVGPathPen(gs); gs[cm[ord(c)]].draw(p); out+=f'<path transform="translate({x} {y}) scale({k} {-k})" d="{p.getCommands()}"/>'; x+=gs[cm[ord(c)]].width*k+track
-    return f'<g fill="{fill}">{out}</g>', x-track
-# centro da marca: x (15.5+84.5)/2=50, y (17.5+82.5)/2=50
-png('orbit-mark.png',svg(100,100,mark()),1254)
-png('icon-tile.png',svg(1024,1024,f'<rect x="64" y="64" width="896" height="896" rx="194" fill="url(#b)"/><g transform="translate(152 152) scale(7.2)">{mark()}</g>'))
-png('icon-full.png',svg(512,512,f'<rect width="512" height="512" fill="url(#b)"/><g transform="translate(41 41) scale(4.3)">{mark()}</g>'))
-png('icon-round.png',svg(192,192,f'<circle cx="96" cy="96" r="88" fill="url(#b)"/><g transform="translate(26 26) scale(1.4)">{mark()}</g>'))
-png('icon-square.png',svg(192,192,f'<rect x="8" y="8" width="176" height="176" rx="38" fill="url(#b)"/><g transform="translate(26 26) scale(1.4)">{mark()}</g>'))
-a,x=text('UPVO',700,330,470,478,'#F6F2FC'); b,x2=text('Remote',300,330,x+75,478,'#B78AFF')
-print('fim do texto',x2); s=2172/ (x2+120) if x2+60>2172 else 1; off=(2172-(x2+60)*s)/2
-png('orbit-play-wordmark.png',svg(2172,724,f'<g transform="translate({off} {362-362*s}) scale({s})"><g transform="translate(60 182) scale(3.6)">{mark()}</g>{a}{b}</g>'))
-png('bitpress-background.png',svg(1586,992,'<rect width="1586" height="992" fill="#050407"/><radialGradient id="p" cx=".82" cy=".05" r=".75"><stop offset="0" stop-color="#873BFF" stop-opacity=".34"/><stop offset="1" stop-color="#873BFF" stop-opacity="0"/></radialGradient><radialGradient id="q" cx=".08" cy="1" r=".6"><stop offset="0" stop-color="#5A1FC0" stop-opacity=".26"/><stop offset="1" stop-color="#5A1FC0" stop-opacity="0"/></radialGradient><rect width="1586" height="992" fill="url(#p)"/><rect width="1586" height="992" fill="url(#q)"/>'),rgb=True)
-a,x=text('UPVO',700,62,190,202,'#F6F2FC'); b,x2=text('Remote',300,62,x+14,202,'#B78AFF')
-png('banner.png',svg(640,360,f'<rect width="640" height="360" fill="url(#b)"/><g transform="translate({(640-x2-74)/2} 0)"><g transform="translate(74 130) scale(1)">{mark()}</g>{a}{b}</g>'),rgb=True)
+        p=SVGPathPen(gs); gs[cm[ord(c)]].draw(p); out+=f'<path transform="translate({x} {y}) scale({k} {-k})" d="{p.getCommands()}"/>'; x+=gs[cm[ord(c)]].width*k
+    return f'<g fill="{fill}">{out}</g>',x
+def landscape(w,h,seed=7):
+    """Céu violeta, névoa, serras em camadas e o reflexo no lago."""
+    rng=np.random.default_rng(seed); top,mid,hor=map(np.array,((24,13,48),(66,34,126),(158,116,226)))
+    H=int(h*.62); y=np.linspace(0,1,H)[:,None]
+    sky=np.where(y<.55,top+(mid-top)*(y/.55),mid+(hor-mid)*np.clip((y-.55)/.45,0,1)**1.3)
+    im=Image.fromarray(np.repeat(sky[:,None,:],w,1).clip(0,255).astype('uint8'))
+    haze=Image.new('RGB',(w,H),(176,136,238))
+    for n,(base,amp,col,fog) in enumerate(((.60,.20,(112,76,184),.30),(.74,.20,(74,44,138),.24),(.88,.17,(40,22,82),.14))):
+        x=np.arange(w); r=np.zeros(w)
+        for o in range(1,7):
+            pts=rng.uniform(-1,1,int(3*2**o*w/1600)+3); r+=np.interp(x,np.linspace(0,w,len(pts)),pts)/2.15**o
+        r=H*(base-amp*r/np.abs(r).max()*1.0)
+        layer=Image.new('RGB',(w,H),col); g=Image.linear_gradient('L').resize((w,H)).point(lambda v:int(max(0,v-90)*1.5*fog*1.2))
+        layer=Image.composite(haze,layer,g); m=Image.new('L',(w,H)); ImageDraw.Draw(m).polygon([(0,H),*zip(x.tolist(),r.tolist()),(w,H)],fill=255)
+        im.paste(layer,(0,0),m)
+    out=Image.new('RGB',(w,h)); out.paste(im,(0,0)); ref=im.transpose(Image.FLIP_TOP_BOTTOM).crop((0,0,w,h-H))
+    ref=Image.blend(ref,Image.new('RGB',ref.size,(12,6,26)),.45); out.paste(ref,(0,H))
+    out=out.filter(ImageFilter.GaussianBlur(min(w,h)*.016)); a=np.asarray(out).astype('f4')
+    yy=np.linspace(0,1,h)[:,None,None]; a*=(1-.55*np.clip((yy-.55)/.45,0,1))*.85
+    return Image.fromarray(a.clip(0,255).astype('uint8'))
+if __name__=='__main__':
+    png('orbit-mark.png',svg(100,100,f'<g transform="translate(0 1)">{mark()}</g>'),1024)
+    png('icon-tile.png',svg(1024,1024,f'<g transform="translate(64 64)">{tile("<rect width=%s896%s height=%s896%s rx=%s206%s fill=%s{}%s/>".replace("%s",chr(34)),896,.72)}</g>'),1024)
+    png('icon-full.png',svg(512,512,tile('<rect width="512" height="512" fill="{}"/>',512,.68)),512)
+    png('icon-round.png',svg(192,192,f'<g transform="translate(8 8)">{tile("<circle cx=%s88%s cy=%s88%s r=%s88%s fill=%s{}%s/>".replace("%s",chr(34)),176,.64)}</g>'),192)
+    png('icon-square.png',svg(192,192,f'<g transform="translate(8 8)">{tile("<rect width=%s176%s height=%s176%s rx=%s40%s fill=%s{}%s/>".replace("%s",chr(34)),176,.72)}</g>'),192)
+    a,x=text('Upvo',600,300,410,460,'#F6F2FC'); b,x2=text('remote',300,300,x+62,460,'#CDB4FF')
+    s=1960/x2; png('orbit-play-wordmark.png',svg(2172,724,f'<g transform="translate({(2172-x2*s)/2} {362-355*s}) scale({s})"><g transform="translate(0 193) scale(3.3)">{mark()}</g>{a}{b}</g>'),2172,724)
+    a,x=text('Upvo',600,64,196,202,'#F6F2FC'); b,x2=text('remote',300,64,x+13,202,'#CDB4FF')
+    png('banner.png',svg(640,360,f'<rect width="640" height="360" fill="url(#t)"/><g transform="translate({(640-x2-100)/2} 0)"><g transform="translate(100 140) scale(.82)">{mark()}</g>{a}{b}</g>'),640)
+    landscape(1586,992).save('bitpress-background.png'); landscape(900,1950,11).resize((720,1560)).save('background-phone.webp',quality=82)

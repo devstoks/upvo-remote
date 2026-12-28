@@ -52,14 +52,14 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(updater.package_name('0.6.0', 'linux-arm64'), 'UPVORemote-0.6.0-linux-arm64.AppImage')
 
     def test_only_a_release_copy_it_can_replace_updates_itself(self):
-        app = self.root / 'UPVO Remote.app'
+        app = self.root / 'Upvo remote.app'
         (app / 'Contents/MacOS').mkdir(parents=True)
         executable = app / 'Contents/MacOS/UPVORemote'
         self.assertIsNone(updater.install_target(False, executable, 'darwin'))
         self.assertEqual(updater.install_target(True, executable, 'darwin'), app)
-        moved = self.root / 'AppTranslocation/X/UPVO Remote.app/Contents/MacOS/UPVORemote'
+        moved = self.root / 'AppTranslocation/X/Upvo remote.app/Contents/MacOS/UPVORemote'
         self.assertIsNone(updater.install_target(True, moved, 'darwin'))
-        folder = self.root / 'UPVO Remote'
+        folder = self.root / 'Upvo remote'
         self.assertEqual(updater.install_target(True, folder / 'UPVORemote.exe', 'win32'), folder)
         self.assertIsNone(updater.install_target(True, folder / 'python.exe', 'win32'))
         image = self.root / 'UPVORemote-0.5.5-linux-x64.AppImage'
@@ -68,7 +68,7 @@ class UpdaterTests(unittest.TestCase):
         self.assertIsNone(updater.install_target(True, '/usr/bin/orbit', 'linux', {}))
 
     def release(self, version='0.6.0', name='UPVORemote-0.6.0-macos-arm64.dmg', data=b'package'):
-        listing = {'product': 'UPVO Remote', 'version': version,
+        listing = {'product': 'Upvo remote', 'version': version,
                    'artifacts': [{'file': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}]}
         return {'release.json': json.dumps(listing).encode(), name: data}
 
@@ -106,22 +106,22 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(list((self.root / 'updates').iterdir()), [])
 
     def test_the_windows_package_unpacks_beside_the_app_and_never_outside_it(self):
-        target = self.root / 'UPVO Remote'
+        target = self.root / 'Upvo remote'
         target.mkdir()
         package = self.root / 'new.zip'
         with zipfile.ZipFile(package, 'w') as archive:
-            archive.writestr('UPVO Remote/UPVORemote.exe', b'new')
-            archive.writestr('UPVO Remote/_internal/data', b'data')
+            archive.writestr('Upvo remote/UPVORemote.exe', b'new')
+            archive.writestr('Upvo remote/_internal/data', b'data')
         staged = updater.stage_windows(package, target)
-        self.assertEqual(staged, self.root / '.UPVO Remote.update/UPVO Remote')
+        self.assertEqual(staged, self.root / '.Upvo remote.update/Upvo remote')
         self.assertEqual((staged / 'UPVORemote.exe').read_bytes(), b'new')
         with zipfile.ZipFile(package, 'w') as archive:
-            archive.writestr('UPVO Remote/UPVORemote.exe', b'new')
+            archive.writestr('Upvo remote/UPVORemote.exe', b'new')
             archive.writestr('../escape', b'bad')
         with self.assertRaises(FlowError):
             updater.stage_windows(package, target)
         self.assertFalse((self.root.parent / 'escape').exists())
-        self.assertFalse((self.root / '.UPVO Remote.update').exists())
+        self.assertFalse((self.root / '.Upvo remote.update').exists())
 
     @unittest.skipIf(os.name == 'nt', 'POSIX swap scripts')
     def test_after_the_app_quits_the_new_copy_takes_its_place_and_starts(self):
@@ -131,7 +131,7 @@ class UpdaterTests(unittest.TestCase):
         (bin_dir / 'open').write_text(f'#!/bin/sh\necho "$1" > "{opened}"\n')
         (bin_dir / 'open').chmod(0o755)
         exited = subprocess.Popen([sys.executable, '-c', 'pass']); exited.wait()
-        target, staged = self.root / 'UPVO Remote.app', self.root / '.UPVO Remote.app.update'
+        target, staged = self.root / 'Upvo remote.app', self.root / '.Upvo remote.app.update'
         (target / 'Contents').mkdir(parents=True); (target / 'Contents/old').write_text('old')
         (staged / 'Contents').mkdir(parents=True); (staged / 'Contents/new').write_text('new')
         with patch.dict(os.environ, {'PATH': f'{bin_dir}:/bin:/usr/bin'}):
@@ -139,7 +139,7 @@ class UpdaterTests(unittest.TestCase):
             self.wait_for(opened)
         self.assertEqual(opened.read_text().strip(), str(target))
         self.assertTrue((target / 'Contents/new').exists() and not (target / 'Contents/old').exists())
-        self.assertFalse(staged.exists() or (self.root / '.UPVO Remote.app.old').exists())
+        self.assertFalse(staged.exists() or (self.root / '.Upvo remote.app.old').exists())
         self.assertFalse((self.root / 'swap.sh').exists())
 
         started = self.root / 'started'
@@ -161,7 +161,7 @@ class UpdaterTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'darwin', 'disk images are macOS-only')
     def test_the_mac_app_is_copied_out_of_its_disk_image_and_checked(self):
         source = self.root / 'dmg'
-        app = source / 'UPVO Remote.app'
+        app = source / 'Upvo remote.app'
         (app / 'Contents/MacOS').mkdir(parents=True)
         shutil.copy('/usr/bin/true', app / 'Contents/MacOS/UPVORemote')
         (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
@@ -171,10 +171,10 @@ class UpdaterTests(unittest.TestCase):
         package = self.root / 'new.dmg'
         subprocess.run(['hdiutil', 'create', '-quiet', '-srcfolder', str(source), '-format', 'UDZO', str(package)],
                        check=True)
-        target = self.root / 'Applications/UPVO Remote.app'
+        target = self.root / 'Applications/Upvo remote.app'
         target.mkdir(parents=True)
         staged = updater.stage_macos(package, target, '0.6.0')
-        self.assertEqual(staged, self.root / 'Applications/.UPVO Remote.app.update')
+        self.assertEqual(staged, self.root / 'Applications/.Upvo remote.app.update')
         self.assertTrue((staged / 'Contents/MacOS/UPVORemote').is_file())
         with self.assertRaises(FlowError):
             updater.stage_macos(package, target, '0.6.1')  # another version than the release says
@@ -198,7 +198,7 @@ class ServiceUpdateTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 'update_unavailable')
 
     def test_a_verified_update_is_installed_then_the_app_restarts(self):
-        target = Path(self.temp.name) / 'UPVO Remote.app'
+        target = Path(self.temp.name) / 'Upvo remote.app'
         self.service.update_target, self.service.quit_app = target, Mock()
         package = Path(self.temp.name) / 'package'
         messages = []
@@ -215,7 +215,7 @@ class ServiceUpdateTests(unittest.TestCase):
                 patch.object(updater, 'finish') as finish:
             self.service.update_app({})
         entry.assert_called_once_with('99.0.0', 'UPVORemote-99.0.0-macos-arm64.dmg')
-        self.assertEqual(messages, ['Downloading UPVO Remote 99.0.0… 50%'])
+        self.assertEqual(messages, ['Downloading Upvo remote 99.0.0… 50%'])
         staged.assert_called_once()
         finish.assert_called_once_with(Path('staged'), target, Path(self.temp.name) / 'updates', version='99.0.0')
         self.service.quit_app.assert_called_once()
@@ -223,7 +223,7 @@ class ServiceUpdateTests(unittest.TestCase):
         self.assertFalse(self.service.updating)
 
     def test_a_failed_update_keeps_the_app_running(self):
-        self.service.update_target, self.service.quit_app = Path(self.temp.name) / 'UPVO Remote.app', Mock()
+        self.service.update_target, self.service.quit_app = Path(self.temp.name) / 'Upvo remote.app', Mock()
         with patch.object(updater, 'package_tag', return_value='macos-arm64'), \
                 patch.object(updater, 'release_entry', side_effect=FlowError('update_failed', 'no package')), \
                 self.assertRaises(FlowError):

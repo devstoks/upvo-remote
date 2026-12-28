@@ -186,7 +186,7 @@ class SocketTests(unittest.TestCase):
         self.assertIn("second ['press_circle', 'release_circle', 'press_square', 'release_square']", result.stdout)
 
     def test_stop_from_orbit_play_removes_the_control_files(self):
-        # UPVO Remote stops a player with SIGTERM; the player must still close its controls.
+        # Upvo remote stops a player with SIGTERM; the player must still close its controls.
         import signal, tempfile, time
         folder = Path(tempfile.mkdtemp())
         player = subprocess.Popen([sys.executable, '-c', textwrap.dedent(f'''
@@ -231,7 +231,7 @@ class SocketTests(unittest.TestCase):
 
             from orbit_play import control
             app = QApplication([])
-            window = QMainWindow(); window.setWindowTitle('UPVO Remote Player · ps5-2'); window.show()
+            window = QMainWindow(); window.setWindowTitle('Upvo remote Player · ps5-2'); window.show()
             folder = Path(tempfile.mkdtemp())
             remote = RemoteControl(Mock(), folder, window); remote.start()
             answer = []
@@ -246,7 +246,7 @@ class SocketTests(unittest.TestCase):
         ''')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('pid matches True', result.stdout)
-        self.assertIn('title UPVO Remote Player · ps5-2', result.stdout)
+        self.assertIn('title Upvo remote Player · ps5-2', result.stdout)
         self.assertIn('window None', result.stdout)
 
 
@@ -281,7 +281,7 @@ class AppCommandTests(unittest.TestCase):
         self.assertIn('qt loaded False', result.stdout)
         usage = run('''
             import runpy, sys
-            sys.argv = ['/Applications/UPVO Remote.app/Contents/MacOS/UPVORemote', 'control']
+            sys.argv = ['/Applications/Upvo remote.app/Contents/MacOS/UPVORemote', 'control']
             sys.executable = sys.argv[0]
             runpy.run_path('tools/entry.py', run_name='__main__')
         ''')

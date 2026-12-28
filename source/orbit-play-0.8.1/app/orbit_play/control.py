@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Press the UPVO Remote player's controller buttons from a script, whichever app is in front.
+"""Press the Upvo remote player's controller buttons from a script, whichever app is in front.
 
-Turn on "Let other apps on this computer control the player" in UPVO Remote's
+Turn on "Let other apps on this computer control the player" in Upvo remote's
 playback settings and start a stream, then:
 
   {prog} press cross            press and release (100 ms)
@@ -12,9 +12,9 @@ playback settings and start a stream, then:
   {prog} status
 
 Choose the PS5 on every command: put --state-dir DIR before the command, or
-set ORBIT_PLAY_STATE_DIR. DIR is the folder of the copy of UPVO Remote that
-streams that PS5: ~/Library/Application Support/UPVO Remote on a Mac,
-~/.config/orbit-play on Linux or %APPDATA%\\UPVO Remote on Windows for the normal
+set ORBIT_PLAY_STATE_DIR. DIR is the folder of the copy of Upvo remote that
+streams that PS5: ~/Library/Application Support/Upvo remote on a Mac,
+~/.config/orbit-play on Linux or %APPDATA%\\Upvo remote on Windows for the normal
 copy, or the --state-dir another copy was started with. Without a choice the command refuses, so a forgotten
 setting never presses buttons on another PS5:
 

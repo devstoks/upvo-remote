@@ -1,4 +1,4 @@
-# Linux build environment for UPVO Remote (x64 or arm64, matching the Docker
+# Linux build environment for Upvo remote (x64 or arm64, matching the Docker
 # platform). FFmpeg is not installed from Ubuntu: app/tools/build-deps.py builds
 # the pinned decode-only FFmpeg, and also cross-compiles the Windows one with
 # MinGW-w64. Build the image, then run build.sh with the repository at /work:

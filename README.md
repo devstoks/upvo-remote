@@ -1,4 +1,4 @@
-# UPVO Remote
+# Upvo remote
 Jogue no seu PS5 desbloqueado pelo Mac ou pelo Android, em casa ou fora, sem PSN.
 
 **Status: beta.** Testado em um PS5 14.23 (ElNino), um MacBook Air M1 e um celular Android.

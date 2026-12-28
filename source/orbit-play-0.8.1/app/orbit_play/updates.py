@@ -1,4 +1,4 @@
-"""Optional check for a newer UPVO Remote release.
+"""Optional check for a newer Upvo remote release.
 
 At most once a day the app asks GitHub's public releases API for the latest
 published (non-prerelease) version. The request carries no console, account or

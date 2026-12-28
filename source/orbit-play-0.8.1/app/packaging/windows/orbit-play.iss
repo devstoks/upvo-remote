@@ -1,4 +1,4 @@
-; UPVO Remote's Windows setup program: a Start menu entry and an uninstaller, for this user only.
+; Upvo remote's Windows setup program: a Start menu entry and an uninstaller, for this user only.
 ; Built by tools/package.py with Inno Setup 6 (ISCC), from the same app folder as the zip.
 ;
 ; The app goes into its own folder inside the install folder, under the name the zip uses, so the
@@ -13,21 +13,21 @@
 ; The same ID in every version: a newer setup replaces an older install. updater.py uses it to
 ; keep the version in Windows' list of installed apps right after a self-update.
 AppId={{6E46F2EB-4463-4EF5-A083-52FBE9145234}
-AppName=UPVO Remote
+AppName=Upvo remote
 AppVersion={#Version}
-AppVerName=UPVO Remote {#Version}
+AppVerName=Upvo remote {#Version}
 AppPublisher=Orbit
 AppPublisherURL=https://github.com/devstoks/upvo-remote
 AppSupportURL=https://github.com/devstoks/upvo-remote/issues
-DefaultDirName={localappdata}\Programs\UPVO Remote
+DefaultDirName={localappdata}\Programs\Upvo remote
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
 OutputDir={#Output}
 OutputBaseFilename=UPVORemote-{#Version}-windows-x64-setup
 SetupIconFile={#Icon}
-UninstallDisplayName=UPVO Remote
-UninstallDisplayIcon={app}\UPVO Remote\UPVORemote.exe
+UninstallDisplayName=Upvo remote
+UninstallDisplayIcon={app}\Upvo remote\UPVORemote.exe
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -41,21 +41,21 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [InstallDelete]
 ; A copy that updated itself holds files no setup listed: start from an empty app folder.
-Type: filesandordirs; Name: "{app}\UPVO Remote"
+Type: filesandordirs; Name: "{app}\Upvo remote"
 
 [Files]
-Source: "{#Folder}\*"; DestDir: "{app}\UPVO Remote"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#Folder}\*"; DestDir: "{app}\Upvo remote"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{autoprograms}\UPVO Remote"; Filename: "{app}\UPVO Remote\UPVORemote.exe"
-Name: "{autodesktop}\UPVO Remote"; Filename: "{app}\UPVO Remote\UPVORemote.exe"; Tasks: desktopicon
+Name: "{autoprograms}\Upvo remote"; Filename: "{app}\Upvo remote\UPVORemote.exe"
+Name: "{autodesktop}\Upvo remote"; Filename: "{app}\Upvo remote\UPVORemote.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\UPVO Remote\UPVORemote.exe"; Description: "{cm:LaunchProgram,UPVO Remote}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Upvo remote\UPVORemote.exe"; Description: "{cm:LaunchProgram,Upvo remote}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; The app folder as the last self-update left it, and what an interrupted update may have left.
-; Pairings and settings live in %APPDATA%\UPVO Remote and are kept.
-Type: filesandordirs; Name: "{app}\UPVO Remote"
-Type: filesandordirs; Name: "{app}\.UPVO Remote.update"
-Type: filesandordirs; Name: "{app}\.UPVO Remote.old"
+; Pairings and settings live in %APPDATA%\Upvo remote and are kept.
+Type: filesandordirs; Name: "{app}\Upvo remote"
+Type: filesandordirs; Name: "{app}\.Upvo remote.update"
+Type: filesandordirs; Name: "{app}\.Upvo remote.old"

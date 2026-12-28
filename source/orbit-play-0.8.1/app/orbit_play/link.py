@@ -1,8 +1,8 @@
 """Play away from home through Orbit Link.
 
-The PS5 side of Orbit Link runs inside the UPVO Remote helper (its /v1/link
-routes). The computer side is Orbit Link's node, bundled with UPVO Remote: it
-runs as its own process with its files in UPVO Remote's state folder, answers
+The PS5 side of Orbit Link runs inside the Upvo remote helper (its /v1/link
+routes). The computer side is Orbit Link's node, bundled with Upvo remote: it
+runs as its own process with its files in Upvo remote's state folder, answers
 on a free loopback port and forwards the helper and Remote Play ports of the
 PS5 to 127.0.0.1 on this computer.
 """
@@ -20,7 +20,7 @@ from .helper import FlowError
 from .i18n import tr
 from .runtime import ROOT
 
-# UPVO Remote's own Orbit Link server; the PS5 helper offers the same one.
+# Upvo remote's own Orbit Link server; the PS5 helper offers the same one.
 PUBLIC_SERVER = 'https://link.orbitplay.dev'
 # The Remote Play preset of Orbit Link forwards these, plus the helper's port.
 # Pairing first looks for the console with a UDP packet to 9295, then registers over TCP 9295.
@@ -45,7 +45,7 @@ def free_port():
 
 
 class Node:
-    """One Orbit Link node process, owned by this UPVO Remote."""
+    """One Orbit Link node process, owned by this Upvo remote."""
 
     def __init__(self, data_dir, path=None):
         self.data_dir = Path(data_dir)
@@ -63,12 +63,12 @@ class Node:
             if self.running():
                 return
             if not self.path.is_file():
-                raise FlowError('link_missing', tr('This UPVO Remote build does not include Orbit Link.'))
+                raise FlowError('link_missing', tr('This Upvo remote build does not include Orbit Link.'))
             self.data_dir.mkdir(parents=True, mode=0o700, exist_ok=True)
             self.port = free_port()
             self.started = time.monotonic()
             flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0) if sys.platform == 'win32' else 0
-            # The node stops by itself when this pipe closes, even if UPVO Remote is killed.
+            # The node stops by itself when this pipe closes, even if Upvo remote is killed.
             self.process = subprocess.Popen(
                 [str(self.path), '--data', str(self.data_dir), '--listen', f'127.0.0.1:{self.port}',
                  '--no-browser', '--exit-with-stdin'],

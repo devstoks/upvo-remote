@@ -47,7 +47,9 @@ function showScreen(next) {
   document.body.dataset.screen = next;
   $('home-screen').hidden = next !== 'home';
   $('console-screen').hidden = next !== 'console';
-  $('home').hidden = next === 'home';
+  for (const [id, name] of [['home','home'],['console','console']]) {
+    if (next === name) $(id).setAttribute('aria-current','page'); else $(id).removeAttribute('aria-current');
+  }
   render(state);
   const target = next === 'home' ? $('play') :
     state.stage === 'find' ? $('host') : state.stage === 'trust' ? $('code') : $('card-title');
@@ -74,9 +76,9 @@ document.addEventListener('keydown', event => {
   items[next].focus();
 });
 const descriptions = {
-  find:[N('Connect your console'),N('Enter your PS5’s local address, then find it. If the UPVO Remote helper isn’t running yet, start it from here.')],
-  trust:[N('Make this computer yours'),N('Enter the six-digit code from the UPVO Remote notification on your PS5. You do this once: the PS5 then remembers this computer.')],
-  pair:[N('A local connection'),N('UPVO Remote will exchange the Remote Play PIN and account ID for you.')],
+  find:[N('Connect your console'),N('Enter your PS5’s local address, then find it. If the Upvo remote helper isn’t running yet, start it from here.')],
+  trust:[N('Make this computer yours'),N('Enter the six-digit code from the Upvo remote notification on your PS5. You do this once: the PS5 then remembers this computer.')],
+  pair:[N('A local connection'),N('Upvo remote will exchange the Remote Play PIN and account ID for you.')],
   pairing:[N('Pairing with your PS5'),N('Keep this user logged in on your console. This usually takes a few seconds.')],
   ready:[N('Ready when you are'),N('Your pairing is saved for this PS5 user. Use a controller or the player’s keyboard controls.')],
   connecting:[N('Opening your stream'),N('Keep your PS5 on the home screen while the connection starts.')],
@@ -86,7 +88,7 @@ const descriptions = {
   setup:[N('Enable Remote Play'),N('Experimental: we’ll enable Remote Play for this profile using its existing local account ID.')],
   activation:[N('Set up Remote Play'),N('Experimental: we’ll create a local account ID so this PS5 profile can use Remote Play.')],
   setup_unavailable:[N('Setup unavailable'),N('This PS5 helper does not offer account setup. No setup changes were made.')],
-  reconnecting:[N('Restoring your stream'),N('UPVO Remote checks the selected PS5 user before each retry. You can stop at any time.')]
+  reconnecting:[N('Restoring your stream'),N('Upvo remote checks the selected PS5 user before each retry. You can stop at any time.')]
 };
 async function api(path, body) {
   const response = await fetch('/api/'+path, {method:body === undefined ? 'GET':'POST',headers:{Authorization:'Bearer '+token,...(body === undefined ? {}:{'Content-Type':'application/json'})},body:body === undefined ? undefined:JSON.stringify(body)});
@@ -141,7 +143,7 @@ function render(next) {
   const stage=state.stage, busy=state.busy || pending;
   const [title, description]=descriptions[stage] || descriptions.find;
   $('card-title').textContent=t(title);
-  $('description').textContent=stage==='find' && (state.consoles || []).length ? t('Choose a saved console, or enter another PS5’s local address and find it. If the UPVO Remote helper isn’t running yet, start it from here.') : t(description);
+  $('description').textContent=stage==='find' && (state.consoles || []).length ? t('Choose a saved console, or enter another PS5’s local address and find it. If the Upvo remote helper isn’t running yet, start it from here.') : t(description);
   $('address-field').hidden=stage!=='find'; $('host').required=stage==='find';
   $('code-field').hidden=stage!=='trust'; $('code').required=stage==='trust';
   $('passcode-field').hidden=stage!=='passcode';
@@ -174,13 +176,14 @@ function render(next) {
   const settings = state.settings || {resolution:720,fps:60,bitrate:10000};
   $('playback-summary').textContent=settings.resolution+'p · '+settings.fps+' fps · '+settings.bitrate/1000+' Mbps'+(settings.codec==='hevc'?' · HEVC':'');
   $('open-update').hidden=!state.update; $('preview-label').hidden=!!state.update;
-  $('open-update').textContent=state.update ? t('UPVO Remote {version} is out · See what’s new',{version:state.update.version}) : '';
+  $('open-update').textContent=state.update ? t('Upvo remote {version} is out · See what’s new',{version:state.update.version}) : '';
   const updating=busy && lastAction==='update_app';
   $('update-now').hidden=!state.update || !state.self_update;
   $('update-now').textContent=updating ? (state.message || t('Updating…'))+(state.cancellable ? ' · '+t('Stop') : '') : state.error && lastAction==='update_app' ? t('Update failed · Try again') : t('Update now');
   $('update-now').title=state.error && lastAction==='update_app' ? state.message : '';
   $('update-now').disabled=busy && !updating;
   $('update-check').checked=state.update_check!==false;
+  renderHome(settings);
   const statuses = {find:N('Connect your console'),trust:N('Trust this computer'),pair:N('Ready to pair'),pairing:N('Pairing…'),ready:N('Ready'),connecting:N('Connecting…'),passcode:N('PS5 passcode needed'),playing:N('Playing'),reconnecting:N('Reconnecting…'),setup:N('Remote Play setup needed'),activation:N('Profile setup needed'),recovery:N('Recovery review needed'),setup_unavailable:N('Setup unavailable')};
   const away=state.link || {};
   // With several saved PS5s, say which one this is.
@@ -209,6 +212,34 @@ function render(next) {
     requestAnimationFrame(()=>target.focus({preventScroll:true}));
   }
 }
+// The home cards: what is saved and set up, each opening the screen that changes it.
+function renderHome(settings) {
+  $('profile').hidden=!state.user; $('profile').textContent=state.user || '';
+  $('tile-resolution').textContent=settings.resolution+'p';
+  $('tile-fps').textContent=settings.fps+' fps';
+  $('tile-bitrate').textContent=settings.bitrate/1000;
+  $('tile-codec').textContent=settings.codec==='hevc' ? 'HEVC' : 'H.264';
+  const list=state.consoles || [];
+  $('home-consoles').replaceChildren(...(list.length ? list.slice(0,3) : [null]).map(item=>{
+    const row=document.createElement('li');
+    if(!item) {row.className='empty';row.textContent=t('Connect your console');return row;}
+    const name=document.createElement('strong'), address=document.createElement('span');
+    name.textContent=consoleLabel(item);address.textContent=item.host || '';
+    row.classList.toggle('current',item.host===state.host);
+    row.append(name,address);return row;
+  }));
+  const link=state.link || {};
+  $('home-away').textContent=link.configured ? t('On. Away from home, choose Start playing as usual.') : t('Connect your PS5 to set up Remote Play.');
+  if(!link.configured && state.user) $('home-away').textContent=t('off');
+  $('helper-version').textContent=t('App {app} · PS5 helper {helper}',{app:state.version || '—',helper:state.helper_version || t('not verified')});
+}
+document.querySelectorAll('[data-open]').forEach(button=>button.addEventListener('click',()=>$(button.dataset.open).click()));
+function tick() {
+  const now=new Date(), language=document.documentElement.lang || 'en';
+  $('clock').textContent=now.toLocaleTimeString(language,{hour:'2-digit',minute:'2-digit'});
+  $('clock-date').textContent=now.toLocaleDateString(language,{weekday:'long',day:'numeric',month:'long'});
+}
+tick(); setInterval(tick,5000);
 // Play away from home: Orbit Link, set up here at home once.
 function awayConnection(away){
   if(away.online===false) return t('waiting for your PS5');
@@ -225,7 +256,7 @@ function renderAway(away, stage, busy){
   $('away-state').textContent='· '+(away.configured ? t('on') : t('off'));
   $('away-state').classList.toggle('on',!!away.configured);
   $('away-status').textContent=!away.configured
-    ? (away.elsewhere ? t('Play away from home is on for another of your PS5s. It works with one PS5 at a time: turning it on here moves it to this one.')+' ' : '')+t('Play from anywhere with an internet connection, through Orbit Link. Turn it on here, on your home network, once. Away from home, keep the PS5 on (not in Rest Mode) with the UPVO Remote helper running.')
+    ? (away.elsewhere ? t('Play away from home is on for another of your PS5s. It works with one PS5 at a time: turning it on here moves it to this one.')+' ' : '')+t('Play from anywhere with an internet connection, through Orbit Link. Turn it on here, on your home network, once. Away from home, keep the PS5 on (not in Rest Mode) with the Upvo remote helper running.')
     : away.route==='away' ? t('Connected through Orbit Link · {connection}.',{connection:awayConnection(away)})
     : t('On. Away from home, choose Start playing as usual.')+(away.online!==undefined ? ' '+t('Orbit Link: {connection}.',{connection:awayConnection(away)}) : '');
 }
@@ -451,8 +482,8 @@ $('launch').addEventListener('click',()=>{
   if(!fieldError('host',$('host').value.trim()?'':t('Enter your PS5’s local IP address, as shown in its network settings.'))) return;
   if(!$('launch').dataset.replace) {act('launch',loaderValues());return;}
   $('replace-description').textContent=state.helper_version
-    ? t('UPVO Remote stops the helper running on your PS5 (version {old}), then sends and starts version {new}, the one included with this app.',{old:state.helper_version,new:state.version})
-    : t('UPVO Remote stops the helper running on your PS5, then sends and starts version {new}, the one included with this app.',{new:state.version});
+    ? t('Upvo remote stops the helper running on your PS5 (version {old}), then sends and starts version {new}, the one included with this app.',{old:state.helper_version,new:state.version})
+    : t('Upvo remote stops the helper running on your PS5, then sends and starts version {new}, the one included with this app.',{new:state.version});
   $('replace-dialog').showModal();
 });
 $('cancel-replace').addEventListener('click',()=>$('replace-dialog').close());
@@ -498,7 +529,7 @@ function showReview(preparation){
   $('preparation-description').textContent=restoring ? t('Restore this profile’s backed-up account settings, including Remote Play settings.') : creatingID ? t('We’ll create a local account ID so this PS5 profile can use Remote Play.') : t('We’ll enable Remote Play for this PS5 profile and keep its existing account ID.');
   $('identity-note').hidden=!restoring && !creatingID;
   $('identity-note').textContent=restoring ? t('The account ID will stay the same to protect newer saves.') : t('Creating this ID may make existing saves inaccessible. A new profile avoids risking existing saves.');
-  $('preparation-detail').textContent=restoring ? t('Restart your PS5 and run UPVO Remote again after restoring.') : t('We’ll back up the affected account settings. Profile and authentication files stay unchanged.')+' '+(state.firmware_tested ? t('UPVO Remote will prepare the live connection when you pair.') : t('After setup, restart your PS5 and run the helper again before pairing.'));
+  $('preparation-detail').textContent=restoring ? t('Restart your PS5 and run Upvo remote again after restoring.') : t('We’ll back up the affected account settings. Profile and authentication files stay unchanged.')+' '+(state.firmware_tested ? t('Upvo remote will prepare the live connection when you pair.') : t('After setup, restart your PS5 and run the helper again before pairing.'));
   $('preparation-ack-text').textContent=restoring ? t('I have backed up my saves and want to restore these settings.') : creatingID ? t('I understand the risk to existing saves and want to continue.') : t('I have backed up my saves and want to enable Remote Play.');
   $('preparation-ack').checked=false;$('confirm-preparation').disabled=true;
   $('confirm-preparation').textContent=restoring ? t('Restore settings') : creatingID ? t('Create local ID') : t('Enable Remote Play');
@@ -693,6 +724,7 @@ async function start(){
     document.documentElement.lang=info.language;
     document.documentElement.dir=info.right_to_left ? 'rtl' : 'ltr';
     translatePage();
+    tick();
     for(const [code,name] of info.languages){
       const option=document.createElement('option');option.value=code;option.lang=code;option.textContent=name;$('language').append(option);
     }

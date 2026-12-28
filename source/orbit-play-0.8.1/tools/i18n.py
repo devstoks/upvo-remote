@@ -28,7 +28,7 @@ CATALOGUES = ROOT / 'i18n'
 VOID = {'meta', 'link', 'img', 'input', 'br', 'hr'}
 ATTRIBUTES = ('aria-label', 'placeholder', 'title', 'alt')
 # Shown as they are in every language: the product's name, sample values and units.
-LEAVE = {'UPVO Remote', 'PS5_IP', '000000', '0000', 'ABCD-EFGH', 'https://link.example.com'}
+LEAVE = {'Upvo remote', 'PS5_IP', '000000', '0000', 'ABCD-EFGH', 'https://link.example.com'}
 
 
 def one_line(text):

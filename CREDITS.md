@@ -1,6 +1,6 @@
 # Créditos
 
-O **UPVO Remote** é uma versão modificada, feita por Matheus Camilo Borba (devstoks), destes projetos de código aberto.
+O **Upvo remote** é uma versão modificada, feita por Matheus Camilo Borba (devstoks), destes projetos de código aberto.
 Nenhum dos autores abaixo endossa esta versão.
 
 | Projeto | Autor | Uso aqui | Licença |

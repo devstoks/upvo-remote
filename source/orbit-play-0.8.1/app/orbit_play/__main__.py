@@ -25,7 +25,7 @@ def main():
         from .controller_check import run
         run()
         return
-    parser = argparse.ArgumentParser(description="UPVO Remote local PS5 companion")
+    parser = argparse.ArgumentParser(description="Upvo remote local PS5 companion")
     parser.add_argument("--port", type=int)
     parser.add_argument("--no-open", action="store_true")
     mode = parser.add_mutually_exclusive_group()
@@ -65,7 +65,7 @@ def main():
                         return
                     if url.scheme() != "http" or url.host() != "127.0.0.1" or url.port() != server.server_port:
                         info.block(True)
-            app = QApplication(["UPVO Remote"])
+            app = QApplication(["Upvo remote"])
             from PyQt6.QtCore import QLocale
             service.follow_system(list(QLocale.system().uiLanguages()))
             # An installed update restarts the app: quit from the service's thread.
@@ -82,7 +82,7 @@ def main():
             def download(request):
                 name = request.suggestedFileName()
                 if name == "orbit-play-diagnostics.json":
-                    title, file_filter = "Save UPVO Remote diagnostics", "JSON diagnostics (*.json)"
+                    title, file_filter = "Save Upvo remote diagnostics", "JSON diagnostics (*.json)"
                 elif name == "orbit-play.elf":
                     title, file_filter = "Save PS5 helper", "PS5 payload (*.elf)"
                 else:
@@ -99,7 +99,7 @@ def main():
             view.page().profile().downloadRequested.connect(download)
             from .storage import copy_name
             name = copy_name(args.state_dir)
-            view.setWindowTitle("UPVO Remote" + (f" · {name}" if name else ""))
+            view.setWindowTitle("Upvo remote" + (f" · {name}" if name else ""))
             view.resize(1120, 820)
             view.setMinimumSize(420, 580)
             view.setUrl(QUrl(server.url))
@@ -113,7 +113,7 @@ def main():
             app.exec()
         else:
             service.follow_system()
-            print("UPVO Remote:", server.url, flush=True)
+            print("Upvo remote:", server.url, flush=True)
             if not args.no_open:
                 webbrowser.open(server.url)
             if shortcut is not None:

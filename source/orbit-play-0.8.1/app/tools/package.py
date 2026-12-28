@@ -1,4 +1,4 @@
-"""Build the portable UPVO Remote app for this computer's platform, with no runtime downloads.
+"""Build the portable Upvo remote app for this computer's platform, with no runtime downloads.
 
 macOS (Apple Silicon or Intel) produces a .app and optional DMG, Linux (x64 or
 arm64) a folder and optional AppImage, and Windows (x64) a folder and optional
@@ -96,28 +96,28 @@ def collect_notices(notices):
 
 
 def nest_player(app):
-    """Give the Mac player an app of its own, UPVO Remote Player, inside UPVO Remote.app.
+    """Give the Mac player an app of its own, Upvo remote Player, inside Upvo remote.app.
 
     The player runs the app's own program (orbit_play.runtime.engine_command). As a
-    second copy of UPVO Remote it shared the app's name and bundle ID, so the Dock,
+    second copy of Upvo remote it shared the app's name and bundle ID, so the Dock,
     app switchers and tools that pick an app by name couldn't tell its window from
     the main one. The bundled files move into the player app, which gets its own
-    copy of the launcher, and UPVO Remote's Frameworks links to them: each app then
+    copy of the launcher, and Upvo remote's Frameworks links to them: each app then
     signs with no link leaving its bundle."""
     import plistlib
     contents = app / "Contents"
-    player = contents / "Helpers/UPVO Remote Player.app/Contents"
+    player = contents / "Helpers/Upvo remote Player.app/Contents"
     (player / "MacOS").mkdir(parents=True)
     for name in ("Frameworks", "Resources"):
         (contents / name).rename(player / name)
     info = plistlib.loads((contents / "Info.plist").read_bytes())
     (contents / "Resources").mkdir()
     shutil.copy2(player / "Resources" / info["CFBundleIconFile"], contents / "Resources")
-    (contents / "Frameworks").symlink_to("Helpers/UPVO Remote Player.app/Contents/Frameworks")
+    (contents / "Frameworks").symlink_to("Helpers/Upvo remote Player.app/Contents/Frameworks")
     shutil.copy2(contents / "MacOS" / info["CFBundleExecutable"], player / "MacOS/UPVORemotePlayer")
     (player / "Info.plist").write_bytes(plistlib.dumps(dict(
-        info, CFBundleIdentifier=info["CFBundleIdentifier"] + ".player", CFBundleName="UPVO Remote Player",
-        CFBundleDisplayName="UPVO Remote Player", CFBundleExecutable="UPVORemotePlayer")))
+        info, CFBundleIdentifier=info["CFBundleIdentifier"] + ".player", CFBundleName="Upvo remote Player",
+        CFBundleDisplayName="Upvo remote Player", CFBundleExecutable="UPVORemotePlayer")))
     for bundle in (player.parent, app):
         subprocess.run(["codesign", "--force", "--sign", "-", str(bundle)], check=True)
 
@@ -154,7 +154,7 @@ def macos_installer(app, version, env):
     (stage / "Applications").symlink_to("/Applications")
     (stage / "READ ME.txt").write_text((ROOT / f'packaging/INSTALL-{SYSTEM}.txt').read_text().format(version=version))
     dmg = DIST / artifact_name(version)
-    subprocess.run(["hdiutil", "create", "-ov", "-volname", "UPVO Remote " + version, "-srcfolder", str(stage),
+    subprocess.run(["hdiutil", "create", "-ov", "-volname", "Upvo remote " + version, "-srcfolder", str(stage),
                     "-format", "UDZO", str(dmg)], check=True)
     return dmg
 
@@ -182,8 +182,8 @@ def windows_installer(folder, version, env):
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as out:
         for path in sorted(folder.rglob("*")):
             if path.is_file():
-                out.write(path, Path("UPVO Remote") / path.relative_to(folder))
-        out.writestr("UPVO Remote/READ ME.txt", (ROOT / f'packaging/INSTALL-{SYSTEM}.txt').read_text().format(version=version))
+                out.write(path, Path("Upvo remote") / path.relative_to(folder))
+        out.writestr("Upvo remote/READ ME.txt", (ROOT / f'packaging/INSTALL-{SYSTEM}.txt').read_text().format(version=version))
     return archive
 
 
@@ -212,7 +212,7 @@ def windows_setup(folder, version, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--helper", type=Path, required=True, help="Prebuilt UPVO Remote PS5 ELF")
+    parser.add_argument("--helper", type=Path, required=True, help="Prebuilt Upvo remote PS5 ELF")
     parser.add_argument("--installer", "--dmg", action="store_true",
                         help="Also build the DMG, AppImage or zip for this platform")
     parser.add_argument("--node", type=Path, help="Prebuilt Orbit Link node for this platform "
@@ -261,7 +261,7 @@ def main():
                    cwd=ROOT, env=env, check=True)
     dist = DIST
     if SYSTEM == "macos":
-        bundle = dist / "UPVO Remote.app"
+        bundle = dist / "Upvo remote.app"
         executable = bundle / "Contents/MacOS/UPVORemote"
         bundle_expat(bundle)
         # Files built for this Mac's newer macOS, once checked against the declared one's SDK, say so too.

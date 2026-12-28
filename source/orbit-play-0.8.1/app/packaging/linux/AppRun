@@ -1,4 +1,4 @@
 #!/bin/sh
-# AppImage entry point: start the bundled UPVO Remote executable.
+# AppImage entry point: start the bundled Upvo remote executable.
 HERE="$(dirname "$(readlink -f "$0")")"
 exec "$HERE/usr/lib/orbit-play/UPVORemote" "$@"

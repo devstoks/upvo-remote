@@ -22,7 +22,7 @@ datas = [(str(root.parent / "VERSION"), "."),
          (str(build / "package-resources"), "resources"),
          (str(build / "notices"), "notices")]
 # Only SDL's core is needed for controllers. The optional image/font/audio
-# extensions have additional loader dependencies and are not used by UPVO Remote.
+# extensions have additional loader dependencies and are not used by Upvo remote.
 sdl_library = {"darwin": "libSDL3.dylib", "win32": "SDL3.dll"}.get(sys.platform, "libSDL3.so")
 sdl_bin = Path(find_spec("sdl3").origin).parent / "bin"
 controller = build / "controller"
@@ -61,10 +61,10 @@ exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="UPVORemote", icon=ico
           codesign_identity=None, entitlements_file=None)
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name="UPVORemote")
 if sys.platform == "darwin":
-    app = BUNDLE(coll, name="UPVO Remote.app", bundle_identifier="io.github.devstoks.upvoremote",
+    app = BUNDLE(coll, name="Upvo remote.app", bundle_identifier="io.github.devstoks.upvoremote",
                  icon=icon, version=base_version, info_plist={
-                     "CFBundleName": "UPVO Remote",
-                     "CFBundleDisplayName": "UPVO Remote",
+                     "CFBundleName": "Upvo remote",
+                     "CFBundleDisplayName": "Upvo remote",
                      "CFBundleShortVersionString": base_version,
                      "CFBundleVersion": version.replace("-alpha.", "a").replace("-beta.", "b").replace("-rc.", "fc"),
                      "NSHighResolutionCapable": True,

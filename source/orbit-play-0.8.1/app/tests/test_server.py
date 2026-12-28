@@ -28,7 +28,7 @@ class ServerTests(unittest.TestCase):
     def test_static_ui_needs_no_secrets(self):
         status,body,headers=self.request("/")
         self.assertEqual(status,200);self.assertIn(b"Connect your console",body)
-        self.assertIn(b'<title>UPVO Remote</title>',body)
+        self.assertIn(b'<title>Upvo remote</title>',body)
         self.assertNotIn(b'Smoothflow',body)
         self.assertNotIn(self.server.token.encode(),body)
         self.assertIn("frame-ancestors 'none'",headers["Content-Security-Policy"])

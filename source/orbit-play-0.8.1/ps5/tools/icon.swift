@@ -3,7 +3,7 @@ import AppKit
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().deletingLastPathComponent()
 guard let logo = NSImage(contentsOf: root.appendingPathComponent("assets/brand/orbit-mark.png")) else {
-    fatalError("Missing shared UPVO Remote logo")
+    fatalError("Missing shared Upvo remote logo")
 }
 let image = NSImage(size: NSSize(width: 512, height: 512))
 image.lockFocus()

@@ -1,31 +1,13 @@
-# UPVO Remote identity
+# Identidade do Upvo remote
 
-Bit Press is the app interface direction. The pixel **O** with one detached square is the shared
-product logo for the Mac app, player, PS5 launcher and repository artwork.
-The PS5 console page uses the Split Identity layout with the same logo,
-wordmark, background and locally bundled font from `assets/fonts`.
+- `orbit-mark.png`: a marca. Um controle de cabeça para baixo: as empunhaduras formam o U e os
+  analógicos são os olhos.
+- `orbit-play-wordmark.png`: marca e nome, "Upvo remote", em Outfit.
+- `bitpress-background.png`: paisagem própria (serras e lago ao anoitecer), já desfocada para os painéis de vidro.
+- `orbit-play-icon.png`: a marca no ícone do app.
 
-- `orbit-mark.png`: transparent Orbit logo master, with its detached square and checker edge.
-- `orbit-play-wordmark.png`: transparent Bit Press wordmark with cream lettering
-  and a yellow print offset.
-- `bitpress-background.png`: separate aubergine background and pixel border artwork.
-- `orbit-play-icon.png`: the logo on an aubergine native app tile.
+Os nomes dos arquivos são os do projeto original, porque o build os usa. Tudo é gerado por
+`source/brand/make.py`; não redesenhe a marca à mão.
 
-Palette: aubergine `#352334`, cream `#f4ebd4`, acid yellow `#f0ef64`.
-The assets were generated separately with the built-in OpenAI ImageGen tool from the approved
-concepts. Keep the logo shape and wordmark intact. Do not introduce console
-hardware, Sony branding, glowing ribbons or game characters.
-
-The UI uses locally bundled Outfit for menus and system text for longer
-instructions and safety reviews. Controls and status are live HTML; no complete
-interface screenshot is used as an application background. Selection uses square
-brackets and a short stepped transition that respects reduced-motion preferences.
-
-Run `app/.venv/bin/python tools/export-brand.py` to copy the master assets into the
-Mac interface and regenerate its native icon. Run
-`app/.venv/bin/python app/tools/build-icon.py` to build Finder/Dock sizes. Run
-`swift ps5/tools/icon.swift ps5/launcher/sce_sys/icon0.png` to regenerate the PS5
-launcher icon. These commands do not contact a console.
-
-The O also forms the first letter of the horizontal wordmark. Use the shared
-masters rather than redrawing the mark independently. There is no tagline.
+Paleta: noite `#0B0616`, violeta `#873BFF`, lilás `#CDB4FF`, texto `#F8F5FF`.
+Interface: painéis translúcidos com borda clara sobre a paisagem, cantos arredondados, uma ação principal por tela.

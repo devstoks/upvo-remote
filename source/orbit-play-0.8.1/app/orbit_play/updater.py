@@ -1,4 +1,4 @@
-"""Install a newer UPVO Remote release over this copy, then start it.
+"""Install a newer Upvo remote release over this copy, then start it.
 
 Only a release build updates itself, and only where it can replace its own
 files: the app bundle on a Mac, the extracted folder on Windows, the AppImage on
@@ -30,7 +30,7 @@ SUFFIXES = {'macos': '.dmg', 'windows': '.zip', 'linux': '.AppImage'}
 # The largest package so far is about 250 MB.
 MAX_BYTES = 1024 * 1024 * 1024
 CHUNK = 1024 * 1024
-NOT_HERE = N_('This copy of UPVO Remote can’t update itself. Choose See what’s new to download the new version.')
+NOT_HERE = N_('This copy of Upvo remote can’t update itself. Choose See what’s new to download the new version.')
 
 
 def package_tag(system=None, machine=None):
@@ -92,7 +92,7 @@ def release_entry(version, name, opener=open_url):
             raise ValueError('release.json is too large')
         data = json.loads(raw)
     except (OSError, ValueError):
-        raise FlowError('update_failed', tr('UPVO Remote could not read the new release. Check your internet '
+        raise FlowError('update_failed', tr('Upvo remote could not read the new release. Check your internet '
                         'connection, then try again.')) from None
     entries = data.get('artifacts') if isinstance(data, dict) and data.get('version') == version else None
     entry = next((item for item in entries or [] if isinstance(item, dict) and item.get('file') == name), None)
@@ -109,7 +109,7 @@ def download(version, name, size, sha256, folder, progress=lambda done, total: N
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     if shutil.disk_usage(folder).free < size * 3:
-        raise FlowError('update_failed', tr('There isn’t enough free space to update UPVO Remote.'))
+        raise FlowError('update_failed', tr('There isn’t enough free space to update Upvo remote.'))
     path, partial = folder / name, folder / (name + '.part')
     url = DOWNLOAD.format(repository=updates.REPOSITORY, version=version, name=name)
     digest, done = hashlib.sha256(), 0
@@ -148,9 +148,9 @@ def stage_macos(package, target, version):
     with tempfile.TemporaryDirectory() as mount:
         run(['hdiutil', 'attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', mount, str(package)])
         try:
-            source = Path(mount) / 'UPVO Remote.app'
+            source = Path(mount) / 'Upvo remote.app'
             if not source.is_dir():
-                raise FlowError('update_failed', tr('The new disk image has no UPVO Remote app.'))
+                raise FlowError('update_failed', tr('The new disk image has no Upvo remote app.'))
             run(['ditto', str(source), str(staged)])
         finally:
             subprocess.run(['hdiutil', 'detach', mount, '-force'], capture_output=True, timeout=120)
@@ -179,10 +179,10 @@ def stage_windows(package, target):
                 shutil.rmtree(staging, ignore_errors=True)
                 raise FlowError('update_failed', tr('The new package has an unsafe file path, so it wasn’t installed.'))
         archive.extractall(staging)
-    folder = staging / 'UPVO Remote'
+    folder = staging / 'Upvo remote'
     if not (folder / 'UPVORemote.exe').is_file():
         shutil.rmtree(staging, ignore_errors=True)
-        raise FlowError('update_failed', tr('The new package has no UPVO Remote app.'))
+        raise FlowError('update_failed', tr('The new package has no Upvo remote app.'))
     return folder
 
 
@@ -194,7 +194,7 @@ def stage_linux(package, target):
 
 
 MAC_SWAP = '''#!/bin/sh
-# Waits for UPVO Remote to quit, puts the new app in its place and opens it.
+# Waits for Upvo remote to quit, puts the new app in its place and opens it.
 while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
 if mv "$2" "$4"; then
   if mv "$3" "$2"; then rm -rf "$4"; else mv "$4" "$2"; fi
@@ -206,7 +206,7 @@ open "$2"
 # The setup program's ID (packaging/windows/orbit-play.iss), under which Windows lists the install.
 WINDOWS_SETUP_ID = '{6E46F2EB-4463-4EF5-A083-52FBE9145234}'
 WINDOWS_SWAP = r'''param([int]$Id, [string]$Target, [string]$Staged, [string]$Old, [string]$Staging, [string]$Version)
-# Waits for UPVO Remote to quit, puts the new folder in its place and starts it.
+# Waits for Upvo remote to quit, puts the new folder in its place and starts it.
 Wait-Process -Id $Id -Timeout 120 -ErrorAction SilentlyContinue
 for ($try = 0; $try -lt 40; $try++) {
   try { Rename-Item -LiteralPath $Target -NewName (Split-Path $Old -Leaf) -ErrorAction Stop; break }
@@ -220,7 +220,7 @@ if (Test-Path -LiteralPath $Old) {
     $Installed = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SETUP_ID_is1'
     if ($Version -and (Test-Path -LiteralPath $Installed)) {
       Set-ItemProperty -LiteralPath $Installed -Name DisplayVersion -Value $Version -ErrorAction SilentlyContinue
-      Set-ItemProperty -LiteralPath $Installed -Name DisplayName -Value 'UPVO Remote' -ErrorAction SilentlyContinue
+      Set-ItemProperty -LiteralPath $Installed -Name DisplayName -Value 'Upvo remote' -ErrorAction SilentlyContinue
     }
   } catch { Rename-Item -LiteralPath $Old -NewName (Split-Path $Target -Leaf) }
 }
@@ -230,7 +230,7 @@ Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
 '''.replace('SETUP_ID', WINDOWS_SETUP_ID)
 
 LINUX_RESTART = '''#!/bin/sh
-# Waits for UPVO Remote to quit, then starts the new AppImage at the same path.
+# Waits for Upvo remote to quit, then starts the new AppImage at the same path.
 while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
 rm -f "$0"
 exec "$2"

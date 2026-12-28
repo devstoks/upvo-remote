@@ -115,21 +115,21 @@ class WindowsSetupTests(unittest.TestCase):
 
     def test_it_installs_for_one_user_where_the_app_can_replace_itself(self):
         self.assertIn('PrivilegesRequired=lowest', self.recipe)
-        self.assertIn('DefaultDirName={localappdata}\\Programs\\UPVO Remote', self.recipe)
+        self.assertIn('DefaultDirName={localappdata}\\Programs\\Upvo remote', self.recipe)
         # The app sits in its own folder, named as the zip names it, beside the uninstaller: the
         # self-update swaps that folder whole and must find UPVORemote.exe in it.
-        self.assertIn('DestDir: "{app}\\UPVO Remote"', self.recipe)
-        self.assertEqual(len(re.findall(r'Filename: "\{app\}\\UPVO Remote\\UPVORemote\.exe"', self.recipe)), 3)
-        target = Path('C:/Users/someone/AppData/Local/Programs/UPVO Remote/UPVO Remote')
+        self.assertIn('DestDir: "{app}\\Upvo remote"', self.recipe)
+        self.assertEqual(len(re.findall(r'Filename: "\{app\}\\Upvo remote\\UPVORemote\.exe"', self.recipe)), 3)
+        target = Path('C:/Users/someone/AppData/Local/Programs/Upvo remote/Upvo remote')
         self.assertEqual(updater.install_target(True, target / 'UPVORemote.exe', 'win32', {}) is None,
                          not os.access(target.parent, os.W_OK))
         # What an update leaves beside the app while it runs is cleaned up with it.
-        for left in ('.UPVO Remote.update', '.UPVO Remote.old'):
+        for left in ('.Upvo remote.update', '.Upvo remote.old'):
             self.assertIn(f'Name: "{{app}}\\{left}"', self.recipe)
-        self.assertEqual(f'.{target.name}.update', '.UPVO Remote.update')
+        self.assertEqual(f'.{target.name}.update', '.Upvo remote.update')
         # Start menu entry, uninstaller entry, and a clean app folder over a copy that updated itself.
-        self.assertIn('Name: "{autoprograms}\\UPVO Remote"', self.recipe)
-        self.assertIn('UninstallDisplayName=UPVO Remote', self.recipe)
+        self.assertIn('Name: "{autoprograms}\\Upvo remote"', self.recipe)
+        self.assertIn('UninstallDisplayName=Upvo remote', self.recipe)
         self.assertIn('[InstallDelete]', self.recipe)
 
     def test_a_self_update_keeps_windows_list_of_apps_right(self):
@@ -139,11 +139,11 @@ class WindowsSetupTests(unittest.TestCase):
         self.assertIn('Set-ItemProperty -LiteralPath $Installed -Name DisplayVersion -Value $Version', updater.WINDOWS_SWAP)
         with tempfile.TemporaryDirectory() as folder, patch('orbit_play.updater.subprocess.Popen') as started:
             folder = Path(folder)
-            target, staged = folder / 'UPVO Remote', folder / '.UPVO Remote.update' / 'UPVO Remote'
+            target, staged = folder / 'Upvo remote', folder / '.Upvo remote.update' / 'Upvo remote'
             updater.finish(staged, target, folder, 'win32', 4242, version='0.9.0')
             command = started.call_args.args[0]
             self.assertEqual(command[0], 'powershell.exe')
-            self.assertEqual(command[-6:], ['4242', str(target), str(staged), str(folder / '.UPVO Remote.old'),
+            self.assertEqual(command[-6:], ['4242', str(target), str(staged), str(folder / '.Upvo remote.old'),
                                             str(staged.parent), '0.9.0'])
             self.assertEqual((folder / 'swap.ps1').read_text(), updater.WINDOWS_SWAP)
 

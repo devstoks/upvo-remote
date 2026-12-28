@@ -15,7 +15,7 @@
 
 /* v2 records belong to UPVR00001. v1 records describe the SMFL00001 icon of
  * builds before 0.2.0; they are left untouched and never reused. */
-static const unsigned char owner[] = "UPVO Remote UPVR00001 launcher v2\n";
+static const unsigned char owner[] = "Upvo remote UPVR00001 launcher v2\n";
 static const char *title_id = "UPVR00001";
 static char last_error[192];
 
@@ -178,7 +178,7 @@ int orbit_play_launcher_ensure_at(int state_fd, const char *user_parent, int (*p
         goto done;
     }
     if (ready && missing) {
-        /* Removing the home-screen app leaves UPVO Remote's state behind. Invalidate
+        /* Removing the home-screen app leaves Upvo remote's state behind. Invalidate
          * its old registration before rebuilding, so a failed repair retries. */
         step = "clear-deleted-launcher-record";
         if (unlinkat(state_fd, "launcher-upvo-ready", 0))
@@ -248,7 +248,7 @@ int orbit_play_launcher_ensure_at(int state_fd, const char *user_parent, int (*p
         step = i ? "verify-or-write-icon" : "verify-or-write-manifest";
         if (ready ? matches(files[i].fd, files[i].name, files[i].data, files[i].length) != 1
                   : ensure_file(files[i].fd, files[i].name, files[i].data, files[i].length)) {
-            puts("UPVO Remote launcher: app files differ, are missing, or cannot be written; preserved.");
+            puts("Upvo remote launcher: app files differ, are missing, or cannot be written; preserved.");
             goto done;
         }
     }
@@ -280,6 +280,6 @@ done:
     if (up >= 0)
         close(up);
     if (result < 0)
-        printf("UPVO Remote launcher is not ready: %s. Server remains available.\n", last_error);
+        printf("Upvo remote launcher is not ready: %s. Server remains available.\n", last_error);
     return result;
 }

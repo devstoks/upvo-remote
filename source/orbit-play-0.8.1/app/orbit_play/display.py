@@ -590,7 +590,7 @@ class Display(StreamDisplay):
         self.controller_thread.mic_pressed = self.toggle_mic
         # A copy started with --state-dir names its folder, so each PS5's window can be told apart.
         name = copy_name(state_dir)
-        self.window.setWindowTitle('UPVO Remote Player' + (f' · {name}' if name else ''))
+        self.window.setWindowTitle('Upvo remote Player' + (f' · {name}' if name else ''))
         self.window.setWindowIcon(QIcon(str(ROOT / 'web/brand/icon.png')))
         self.window.setStyleSheet('''
             QStatusBar { background: #050407; color: #F6F2FC; }
@@ -820,7 +820,7 @@ class Display(StreamDisplay):
                 self.toggle_mic() if app.checkPermission(permission) == Qt.PermissionStatus.Granted else None))
             return False
         self.player_bar.mic.setText(tr('Mic blocked'))
-        self.player_bar.mic.setToolTip(tr('Allow UPVO Remote under Privacy & Security → Microphone in System Settings.'))
+        self.player_bar.mic.setToolTip(tr('Allow Upvo remote under Privacy & Security → Microphone in System Settings.'))
         return False
 
     def close(self):
@@ -846,7 +846,7 @@ class Display(StreamDisplay):
 
 
 def quit_on_terminate(app):
-    """Stop in UPVO Remote ends the player with SIGTERM: quit the event loop as closing the window does,
+    """Stop in Upvo remote ends the player with SIGTERM: quit the event loop as closing the window does,
     so the player still lets go of the stream, the controller, the computer's sleep and its control files.
     Python only sees a signal between its own calls, so a timer gives it a moment every 200 ms."""
     if not hasattr(signal, 'SIGTERM') or sys.platform == 'win32':
@@ -872,7 +872,7 @@ def show_stream(session, preferences=None, state_dir=None):
         except Exception:
             if chosen is None:
                 os.environ.pop('QT_QPA_PLATFORM', None)
-    app = QApplication.instance() or QApplication(['UPVO Remote'])
+    app = QApplication.instance() or QApplication(['Upvo remote'])
     display = Display(session, preferences, state_dir)
     quit_on_terminate(app)
     try:

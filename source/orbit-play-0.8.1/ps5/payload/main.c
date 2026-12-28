@@ -266,7 +266,7 @@ static void *pair_worker(void *unused) {
                 if(!pair_user_matches()){result=-ESTALE;break;}
                 if(pair_cancelled())break;
                 pthread_mutex_lock(&pair_lock); pairing.state = 3; pthread_mutex_unlock(&pair_lock);
-                { int lang = notify_lang; sf_notify(T("UPVO Remote: device paired locally.")); } break;
+                { int lang = notify_lang; sf_notify(T("Upvo remote: device paired locally.")); } break;
             }
             if (!result && (state == 3 || state == 4)) result = code ? code : -EIO;
         }
@@ -654,7 +654,7 @@ static bool link_code_field(const char *json, char *out, size_t cap) {
     out[n] = 0;
     return at[n] == '"' && n >= 4;
 }
-/* Turns on Orbit Link (UPVO Remote's server) if needed and gets a one-time code for another computer. */
+/* Turns on Orbit Link (Upvo remote's server) if needed and gets a one-time code for another computer. */
 static void away_code(char *out, size_t cap, int lang) {
     struct link_job status = {.fd=-1, .action="status"};
     char *answer = link_call(&status);
@@ -666,7 +666,7 @@ static void away_code(char *out, size_t cap, int lang) {
         answer = link_call(&setup);
         bool joined = answer && !strstr(answer, "\"ok\":false");
         if (answer) orbit_link_free(answer);
-        if (!joined) { away_ask(out, cap, T("This PS5 couldn't reach UPVO Remote's server. Check its internet connection and try again."), T("Try again")); return; }
+        if (!joined) { away_ask(out, cap, T("This PS5 couldn't reach Upvo remote's server. Check its internet connection and try again."), T("Try again")); return; }
     }
     struct link_job invite = {.fd=-1, .action="invite"};
     answer = link_call(&invite);
@@ -675,7 +675,7 @@ static void away_code(char *out, size_t cap, int lang) {
     int minutes = seconds ? (atoi(seconds + 13) + 59) / 60 : 0;
     if (!link_code_field(answer, code, sizeof code)) {
         if (answer) orbit_link_free(answer);
-        away_ask(out, cap, T("This PS5 couldn't get a code from UPVO Remote's server. Check its internet connection and try again."), T("Try again"));
+        away_ask(out, cap, T("This PS5 couldn't get a code from Upvo remote's server. Check its internet connection and try again."), T("Try again"));
         return;
     }
     orbit_link_free(answer);
@@ -1048,7 +1048,7 @@ int main(void) {
     /* An unofficial build says so before anything that depends on the console: a start
      * that stops later then shows how far it got, in the log and on the screen. */
     if(*SF_BUILD){
-        char starting[128];snprintf(starting,sizeof starting,"UPVO Remote " SF_VERSION SF_BUILD ": starting on firmware %s",firmware);
+        char starting[128];snprintf(starting,sizeof starting,"Upvo remote " SF_VERSION SF_BUILD ": starting on firmware %s",firmware);
         sf_notify(starting);
         int state=sf_backup_directory();if(state>=0)close(state);
         START_STEP("firmware %s",firmware);
@@ -1060,19 +1060,19 @@ int main(void) {
     if(server<0){
         char failed[1024];
         fill(failed,sizeof failed,error==EADDRINUSE
-            ? T("UPVO Remote {version} did not start: its port is already in use. Stop the running UPVO Remote helper or fully restart the PS5, reload the jailbreak, then run this helper. Reinstalling does not stop the old helper.")
-            : T("UPVO Remote {version} could not start its network service."),"{version}",SF_VERSION);
+            ? T("Upvo remote {version} did not start: its port is already in use. Stop the running Upvo remote helper or fully restart the PS5, reload the jailbreak, then run this helper. Reinstalling does not stop the old helper.")
+            : T("Upvo remote {version} could not start its network service."),"{version}",SF_VERSION);
         sf_notify(failed);
         return 1;
     }
-    if(sf_name_process())sf_notify(T("UPVO Remote could not label its process. Restart the PS5 before replacing the helper."));
+    if(sf_name_process())sf_notify(T("Upvo remote could not label its process. Restart the PS5 before replacing the helper."));
     new_code();
     char message[768],trust_line[256],local_address[16];
     int address_ok=!sf_local_address(local_address);
     START_STEP("local address %s",address_ok?"read":"not available");
     fill(trust_line,sizeof trust_line,T("Trust this computer with code {code}"),"{code}",trust_code);
-    snprintf(message,sizeof message,"UPVO Remote " SF_VERSION SF_BUILD "\n%s\nPS5 IP: %s\n%s",trust_line,
-             address_ok?local_address:T("check PS5 network settings"),T("Open UPVO Remote on your computer to connect."));
+    snprintf(message,sizeof message,"Upvo remote " SF_VERSION SF_BUILD "\n%s\nPS5 IP: %s\n%s",trust_line,
+             address_ok?local_address:T("check PS5 network settings"),T("Open Upvo remote on your computer to connect."));
     /* The launcher's setup may move an old state folder into place first; the code file goes in it. */
     sf_install_launcher();
     START_STEP("launcher step done");
@@ -1087,11 +1087,11 @@ int main(void) {
             char saved[300],aside[310];snprintf(saved,sizeof saved,"%s/orbit-link.json",dir);snprintf(aside,sizeof aside,"%s.stopped",saved);
             rename(saved,aside);unlink(marker);
             helper_log("play away from home left off: the helper ended while it last started");
-            sf_notify(T("UPVO Remote: play away from home stopped the helper when it last started, so it is off. Turn it on again in UPVO Remote at home."));
+            sf_notify(T("Upvo remote: play away from home stopped the helper when it last started, so it is off. Turn it on again in Upvo remote at home."));
         }
         else{
             link_guard_begin();
-            if(orbit_link_start(dir)){helper_log("play away from home could not start");sf_notify(T("UPVO Remote could not start play away from home."));}
+            if(orbit_link_start(dir)){helper_log("play away from home could not start");sf_notify(T("Upvo remote could not start play away from home."));}
             else helper_log("play away from home started");
         }
     }

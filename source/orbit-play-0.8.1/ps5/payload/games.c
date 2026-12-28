@@ -11,7 +11,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-/* UPVO Remote's own home-screen icon opens its page; it is not something to play. */
+/* Upvo remote's own home-screen icon opens its page; it is not something to play. */
 #define OWN_TITLE "UPVR00001"
 static const char *const app_roots[] = {"/user/app", "/mnt/ext0/user/app", "/mnt/ext0/ps5/user/app",
                                         "/mnt/ext1/user/app", "/mnt/ext1/ps5/user/app"};

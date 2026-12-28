@@ -1,4 +1,4 @@
-# PS5 build image: PS5 Payload SDK v0.50 plus 14.23/14.4x support for the UPVO Remote helper, and
+# PS5 build image: PS5 Payload SDK v0.50 plus 14.23/14.4x support for the Upvo remote helper, and
 # Rust 1.95 with std sources for its Orbit Link engine (built with -Z build-std
 # for a custom target).
 #   docker build -f ps5/tools/Dockerfile.sdk -t orbit-play-sdk:fw14 ps5/tools

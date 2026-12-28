@@ -1,4 +1,4 @@
-name: UPVO Remote (APK)
+name: Upvo remote (APK)
 on:
   workflow_dispatch:
 permissions:

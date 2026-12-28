@@ -1,9 +1,9 @@
 # Play away from home, end to end, without a PS5. Two homes behind their own
-# NAT routers and UPVO Remote's public server on the "internet":
+# NAT routers and Upvo remote's public server on the "internet":
 #
-#   console  - home1: the UPVO Remote helper with the real Orbit Link engine
+#   console  - home1: the Upvo remote helper with the real Orbit Link engine
 #              (mock PS5 platform) and stand-ins for the Remote Play ports
-#   computer - home2, and at first also home1 (at home): the UPVO Remote app's
+#   computer - home2, and at first also home1 (at home): the Upvo remote app's
 #              service, helper client and the bundled Orbit Link node
 #
 # run.sh builds the programs, then takes the computer away from home1, also

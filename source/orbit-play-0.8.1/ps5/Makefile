@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 SDK_IMAGE ?= orbit-play-sdk:fw14
-export SF_BUILD ?= fw14-exp2
+export SF_BUILD ?= fw14-exp3
 PYTHON ?= python3
 CC := clang
 TEST_PORT ?= 34180

@@ -1,69 +1,60 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
-@font-face{font-family:Outfit;src:url('/assets/Outfit.ttf') format('truetype');font-style:normal;font-weight:400 700;font-display:swap}
+/* Upvo remote on the PS5: frosted panels over a dusk landscape. The landscape is already
+   blurred, so the panels need no backdrop-filter, which console browsers may lack. */
+@font-face{font-family:Outfit;src:url('/assets/Outfit.ttf') format('truetype');font-style:normal;font-weight:200 800;font-display:swap}
 *{box-sizing:border-box}
-html{background:#050407;color:#F6F2FC;font-family:Outfit,monospace}
-body{margin:0;min-height:100vh;background:#050407 url('/assets/bitpress-background.png') center/100% 100% no-repeat;display:flex;flex-direction:column}
-main{width:100%;padding:7vh 9vw 0;flex:1}
-.split{display:flex;align-items:flex-start;justify-content:space-between}
-.identity{width:45%;flex:none}
-.wordmark{position:relative;width:100%;height:0;padding-top:20.8103%;overflow:hidden}
-.wordmark img{position:absolute;top:0;left:0;width:100%;height:auto;transform:translateY(-18.785%)}
-.logo-frame{height:31vw;display:flex;align-items:center;justify-content:center}
-.logo{display:block;width:auto;height:100%;max-width:100%;object-fit:contain}
-.connection{width:49%;padding-top:3vw}
-h1{font-size:3.9vw;line-height:1.08;font-weight:700;margin:0 0 .8vw;white-space:nowrap;color:#B78AFF}
-.intro{font-size:2.5vw;font-weight:500;line-height:1.25;margin:0 0 2.3vw;white-space:nowrap}
-.label{font-size:2.5vw;line-height:1.2;margin:0 0 .5vw}
-.address{font-size:5.7vw;font-weight:600;line-height:1.1;white-space:nowrap}
-.address.long{font-size:4.2vw}
-.network{margin-bottom:1.7vw}
-/* The trust code is read and typed like a one-time code: plain digits, not pixel art. */
-.code{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:9.5vw;font-weight:700;line-height:1;letter-spacing:.4vw;white-space:nowrap;color:#B78AFF}
-.unavailable{font-size:2.1vw;margin:.5vw 0;color:#B78AFF}
-.network-help{font-size:1.65vw;line-height:1.45;margin:.6vw 0 0;max-width:35vw}
-.instructions{text-align:center;margin:1.2vw auto 0;font-size:1.7vw;line-height:1.25}
-.instructions p{margin:.45vw 0}
-.instructions .lead{font-size:2.1vw;font-weight:600;line-height:1.2}
-footer{display:flex;justify-content:space-between;gap:24px;padding:1vh 2.3vw 2vh;font-size:1.25vw;line-height:1.4}
-footer span:first-child{color:#B78AFF}
-/* The pixel font draws 5 like S: the version uses the system font. */
-footer span:last-child{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-/* Play away from home: a code for a computer on another network. */
-.away-help{font-size:1.6vw;line-height:1.35;margin:0 0 1.2vw;max-width:40vw}
-.away .code.away-code{font-size:7vw;margin-bottom:1.4vw}
-.away .code.trust-small{font-size:4.2vw}
-.connection button{font-family:inherit;font-size:2vw;padding:.8vw 2.4vw;margin:0 0 1.8vw;color:#050407;background:#B78AFF;border:0;box-shadow:.3vw .3vw 0 #000000;cursor:pointer}
-footer a{color:inherit}
-/* Trusted computers: how many are saved, and forgetting them. */
-.computers .saved{font-size:2.5vw;font-weight:600;line-height:1.3;margin:0 0 1.6vw;color:#B78AFF}
-/* The pages are connection screens; only their buttons and links show focus, for controllers. */
+html{background:#0B0616;color:#F8F5FF;font-family:Outfit,sans-serif}
+body{margin:0;min-height:100vh;background:#0B0616 url('/assets/bitpress-background.png') center/cover no-repeat;display:flex;flex-direction:column;padding:1.8vw 3vw 1.5vw}
+p{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2vw}
+.wordmark{position:relative;margin-left:-1vw;width:21vw;height:3.4vw;overflow:hidden}
+.wordmark img{position:absolute;left:0;top:50%;width:100%;height:auto;transform:translateY(-50%)}
+.version{white-space:nowrap}
+.version,footer a,footer .here{display:inline-block;padding:.65vw 1.5vw;border-radius:9vw;font-size:1.25vw;line-height:1.4;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.18);color:#F8F5FF;text-decoration:none}
+main{flex:1;display:flex;align-items:stretch}
+.connection,.scene{border:1px solid rgba(255,255,255,.2);border-radius:2.4vw;box-shadow:0 1.4vw 4vw rgba(5,2,12,.4),inset 0 1px 0 rgba(255,255,255,.24)}
+.connection{flex:1;min-width:0;padding:2.2vw 2.4vw 2.4vw;background:linear-gradient(145deg,rgba(255,255,255,.17),rgba(255,255,255,.06));display:flex;flex-direction:column;justify-content:center}
+h1{margin:0;font-size:3.4vw;font-weight:600;line-height:1.15}
+.intro{margin:.4vw 0 1.6vw;font-size:1.75vw;line-height:1.35;color:#DCD3EE}
+.box{padding:1.3vw 1.9vw 1.4vw;border-radius:1.6vw;background:rgba(11,6,22,.42);border:1px solid rgba(255,255,255,.12)}
+.box+.box{margin-top:1.1vw}
+.label{font-size:1.5vw;line-height:1.3;color:#DCD3EE}
+.address{font-size:4.2vw;font-weight:600;line-height:1.15;white-space:nowrap}
+.address.long{font-size:3.2vw}
+/* The trust code is read across a room and typed as a one-time code: plain, even digits. */
+.code{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;font-size:8.4vw;font-weight:700;line-height:1.05;letter-spacing:1.1vw;white-space:nowrap;color:#CDB4FF}
+.unavailable{font-size:2.1vw;margin:.4vw 0;color:#CDB4FF}
+.network-help,.away-help{font-size:1.5vw;line-height:1.4;margin:.4vw 0;color:#DCD3EE}
+.away .code.away-code{font-size:5.6vw}.away .code.trust-small{font-size:4.2vw;letter-spacing:.6vw}
+.computers .saved{font-size:2.4vw;font-weight:600;line-height:1.4;margin:.2vw 0 1vw}
+.connection button{font-family:inherit;font-size:1.7vw;font-weight:600;padding:.9vw 2.2vw;margin:.8vw 0 .3vw;color:#fff;background:#873BFF;border:0;border-radius:1.2vw;cursor:pointer}
+.scene{width:30vw;flex:none;margin-left:1.6vw;padding:2.2vw 2vw;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,rgba(11,6,22,.05) 30%,rgba(11,6,22,.82)),url('/assets/bitpress-background.png') 72% 20%/auto 175% no-repeat}
+.logo{display:block;width:12vw;height:auto;margin:1vw auto}
+.instructions{font-size:1.4vw;line-height:1.4;color:#DCD3EE}
+.instructions .lead{font-size:1.75vw;font-weight:600;line-height:1.3;margin-bottom:.8vw;color:#fff}
+footer{margin-top:1.4vw;display:flex;justify-content:space-between;align-items:center}
+footer a,footer .here{margin-right:.9vw}
+footer .here{background:#873BFF;border-color:#873BFF}
+/* Only buttons and links show focus, for controllers. */
 :focus{outline:none}
-.connection button:focus,footer a:focus{outline:.25vw solid #F6F2FC;outline-offset:.3vw}
-@media(max-aspect-ratio:4/3) and (min-width:761px){main{padding-top:12vh}.instructions{margin-top:5vh}footer{font-size:16px}}
+.connection button:focus,footer a:focus{outline:.25vw solid #F8F5FF;outline-offset:.25vw}
+[dir="rtl"] .scene{margin-left:0;margin-right:1.6vw}[dir="rtl"] footer a,[dir="rtl"] footer .here{margin-right:0;margin-left:.9vw}
 @media(max-width:760px){
-  body{background-size:auto 100%}
-  main{padding:36px 28px 12px}
-  .split{display:block}
-  .identity{width:100%;max-width:420px;margin:0 auto}
-  .logo-frame{height:auto}
-  .logo{width:38%;height:auto;max-width:150px;margin:0 auto 22px}
-  .connection{width:100%;max-width:500px;margin:auto;padding:0;text-align:center}
-  h1{font-size:42px;white-space:normal;margin-bottom:10px}
-  .intro{font-size:22px;white-space:normal;margin-bottom:28px}
-  .label{font-size:23px;margin-bottom:8px}
-  .network{margin-bottom:24px}
-  .address{font-size:10vw}.address.long{font-size:7.8vw}
-  .code{font-size:15vw;letter-spacing:0}
-  .unavailable{font-size:25px}
-  .network-help{font-size:17px;max-width:360px;margin:10px auto}
-  .instructions{font-size:17px;margin-top:30px}
-  .instructions .lead{font-size:20px;line-height:1.4}
-  .instructions p{margin:12px 0}
-  .away-help{font-size:17px;max-width:none}
-  .away .code.away-code{font-size:11vw}.away .code.trust-small{font-size:9vw}
-  .connection button{font-size:20px;padding:12px 28px}
-  .computers .saved{font-size:22px;margin-bottom:22px}
-  footer{font-size:13px;padding:20px 24px;flex-wrap:wrap}
+  body{padding:18px;background-size:auto 100%}
+  footer{display:block}
+  header{margin-bottom:16px}.wordmark{width:180px;height:30px}
+  .version,footer a,footer .here{font-size:13px;padding:7px 14px;margin-bottom:8px}
+  main{display:block}
+  .connection,.scene{border-radius:26px;padding:22px 20px}
+  h1{font-size:30px}.intro{font-size:17px;margin:4px 0 18px}
+  .box{padding:14px 18px;border-radius:18px}.box+.box{margin-top:12px}
+  .label{font-size:15px}.address{font-size:8.5vw}.address.long{font-size:7vw}
+  .code{font-size:14vw;letter-spacing:1.5vw}.unavailable{font-size:22px}.network-help,.away-help{font-size:15px}
+  .away .code.away-code{font-size:9.5vw}.away .code.trust-small{font-size:9vw}
+  .connection button{font-size:17px;padding:13px 22px;border-radius:15px}.computers .saved{font-size:20px}
+  .scene{width:auto;margin:14px 0 0}.logo{width:96px;margin:0 auto 16px}
+  .instructions{font-size:15px}.instructions .lead{font-size:17px;margin-bottom:8px}
+  footer{margin-top:16px}footer a,footer .here{margin-right:6px}
 }
-/* Right to left (Arabic): codes and addresses still read left to right. */
+/* Codes and addresses read left to right in every language. */
 [dir="rtl"] .code,[dir="rtl"] .address{direction:ltr}

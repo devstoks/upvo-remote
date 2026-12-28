@@ -44,7 +44,7 @@ static int register_title(void) {
                                : sceAppInstUtilAppInstallAll(NULL);
     if (result)
         orbit_play_launcher_record_error(install_title ? "register-title" : "register-app-scan", 0, result);
-    printf("UPVO Remote launcher registration (%s): 0x%x\n", registration_method, result);
+    printf("Upvo remote launcher registration (%s): 0x%x\n", registration_method, result);
     return result ? -1 : 0;
 }
 

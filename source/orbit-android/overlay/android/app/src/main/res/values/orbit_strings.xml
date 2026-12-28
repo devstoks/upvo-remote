@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Textos do UPVO Remote, só em português -->
+<!-- Textos do Upvo remote, só em português -->
 <resources>
-    <string name="orbit_title" translatable="false">UPVO Remote</string>
-    <string name="orbit_intro" translatable="false">Abra o helper do UPVO Remote no PS5, no perfil com que você quer jogar. Use o mesmo Wi-Fi e digite o que aparece na TV.</string>
+    <string name="orbit_title" translatable="false">Upvo remote</string>
+    <string name="orbit_intro" translatable="false">Abra o helper do Upvo remote no PS5 e digite o que aparece na TV. O celular precisa estar no mesmo Wi-Fi.</string>
     <string name="orbit_connect" translatable="false">Conecte ao seu PS5</string>
     <string name="orbit_ready" translatable="false">Pronto para jogar</string>
     <string name="orbit_host_example" translatable="false">192.168.0.42</string>
@@ -11,9 +11,13 @@
     <string name="orbit_host" translatable="false">Endereço do console</string>
     <string name="orbit_code" translatable="false">Código de confiança</string>
     <string name="orbit_pair" translatable="false">Conectar</string>
-    <string name="orbit_paired" translatable="false">Pareado em %1$s</string>
-    <string name="orbit_away_on" translatable="false">Jogar fora de casa está ligado.</string>
-    <string name="orbit_away_off" translatable="false">Jogar fora de casa está desligado. Ligue estando no Wi-Fi de casa.</string>
+    <string name="orbit_paired" translatable="false">PS5 em %1$s</string>
+    <string name="orbit_away_on" translatable="false">Ligado</string>
+    <string name="orbit_away_off" translatable="false">Desligado</string>
+    <string name="orbit_away" translatable="false">Fora de casa</string>
+    <string name="orbit_picture" translatable="false">Imagem</string>
+    <string name="orbit_picture_detail" translatable="false">Controles e áudio</string>
+    <string name="orbit_away_first" translatable="false">Para jogar fora de casa, ligue primeiro estando no Wi-Fi de casa.</string>
     <string name="orbit_play" translatable="false">Jogar</string>
     <string name="orbit_away_enable" translatable="false">Ligar jogar fora de casa</string>
     <string name="orbit_away_disable" translatable="false">Desligar jogar fora de casa</string>
@@ -32,7 +36,7 @@
     <string name="orbit_step_away_connecting" translatable="false">PS5 encontrado. Abrindo a conexão direta. No 4G/5G pode levar até um minuto…</string>
 
     <string name="orbit_error_unreachable" translatable="false">O PS5 não respondeu. Confira se ele está ligado, com o helper aberto, e se o celular está no mesmo Wi-Fi.</string>
-    <string name="orbit_error_protocol" translatable="false">O que respondeu nesse endereço não é um helper compatível do UPVO Remote.</string>
+    <string name="orbit_error_protocol" translatable="false">O que respondeu nesse endereço não é um helper compatível do Upvo remote.</string>
     <string name="orbit_error_address" translatable="false">Digite o IP local do PS5, como 192.168.0.42.</string>
     <string name="orbit_error_code" translatable="false">Código incorreto. Use os 6 dígitos que o PS5 mostra agora.</string>
     <string name="orbit_error_rate_limit" translatable="false">Muitas tentativas. Espere um minuto.</string>

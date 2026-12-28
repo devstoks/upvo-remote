@@ -23,7 +23,7 @@ def lan_address(value):
     except (ipaddress.AddressValueError, TypeError):
         raise FlowError("address", tr("Enter your PS5’s local IPv4 address, as shown in its network settings.")) from None
     if not any(address in network for network in NETWORKS):
-        raise FlowError("address", tr("Use a private local address. UPVO Remote does not connect over the internet."))
+        raise FlowError("address", tr("Use a private local address. Upvo remote does not connect over the internet."))
     return str(address)
 
 
@@ -61,7 +61,7 @@ class Helper:
             headers["Authorization"] = "Bearer " + self.token
         if code is not None:
             if not isinstance(code, str) or len(code) != 6 or not code.isascii() or not code.isdigit():
-                raise FlowError("code", tr("Enter the six-digit UPVO Remote code from your PS5 notification."))
+                raise FlowError("code", tr("Enter the six-digit Upvo remote code from your PS5 notification."))
             headers["X-Orbit-Play-Code"] = code
         address, port = self.via or (self.host, PORT)
         connection = http.client.HTTPConnection(address, port, timeout=self.timeout)
@@ -90,7 +90,7 @@ class Helper:
                     "configuration_unsupported": tr("This profile's settings format is not supported. Nothing was changed. Export diagnostics from Console setup → Profile & connection options."),
                     "backup_failed": tr("The helper could not back up the account settings. Check console storage before retrying setup."),
                     "backup_invalid": tr("The account-settings backup could not be verified. It was left untouched."),
-                    "no_backup": tr("There is no UPVO Remote account-settings backup for this profile."),
+                    "no_backup": tr("There is no Upvo remote account-settings backup for this profile."),
                     "already_prepared": tr("This profile already has a setup backup. Restart the PS5, or choose Restore account settings in Console setup → Profile & connection options."),
                     "recovery_required": tr("Setup was interrupted. Choose Restore account settings in Console setup → Profile & connection options before continuing."),
                     "restore_conflict": tr("Account settings changed after setup. Restore stopped to preserve those changes."),
@@ -121,13 +121,13 @@ class Helper:
             return data
         except (OSError, http.client.HTTPException) as error:
             if self.via:
-                raise FlowError("unreachable", tr("The PS5 is not answering through Orbit Link. Keep it on with the UPVO Remote helper running.")) from None
+                raise FlowError("unreachable", tr("The PS5 is not answering through Orbit Link. Keep it on with the Upvo remote helper running.")) from None
             failure = FlowError("unreachable", tr("The helper is not responding. Keep the PS5 on the same network and run orbit-play.elf."))
             # Something at this address answered: probably the PS5, at home, without its helper.
             failure.refused = isinstance(error, ConnectionRefusedError)
             raise failure from None
         except (ValueError, UnicodeError):
-            raise FlowError("protocol", tr("This address did not return a valid UPVO Remote helper response.")) from None
+            raise FlowError("protocol", tr("This address did not return a valid Upvo remote helper response.")) from None
         finally:
             connection.close()
 

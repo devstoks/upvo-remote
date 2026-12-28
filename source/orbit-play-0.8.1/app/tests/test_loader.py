@@ -191,7 +191,7 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(error.exception.code, 'replace_manual')
         self.assertIn('Stop orbit-play.elf in Payload Manager', str(error.exception))
 
-    # Auto-start: UPVO Remote's helper on Payload Manager's Autoload list.
+    # Auto-start: Upvo remote's helper on Payload Manager's Autoload list.
 
     def manager(self, **settings):
         manager = FakeManager(**settings)

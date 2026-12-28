@@ -1,5 +1,5 @@
 #!/bin/bash
-# Gera o APK do UPVO Remote (Android 7+, ARM de 64 e 32 bits). Mac ou Linux.
+# Gera o APK do Upvo remote (Android 7+, ARM de 64 e 32 bits). Mac ou Linux.
 #   ./build-apk.sh              verifica o que falta e compila
 #   ./build-apk.sh --instalar   no Mac, instala antes o que falta pelo Homebrew
 # Resultado: releases/upvo-remote-<versão>.apk na raiz do projeto.
@@ -72,7 +72,7 @@ if [ ! -f "$KEYS/key.jks" ]; then
   mkdir -p "$KEYS"; chmod 700 "$KEYS"
   python3 -c "import secrets; print(secrets.token_hex(16))" > "$KEYS/password"; chmod 600 "$KEYS/password"
   "${JAVA_HOME:+$JAVA_HOME/bin/}keytool" -genkeypair -keystore "$KEYS/key.jks" -alias orbit -keyalg RSA -keysize 3072 -validity 10000 \
-    -dname "CN=UPVO Remote" -storepass:file "$KEYS/password" -keypass:file "$KEYS/password"
+    -dname "CN=Upvo remote" -storepass:file "$KEYS/password" -keypass:file "$KEYS/password"
 fi
 PW=$(cat "$KEYS/password")
 printf 'sdk.dir=%s\nchiakiKeystore=%s\nchiakiKeystorePW=%s\nchiakiKeyAlias=orbit\nchiakiKeyPW=%s\n' "$ANDROID_HOME" "$KEYS/key.jks" "$PW" "$PW" > "$SRC/android/local.properties"

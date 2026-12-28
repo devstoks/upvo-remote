@@ -1,4 +1,4 @@
-# UPVO Remote para Android (beta)
+# Upvo remote para Android (beta)
 Cliente Android para o helper do Orbit Play, em casa ou fora. Funcionou no celular do autor em 28/12/2026, ainda com o nome Orbit Mobile.
 
 - Base: [Momiji](https://github.com/yazanj082/momiji) 1.2.1 (AGPL-3.0), que traz vídeo, áudio, controles, toque e super resolução.

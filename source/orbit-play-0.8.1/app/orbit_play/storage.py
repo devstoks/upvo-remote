@@ -16,10 +16,10 @@ def default_path(platform=None, environ=None):
     platform = platform or sys.platform
     environ = os.environ if environ is None else environ
     if platform == 'darwin':
-        return Path.home() / 'Library/Application Support/UPVO Remote'
+        return Path.home() / 'Library/Application Support/Upvo remote'
     if platform == 'win32':
         appdata = environ.get('APPDATA')
-        return Path(appdata) / 'UPVO Remote' if appdata else Path.home() / 'AppData/Roaming/UPVO Remote'
+        return Path(appdata) / 'Upvo remote' if appdata else Path.home() / 'AppData/Roaming/Upvo remote'
     config = environ.get('XDG_CONFIG_HOME')
     # XDG requires an absolute POSIX path; ignore a relative value rather than writing beside the app.
     base = Path(config) if config and config.startswith('/') else Path.home() / '.config'

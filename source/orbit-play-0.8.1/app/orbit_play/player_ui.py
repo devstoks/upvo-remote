@@ -88,7 +88,7 @@ class ControlsGuide(QDialog):
     def __init__(self, parent, keymap=None, mouse_aim=False):
         super().__init__(parent)
         keymap = keymap or default_keymap()
-        self.setWindowTitle('UPVO Remote · ' + tr('Controls'))
+        self.setWindowTitle('Upvo remote · ' + tr('Controls'))
         self.setWindowIcon(QIcon(str(ROOT / 'web/brand/icon.png')))
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
@@ -132,7 +132,7 @@ class ControlsGuide(QDialog):
             columns.addLayout(group)
         layout.addLayout(columns)
         note = QLabel((tr('Click the video to aim with the mouse; F2 releases it.') if mouse_aim else
-                       tr('Click the video to focus.')) + ' ' + tr('Change these keys under Controls in UPVO Remote.')
+                       tr('Click the video to focus.')) + ' ' + tr('Change these keys under Controls in Upvo remote.')
                       + ' ' + tr('Inputs release when you switch away.'))
         note.setWordWrap(True)
         note.setFont(pixel_font(17))

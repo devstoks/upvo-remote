@@ -85,7 +85,7 @@ def check_public(public, version):
     require(catalogue['schemaVersion'] == 1, 'Unknown catalogue schema')
     # A candidate build must not replace the feed for the still-current release.
     check_catalogue_version(catalogue, version)
-    require(catalogue['name'] == feed['name'] == 'UPVO Remote', 'Product name mismatch')
+    require(catalogue['name'] == feed['name'] == 'Upvo remote', 'Product name mismatch')
     require(list(feed)[:2] == ['name', 'payloads'], 'Payload feed must put name before payloads')
     require({c['id']: c['license'] for c in catalogue['components']} ==
             {'app': 'AGPL-3.0-only', 'ps5': 'GPL-3.0-or-later'}, 'Component licence mismatch')

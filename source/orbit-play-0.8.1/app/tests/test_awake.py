@@ -39,7 +39,7 @@ class KeepAwakeTests(unittest.TestCase):
     @unittest.skipUnless(sys.platform == 'darwin', 'macOS power assertions')
     def test_macos_lists_the_assertion_while_held(self):
         def held():
-            # Only this process's assertion: an UPVO Remote stream may be open on this Mac.
+            # Only this process's assertion: an Upvo remote stream may be open on this Mac.
             listing = subprocess.run(['pmset', '-g', 'assertions'], capture_output=True, text=True).stdout
             return any(f'pid {os.getpid()}(' in line and awake.REASON in line and 'PreventUserIdleDisplaySleep' in line
                        for line in listing.splitlines())

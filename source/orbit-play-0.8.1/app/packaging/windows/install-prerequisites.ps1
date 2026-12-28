@@ -1,4 +1,4 @@
-# One-time setup of an x64 UPVO Remote build environment on Windows (x64, or
+# One-time setup of an x64 Upvo remote build environment on Windows (x64, or
 # Windows on ARM where the x64 tools run under emulation). Run in an admin
 # PowerShell. Installs Visual Studio Build Tools (C++ x64), LLVM, CMake, Ninja,
 # Git, x64 Python 3.14, Inno Setup (for the setup program) and vcpkg at C:\vcpkg
@@ -19,4 +19,4 @@ if (-not (Test-Path C:\vcpkg)) {
   & C:\vcpkg\bootstrap-vcpkg.bat -disableMetrics
 }
 [Environment]::SetEnvironmentVariable('VCPKG_ROOT', 'C:\vcpkg', 'Machine')
-Write-Host 'UPVO Remote Windows build prerequisites installed.'
+Write-Host 'Upvo remote Windows build prerequisites installed.'

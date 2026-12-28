@@ -19,7 +19,7 @@ def main():
     # so builds would no longer match the released source.
     source = QImage(str(ROOT / 'web/brand/icon.png'))
     if source.isNull():
-        raise RuntimeError('Invalid UPVO Remote icon PNG')
+        raise RuntimeError('Invalid Upvo remote icon PNG')
     iconset = BUILD / 'UPVORemote.iconset'
     iconset.mkdir(parents=True, exist_ok=True)
     for size in (16, 32, 128, 256, 512):

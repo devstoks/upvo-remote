@@ -22,6 +22,6 @@ venv="$PWD/.cache/venv-macos-x86_64"
 "$venv/bin/python" app/tools/setup-engine.py
 (cd app && "$venv/bin/python" -m unittest discover -s tests)
 (cd app && "$venv/bin/python" tools/package.py --helper "$helper" --installer)
-"$venv/bin/python" app/tools/verify-mac.py "dist/macos-x64/UPVO Remote.app"
+"$venv/bin/python" app/tools/verify-mac.py "dist/macos-x64/Upvo remote.app"
 "$venv/bin/python" -m pip list --format=freeze --exclude pip --exclude setuptools > app/locks/macos-x64-py314.txt
 echo "Intel Mac build ready in dist/macos-x64/ for make release."

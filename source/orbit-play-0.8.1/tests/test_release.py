@@ -54,7 +54,7 @@ class ReleaseTests(unittest.TestCase):
                 list(archive['source_files'](self.root))
 
     def test_versions_and_bundled_helper_must_match(self):
-        app=self.root/'UPVO Remote.app'
+        app=self.root/'Upvo remote.app'
         resources=app/'Contents/Resources';(resources/'resources').mkdir(parents=True)
         helper=self.root/'helper.elf';helper.write_bytes(b'fixture helper')
         (resources/'resources/orbit-play.elf').write_bytes(helper.read_bytes())
@@ -68,8 +68,8 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):release['validate_pair'](app,helper,'0.1.0-beta.1')
 
     def test_the_mac_player_app_inside_the_bundle_holds_the_helper(self):
-        app=self.root/'UPVO Remote.app'
-        resources=app/'Contents/Helpers/UPVO Remote Player.app/Contents/Resources';(resources/'resources').mkdir(parents=True)
+        app=self.root/'Upvo remote.app'
+        resources=app/'Contents/Helpers/Upvo remote Player.app/Contents/Resources';(resources/'resources').mkdir(parents=True)
         (app/'Contents/Resources').mkdir()  # only the icon stays in the outer bundle
         helper=self.root/'helper.elf';helper.write_bytes(b'fixture helper')
         (resources/'resources/orbit-play.elf').write_bytes(helper.read_bytes())
