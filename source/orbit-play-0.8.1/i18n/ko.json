@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key}은(는) 이미 {action}에 지정되어 있습니다.",
  "{key} removed from {action}.": "{action}에서 {key}을(를) 제거했습니다.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{address}의 {name}이(가) 페어링과 함께 이 컴퓨터에서 제거됩니다. 다른 PS5는 그대로 유지됩니다. 다시 사용하려면 PS5를 찾아 신뢰 코드를 입력하세요.",
- "{value0} is assigned to more than one action.": "{value0}이(가) 둘 이상의 동작에 지정되어 있습니다."
+ "{value0} is assigned to more than one action.": "{value0}이(가) 둘 이상의 동작에 지정되어 있습니다.",
+ "Local mode": "로컬 모드",
+ "Play on the same network, without internet": "인터넷 없이 같은 네트워크에서 플레이",
+ "On. Nothing goes through the internet.": "켜짐. 인터넷을 전혀 사용하지 않습니다.",
+ "Excellent connection": "연결 상태 매우 좋음",
+ "Good connection": "연결 상태 좋음",
+ "Unstable connection: move closer to the router or use a cable": "연결이 불안정합니다. 공유기에 더 가까이 가거나 케이블을 사용하세요",
+ "Turn off local mode to play away from home.": "집 밖에서 플레이하려면 로컬 모드를 끄세요.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "인터넷 없이 같은 네트워크에서 플레이하세요. 화면은 공유기를 통해 PS5에서 이 컴퓨터로 바로 전송되므로 인터넷 속도가 아니라 신호가 중요합니다.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "인터넷이 없더라도 PS5와 이 컴퓨터를 같은 공유기에 연결하세요.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "이 네트워크에서 PS5가 응답하지 않으며 로컬 모드가 켜져 있습니다. 둘을 같은 공유기에 연결하거나, 집 밖에서 플레이하려면 로컬 모드를 끄세요."
 }

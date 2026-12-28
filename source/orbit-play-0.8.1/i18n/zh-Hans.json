@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} 已设置给“{action}”。",
  "{key} removed from {action}.": "已从“{action}”中移除 {key}。",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "位于 {address} 的 {name} 及其配对已从此电脑移除。你的其他 PS5 保留不变。要再次使用，请查找它并输入其信任码。",
- "{value0} is assigned to more than one action.": "{value0} 被分配给了多个操作。"
+ "{value0} is assigned to more than one action.": "{value0} 被分配给了多个操作。",
+ "Local mode": "本地模式",
+ "Play on the same network, without internet": "在同一网络中游玩，无需互联网",
+ "On. Nothing goes through the internet.": "已开启。不使用互联网。",
+ "Excellent connection": "连接极佳",
+ "Good connection": "连接良好",
+ "Unstable connection: move closer to the router or use a cable": "连接不稳定：请靠近路由器或使用网线",
+ "Turn off local mode to play away from home.": "要在外游玩，请关闭本地模式。",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "无需互联网，在同一网络中游玩。画面通过路由器从 PS5 直接传到这台电脑，因此重要的是信号，而不是网速。",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "将 PS5 和这台电脑连接到同一个路由器，即使它没有互联网。",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 在此网络中没有响应，且本地模式已开启。请将两者连接到同一个路由器，或关闭本地模式以便在外游玩。"
 }

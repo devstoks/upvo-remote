@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} ist bereits für {action} festgelegt.",
  "{key} removed from {action}.": "{key} von {action} entfernt.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} unter {address} wird samt Kopplung von diesem Computer entfernt. Deine anderen PS5-Konsolen bleiben. Um sie wieder zu nutzen, suche sie und gib ihren Vertrauenscode ein.",
- "{value0} is assigned to more than one action.": "{value0} ist mehr als einer Aktion zugewiesen."
+ "{value0} is assigned to more than one action.": "{value0} ist mehr als einer Aktion zugewiesen.",
+ "Local mode": "Lokaler Modus",
+ "Play on the same network, without internet": "Im selben Netzwerk spielen, ohne Internet",
+ "On. Nothing goes through the internet.": "Ein. Nichts läuft über das Internet.",
+ "Excellent connection": "Ausgezeichnete Verbindung",
+ "Good connection": "Gute Verbindung",
+ "Unstable connection: move closer to the router or use a cable": "Instabile Verbindung: Geh näher an den Router oder nutze ein Kabel",
+ "Turn off local mode to play away from home.": "Schalte den lokalen Modus aus, um unterwegs zu spielen.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Spiele im selben Netzwerk ohne Internet. Das Bild geht direkt von der PS5 über deinen Router an diesen Computer: Es zählt sein Signal, nicht deine Internetgeschwindigkeit.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Verbinde die PS5 und diesen Computer mit demselben Router, auch wenn er kein Internet hat.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "Deine PS5 hat in diesem Netzwerk nicht geantwortet, und der lokale Modus ist ein. Verbinde beide mit demselben Router oder schalte den lokalen Modus aus, um unterwegs zu spielen."
 }

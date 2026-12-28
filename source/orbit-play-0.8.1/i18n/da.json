@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} er allerede valgt til {action}.",
  "{key} removed from {action}.": "{key} er fjernet fra {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} på {address} fjernes fra denne computer sammen med sin parring. Dine andre PS5’er bliver. Hvis du vil bruge den igen, skal du finde den og indtaste dens tillidskode.",
- "{value0} is assigned to more than one action.": "{value0} er tildelt mere end én handling."
+ "{value0} is assigned to more than one action.": "{value0} er tildelt mere end én handling.",
+ "Local mode": "Lokal tilstand",
+ "Play on the same network, without internet": "Spil på samme netværk uden internet",
+ "On. Nothing goes through the internet.": "Til. Intet går via internettet.",
+ "Excellent connection": "Fremragende forbindelse",
+ "Good connection": "God forbindelse",
+ "Unstable connection: move closer to the router or use a cable": "Ustabil forbindelse: ryk tættere på routeren, eller brug et kabel",
+ "Turn off local mode to play away from home.": "Slå lokal tilstand fra for at spille væk fra hjemmet.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Spil på samme netværk uden internet. Billedet går direkte fra PS5 til denne computer gennem din router, så det er signalet, der tæller, ikke internethastigheden.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Forbind PS5 og denne computer til samme router, også selvom den ikke har internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "Din PS5 svarede ikke på dette netværk, og lokal tilstand er slået til. Forbind begge til samme router, eller slå lokal tilstand fra for at spille væk fra hjemmet."
 }

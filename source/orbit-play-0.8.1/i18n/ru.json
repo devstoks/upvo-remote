@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} уже назначена для «{action}».",
  "{key} removed from {action}.": "{key} убрана из «{action}».",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} по адресу {address} будет удалена с этого компьютера вместе с сопряжением. Остальные ваши PS5 останутся. Чтобы использовать её снова, найдите её и введите её код доверия.",
- "{value0} is assigned to more than one action.": "{value0} назначена более чем одному действию."
+ "{value0} is assigned to more than one action.": "{value0} назначена более чем одному действию.",
+ "Local mode": "Локальный режим",
+ "Play on the same network, without internet": "Играйте в одной сети, без интернета",
+ "On. Nothing goes through the internet.": "Включён. Ничего не идёт через интернет.",
+ "Excellent connection": "Отличное соединение",
+ "Good connection": "Хорошее соединение",
+ "Unstable connection: move closer to the router or use a cable": "Нестабильное соединение: подойдите ближе к роутеру или подключите кабель",
+ "Turn off local mode to play away from home.": "Чтобы играть вне дома, выключите локальный режим.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Играйте в одной сети без интернета. Изображение идёт с PS5 на этот компьютер прямо через роутер, поэтому важен его сигнал, а не скорость интернета.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Подключите PS5 и этот компьютер к одному роутеру, даже если на нём нет интернета.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 не ответила в этой сети, а локальный режим включён. Подключите оба устройства к одному роутеру или выключите локальный режим, чтобы играть вне дома."
 }

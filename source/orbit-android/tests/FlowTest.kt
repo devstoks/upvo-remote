@@ -8,6 +8,7 @@ class MemoryStore: OrbitStore
 	override var awayKey: String? = null
 	override var linkKey: String? = null
 	override var identity: String? = null
+	override var localOnly = false
 }
 
 fun expect(code: String, what: String, action: () -> Unit)
@@ -45,6 +46,10 @@ fun main(args: Array<String>)
 	val f = flow(); Thread { Thread.sleep(300); f.cancel() }.start()
 	store.linkKey = "A".repeat(43) + "="
 	expect("cancelled", "cancelar a busca") { f.connect() }
+	val blocked = object: OrbitStore by store { override var host: String? = "192.168.50.77"; override var localOnly = true }
+	val began = System.nanoTime()
+	expect("local_unreachable", "modo local não procura pela internet") { OrbitFlow(blocked, { throw IllegalStateException("usou o Orbit Link") }).connect() }
+	check(System.nanoTime() - began < 8_000_000_000)
 	flow().disableAway(); expect("unreachable", "fora de casa desativado") { flow().connect() }
 	check(steps.containsAll(OrbitStep.values().toList() - OrbitStep.AWAY_CONNECTING)) { steps.toString() }
 	println("TUDO OK"); System.exit(0)

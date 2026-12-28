@@ -122,6 +122,61 @@ class AwayFromHomeTests(unittest.TestCase):
         self.assertEqual(self.service.route, 'home')
         self.assertTrue(self.service.link_available)
 
+    def test_local_mode_never_looks_for_the_internet(self):
+        self.set_up_link()
+        asked = []
+        self.service.latest_release = lambda: asked.append('updates') or '9.9.9'
+        self.service.local_mode({'enabled': True})
+        self.assertTrue(self.store.load()['local_only'])
+        self.assertFalse(self.node.running())
+        self.node.calls.clear()
+        self.service.start_link()
+        self.service.check_updates()
+        # At home everything works as before.
+        self.service.find({'host': '10.23.0.2'})
+        self.assertEqual(self.service.route, 'home')
+        # A PS5 that does not answer is not looked for through Orbit Link.
+        LinkHelper.home[0] = False
+        with self.assertRaises(FlowError) as error:
+            self.service.find({'host': '10.23.0.2'})
+        self.assertEqual(error.exception.code, 'unreachable')
+        self.assertIn('local mode', str(error.exception))
+        for action, values in ((self.service.link_setup, {}), (self.service.link_join, {'code': 'ABCD-EFGH', 'trust': '123456'})):
+            with self.assertRaises(FlowError) as error:
+                action(values)
+            self.assertEqual(error.exception.code, 'local_mode')
+        self.assertEqual((self.node.calls, self.node.running(), asked), ([], False, []))
+        # Turned off, the same PS5 is found away from home again: nothing of its setup was lost.
+        self.service.local_mode({'enabled': False})
+        self.assertNotIn('local_only', self.store.load())
+        self.service.find({'host': '10.23.0.2'})
+        self.assertEqual(self.service.route, 'away')
+        # Turned on while connected through the internet, that connection is let go.
+        self.service.local_mode({'enabled': True})
+        self.assertEqual((self.service.route, self.service.state['stage']), (None, 'find'))
+
+    def test_local_mode_measures_the_way_to_the_ps5(self):
+        self.at_home_and_trusted()
+        self.assertFalse(self.service.measure_local())
+        self.service.local_mode({'enabled': True})
+        for _ in range(3):
+            self.assertEqual(self.service.local_snapshot()['quality'], None)
+            self.assertTrue(self.service.measure_local())
+        self.assertEqual(self.service.local_snapshot()['quality'], 'excellent')
+        for replies, quality in (([20] * 6 + [90], 'good'), ([5] * 6 + [400], 'unstable'), ([80] * 4, 'unstable')):
+            self.service.local_replies.clear()
+            self.service.local_replies.extend(replies)
+            self.assertEqual(self.service.local_snapshot()['quality'], quality)
+        LinkHelper.home[0] = False
+        self.service.local_replies.clear()
+        for _ in range(3):
+            self.service.measure_local()
+        self.assertEqual(self.service.local_snapshot()['quality'], 'unstable')
+        # Never during a stream, which has the network to itself.
+        self.service.busy = True
+        self.assertFalse(self.service.measure_local())
+        self.service.busy = False
+
     def set_up_link(self, **values):
         self.at_home_and_trusted()
         self.service.link_setup(values)

@@ -16,7 +16,7 @@ from .i18n import N_, tr
 from .inputs import qt_keys
 from .runtime import ROOT
 from .widgets import (STYLE, Backdrop, Field, Fold, Lamp, Level, NavButton, Scene, Scroll, Segments, Sheet, Stepper, Stick,
-                      SwitchRow, button, column, empty, frame, go, icon, load_fonts, picture, rename, row, text)
+                      Switch, SwitchRow, button, column, empty, frame, go, icon, load_fonts, picture, rename, row, text)
 
 STAGES = {
     'find': (N_('Connect your console'), N_('Enter your PS5’s local address, then find it. If the Upvo remote helper isn’t running yet, start it from here.')),
@@ -45,6 +45,19 @@ SETUP_ERRORS = ('activation_required', 'remote_play_disabled', 'recovery_require
 SCREENS = (('home', 'home', N_('Main menu')), ('console', 'console', N_('Console setup')), ('playback', 'playback', N_('Playback')),
            ('controls', 'controls', N_('Controls')), ('settings', 'settings', N_('Settings')))
 POLL_MS, PAD_MS = 350, 40
+QUALITY = {'excellent': N_('Excellent connection'), 'good': N_('Good connection'), 'unstable': N_('Unstable connection: move closer to the router or use a cable')}
+
+
+def LOCAL_HELP():
+    return tr('Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.')
+
+
+def local_words(local, stage):
+    if not local['enabled']:
+        return tr('Play on the same network, without internet')
+    if local['quality']:
+        return f"{tr(QUALITY[local['quality']])} · {local['ms']} ms"
+    return tr('On. Nothing goes through the internet.')
 
 
 def console_label(console):
@@ -201,22 +214,41 @@ class HomePage(QWidget):
         words.addWidget(button(tr('Get PS5 helper'), '', window.save_helper))
         cards.addWidget(scene, 0, 2, 2, 1)
 
+        local = frame('card')
+        line = row(local, 14, (18, 15, 18, 15))
+        self.local_badge = self.badge('wifi')
+        line.addWidget(self.local_badge)
+        words = column(spacing=2)
+        words.addWidget(label(tr('Local mode'), 'heading'))
+        self.local_state = text('', 'small')
+        words.addWidget(self.local_state)
+        line.addLayout(words, 1)
+        self.local = Switch()
+        self.local.setAccessibleName(tr('Local mode'))
+        self.local.setToolTip(LOCAL_HELP())
+        self.local.clicked.connect(lambda *_: window.act('local_mode', {'enabled': self.local.isChecked()}))
+        line.addWidget(self.local)
+        cards.addWidget(local, 1, 0)
+
         wide = frame('card')
-        line = row(wide, 16, (20, 15, 20, 15))
-        badge = QLabel()
-        badge.setObjectName('stepOn')
-        badge.setStyleSheet('padding: 0; background: rgba(135,59,255,110);')
-        badge.setFixedSize(46, 46)
-        badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        badge.setPixmap(icon('globe').pixmap(QSize(24, 24)))
-        line.addWidget(badge)
+        line = row(wide, 14, (18, 15, 18, 15))
+        line.addWidget(self.badge('globe'))
         words = column(spacing=2)
         words.addWidget(label(tr('Play away from home'), 'heading'))
         self.away = text('', 'small')
         words.addWidget(self.away)
         line.addLayout(words, 1)
         line.addWidget(go(tr('Console setup'), lambda: window.open('console')))
-        cards.addWidget(wide, 1, 0, 1, 2)
+        cards.addWidget(wide, 1, 1)
+
+    def badge(self, name):
+        made = QLabel()
+        made.setObjectName('stepOn')
+        made.setStyleSheet('padding: 0; background: rgba(135,59,255,110);')
+        made.setFixedSize(46, 46)
+        made.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        made.setPixmap(icon(name).pixmap(QSize(24, 24)))
+        return made
 
     def card(self, title, screen):
         made = frame('card')
@@ -258,7 +290,13 @@ class HomePage(QWidget):
         self.tiles['bitrate'].setText(f"{settings['bitrate'] / 1000:g}")
         self.tiles['codec'].setText('HEVC' if settings.get('codec') == 'hevc' else 'H.264')
         self.versions.setText(tr('App {app} · PS5 helper {helper}', app=state['version'], helper=state.get('helper_version') or tr('not verified')))
-        self.away.setText(tr('On. Away from home, choose Start playing as usual.') if away.get('configured')
+        local = state['local']
+        if not (busy and self.window_.last_action == 'local_mode'):
+            self.local.setChecked(local['enabled'])
+        self.local.setEnabled(not busy)
+        self.local_state.setText(local_words(local, stage))
+        self.away.setText(tr('Turn off local mode to play away from home.') if local['enabled']
+                          else tr('On. Away from home, choose Start playing as usual.') if away.get('configured')
                           else tr('off').capitalize() if user else tr('Connect your PS5 to set up Remote Play.'))
         listed = [(console_label(c), c['host'], c['host'] == state.get('host')) for c in saved[:3]]
         if listed != self.listed:
@@ -574,12 +612,13 @@ class ConsolePage(Page):
 
     def render_away(self, away, stage, user, busy):
         on, last = bool(away.get('configured')), self.window_.last_action
+        local = self.window_.state['local']['enabled']
         self.away.setVisible(bool((away.get('available') or on) and user and stage not in ('find', 'trust')))
         self.away.head.setText(f"{tr('Play away from home')} · {tr('on') if on else tr('off')}")
         self.away_on.setVisible(not on)
         self.server_box.setVisible(not on)
         self.away_off.setVisible(on)
-        self.away_on.setEnabled(not busy and away.get('route') == 'home' and bool(away.get('available')))
+        self.away_on.setEnabled(not busy and not local and away.get('route') == 'home' and bool(away.get('available')))
         self.away_on.setText(tr('Turning on…') if busy and last == 'link_setup' else tr('Turn on'))
         self.away_off.setText(tr('Turning off…') if busy and last == 'link_off' else tr('Turn off'))
         if away.get('online') is False:
@@ -589,7 +628,9 @@ class ConsolePage(Page):
             connection = tr('direct connection') if path == 'direct' else tr('through your server') if path == 'relay' else tr('connecting')
             if path and away.get('rtt_ms') is not None:
                 connection += f" · {away['rtt_ms']} ms"
-        if not on:
+        if local:
+            message = tr('Turn off local mode to play away from home.')
+        elif not on:
             message = (tr('Play away from home is on for another of your PS5s. It works with one PS5 at a time: turning it on here moves it to this one.') + ' ' if away.get('elsewhere') else '')
             message += tr('Play from anywhere with an internet connection, through Orbit Link. Turn it on here, on your home network, once. Away from home, keep the PS5 on (not in Rest Mode) with the Upvo remote helper running.')
         elif away.get('route') == 'away':
@@ -959,6 +1000,9 @@ class SettingsPage(Page):
         self.language.setCurrentIndex(max(0, self.language.findData(info['choice'])))
         self.language.activated.connect(lambda *_: window.set_language(self.language.currentData()))
         self.body.addWidget(labelled(tr('Language'), self.language))
+        self.local = SwitchRow(tr('Local mode'), LOCAL_HELP() + ' ' + tr('Connect the PS5 and this computer to the same router, even if it has no internet.'))
+        self.local.box.clicked.connect(lambda *_: window.act('local_mode', {'enabled': self.local.box.isChecked()}))
+        self.body.addWidget(self.local)
         self.updates = SwitchRow(tr('Check for updates'), tr('Once a day, Upvo remote asks GitHub for its latest version. Nothing about you or your PS5 is sent.'))
         self.updates.box.clicked.connect(lambda *_: window.act('update_check', {'enabled': self.updates.box.isChecked()}))
         self.body.addWidget(self.updates)
@@ -968,6 +1012,9 @@ class SettingsPage(Page):
 
     def render_(self, state, busy):
         self.updates.box.setChecked(state['update_check'])
+        if not (busy and self.window_.last_action == 'local_mode'):
+            self.local.box.setChecked(state['local']['enabled'])
+        self.local.box.setEnabled(not busy)
         firmware = ' · ' + tr('PS5 firmware {firmware}', firmware=state['firmware']) if state.get('firmware') else ''
         self.versions.setText(tr('App {app} · PS5 helper {helper}', app=state['version'], helper=state.get('helper_version') or tr('not verified')) + firmware)
 
@@ -1006,29 +1053,31 @@ class MainWindow(Backdrop):
         self.content = QWidget()
         self.content.setObjectName('clear')
         self.outer.addWidget(self.content)
-        layout = row(self.content, 24, (18, 18, 22, 14))
+        # The name in the window's corner, in line with the rail; the rail halfway down the window.
+        layout = QGridLayout(self.content)
+        layout.setContentsMargins(18, 16, 22, 14)
+        layout.setHorizontalSpacing(24)
+        layout.setVerticalSpacing(10)
+        layout.setColumnStretch(1, 1)
+        layout.setRowStretch(1, 1)
         rail = frame('rail')
         side = column(rail, 6, (9, 10, 9, 10))
         self.nav = {}
         for key, picture_name, name in SCREENS:
             self.nav[key] = NavButton(picture_name, tr(name), lambda key=key: self.open(key))
             side.addWidget(self.nav[key])
-        layout.addWidget(rail, 0, Qt.AlignmentFlag.AlignTop)
-        main = column(spacing=8)
-        layout.addLayout(main, 1)
+        layout.addWidget(rail, 0, 0, 3, 1, Qt.AlignmentFlag.AlignVCenter)
         top = row()
-        mark = QLabel()
+        mark = self.mark = QLabel()
         ratio = self.devicePixelRatioF()
-        words = picture('orbit-play-wordmark.png', 214, ratio)
-        cut = round(23 * ratio)
-        mark.setPixmap(words.copy(round(10 * ratio), cut, words.width() - round(10 * ratio), words.height() - 2 * cut))
+        mark.setPixmap(picture('orbit-play-wordmark.png', 214, ratio, crop=True))
         mark.setAccessibleName('Upvo remote')
         top.addWidget(mark)
         top.addStretch(1)
         self.user = text('', 'pill', False)
         self.user.setMinimumHeight(38)
         top.addWidget(self.user)
-        main.addLayout(top)
+        layout.addLayout(top, 0, 0, 1, 2)
         self.pages = {'home': HomePage(self), 'console': ConsolePage(self), 'playback': PlaybackPage(self),
                       'controls': ControlsPage(self), 'settings': SettingsPage(self)}
         self.stack = QStackedWidget()
@@ -1036,7 +1085,9 @@ class MainWindow(Backdrop):
         for key, page in self.pages.items():
             self.stack.addWidget(Scroll(page, 1080 if key == 'home' else 740))
         self.stack.setStyleSheet('QStackedWidget { background: transparent; }')
-        main.addWidget(self.stack, 1)
+        layout.addWidget(self.stack, 1, 1)
+        main = column(spacing=8)
+        layout.addLayout(main, 2, 1)
         self.message = text('', 'message')
         self.message.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.message.setTextFormat(Qt.TextFormat.PlainText)

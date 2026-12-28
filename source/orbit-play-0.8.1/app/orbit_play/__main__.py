@@ -41,10 +41,13 @@ def main():
     app.setApplicationName("Upvo remote")
     # The same look on every system: the sheet in widgets.py draws over one plain style.
     app.setStyle("Fusion")
+    # A dark title bar on macOS and Windows, to go with the window.
+    app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
     service.follow_system(list(QLocale.system().uiLanguages()))
     # At most daily, and only while "Check for updates" is on.
     threading.Thread(target=service.watch_updates, daemon=True).start()
     threading.Thread(target=service.start_link, daemon=True).start()
+    threading.Thread(target=service.watch_local, daemon=True).start()
     # An installed update restarts the app: quit from the service's thread.
     service.quit_app = lambda: QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
     try:

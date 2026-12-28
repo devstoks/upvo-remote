@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} är redan vald för {action}.",
  "{key} removed from {action}.": "{key} togs bort från {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} på {address} tas bort från den här datorn, tillsammans med sin parkoppling. Dina andra PS5:or finns kvar. Om du vill använda den igen hittar du den och anger dess förtroendekod.",
- "{value0} is assigned to more than one action.": "{value0} är tilldelad fler än en åtgärd."
+ "{value0} is assigned to more than one action.": "{value0} är tilldelad fler än en åtgärd.",
+ "Local mode": "Lokalt läge",
+ "Play on the same network, without internet": "Spela på samma nätverk, utan internet",
+ "On. Nothing goes through the internet.": "På. Inget går via internet.",
+ "Excellent connection": "Utmärkt anslutning",
+ "Good connection": "Bra anslutning",
+ "Unstable connection: move closer to the router or use a cable": "Instabil anslutning: gå närmare routern eller använd en kabel",
+ "Turn off local mode to play away from home.": "Stäng av lokalt läge för att spela på annan plats.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Spela på samma nätverk utan internet. Bilden går direkt från PS5 till den här datorn via routern, så det är signalen som räknas, inte internethastigheten.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Anslut PS5 och den här datorn till samma router, även om den saknar internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "Din PS5 svarade inte på det här nätverket och lokalt läge är på. Anslut båda till samma router eller stäng av lokalt läge för att spela på annan plats."
 }

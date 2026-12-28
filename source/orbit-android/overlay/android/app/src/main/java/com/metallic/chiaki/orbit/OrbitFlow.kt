@@ -22,6 +22,8 @@ interface OrbitStore
 	var linkKey: String?
 	/** The profile that was paired, see [OrbitUser.identity] */
 	var identity: String?
+	/** Plays on the home network only, and never looks for the PS5 through the internet */
+	var localOnly: Boolean
 }
 
 enum class OrbitStep { FINDING, TRUSTING, PREPARING, REGISTERING, LINK_PS5, LINK_PHONE, AWAY_SEARCHING, AWAY_CONNECTING }
@@ -219,8 +221,10 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 		}
 		catch(e: OrbitException)
 		{
+			if(e.code == "unreachable" && store.localOnly)
+				throw OrbitException("local_unreachable")
 			// Another network can have a device of its own at the PS5's address
-			if(e.code != "unreachable" && e.code != "protocol" || store.linkKey == null)
+			if(store.localOnly || e.code != "unreachable" && e.code != "protocol" || store.linkKey == null)
 				throw e
 		}
 		check()

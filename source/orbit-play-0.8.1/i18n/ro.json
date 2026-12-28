@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} este deja setată pentru {action}.",
  "{key} removed from {action}.": "{key} a fost eliminată din {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} de la {address} este eliminat de pe acest computer, împreună cu asocierea sa. Celelalte PS5-uri ale dvs. rămân. Pentru a-l folosi din nou, găsiți-l și introduceți codul său de încredere.",
- "{value0} is assigned to more than one action.": "{value0} este atribuită mai multor acțiuni."
+ "{value0} is assigned to more than one action.": "{value0} este atribuită mai multor acțiuni.",
+ "Local mode": "Mod local",
+ "Play on the same network, without internet": "Joacă în aceeași rețea, fără internet",
+ "On. Nothing goes through the internet.": "Pornit. Nimic nu trece prin internet.",
+ "Excellent connection": "Conexiune excelentă",
+ "Good connection": "Conexiune bună",
+ "Unstable connection: move closer to the router or use a cable": "Conexiune instabilă: apropie-te de router sau folosește un cablu",
+ "Turn off local mode to play away from home.": "Oprește modul local ca să joci în afara casei.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Joacă în aceeași rețea fără internet. Imaginea merge direct de la PS5 la acest computer prin router, deci contează semnalul lui, nu viteza internetului.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Conectează PS5 și acest computer la același router, chiar dacă nu are internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 nu a răspuns în această rețea, iar modul local este pornit. Conectează-le pe amândouă la același router sau oprește modul local ca să joci în afara casei."
 }

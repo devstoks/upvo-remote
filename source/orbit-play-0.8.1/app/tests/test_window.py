@@ -177,6 +177,28 @@ class WindowTests(unittest.TestCase):
             QTest.keyClick(page.capture_button or page, qt_keys(name)[0])
             self.assertEqual(page.keymap['cross'], [name])
 
+    def test_local_mode_is_switched_on_from_the_first_screen(self):
+        home = self.window.pages['home']
+        self.click(home.local)
+        self.assertEqual(self.sent[-1], ('local_mode', {'enabled': True}))
+        self.state(local={'enabled': True, 'ms': 4, 'quality': 'excellent'})
+        self.assertTrue(home.local.isChecked())
+        self.assertEqual(home.local_state.text(), 'Excellent connection · 4 ms')
+        self.window.open('settings')
+        self.assertTrue(self.window.pages['settings'].local.box.isChecked())
+
+    def test_the_name_is_in_the_corner_and_the_rail_halfway_down(self):
+        from PyQt6.QtCore import QPoint
+        for size in ((1180, 820), (880, 620), (1500, 940)):
+            self.window.resize(*size)
+            QTest.qWait(20)
+            rail = self.window.nav['home'].parentWidget()
+            middle = rail.mapTo(self.window, QPoint(0, rail.height() // 2)).y()
+            self.assertLess(abs(middle - self.window.height() / 2), 6)
+            at = self.window.mark.mapTo(self.window, QPoint(0, 0))
+            self.assertEqual(at.x(), rail.mapTo(self.window, QPoint(0, 0)).x())
+            self.assertLess(at.y() + self.window.mark.height(), rail.mapTo(self.window, QPoint(0, 0)).y())
+
     def test_the_controller_check_runs_only_on_its_screen(self):
         self.window.open('controls')
         self.window.open('home')

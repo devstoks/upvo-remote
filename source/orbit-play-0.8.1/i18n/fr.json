@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} est déjà attribuée à {action}.",
  "{key} removed from {action}.": "{key} retirée de {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} à l’adresse {address} sera retirée de cet ordinateur, avec son association. Vos autres PS5 restent. Pour la réutiliser, trouvez-la et saisissez son code de confiance.",
- "{value0} is assigned to more than one action.": "{value0} est attribuée à plusieurs actions."
+ "{value0} is assigned to more than one action.": "{value0} est attribuée à plusieurs actions.",
+ "Local mode": "Mode local",
+ "Play on the same network, without internet": "Jouer sur le même réseau, sans Internet",
+ "On. Nothing goes through the internet.": "Activé. Rien ne passe par Internet.",
+ "Excellent connection": "Connexion excellente",
+ "Good connection": "Bonne connexion",
+ "Unstable connection: move closer to the router or use a cable": "Connexion instable : rapprochez-vous du routeur ou utilisez un câble",
+ "Turn off local mode to play away from home.": "Désactivez le mode local pour jouer hors de chez vous.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Jouez sur le même réseau sans Internet. L’image va directement de la PS5 à cet ordinateur par votre routeur : ce qui compte est son signal, pas le débit Internet.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Connectez la PS5 et cet ordinateur au même routeur, même sans Internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "Votre PS5 n’a pas répondu sur ce réseau et le mode local est activé. Connectez les deux au même routeur, ou désactivez le mode local pour jouer hors de chez vous."
 }

@@ -72,6 +72,7 @@ if __name__=='__main__':
      'playback':'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
      'controls':'<path d="M7 7h10a5 5 0 0 1 4.900 6l-.6 3a2.600 2.600 0 0 1-4.600 1L15 15H9l-1.700 2a2.600 2.600 0 0 1-4.600-1l-.6-3A5 5 0 0 1 7 7z"/><path d="M8 9.500v3M6.500 11h3M15.500 10v.01M17.500 12v.01"/>',
      'settings':'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+     'wifi':'<path d="M3.500 9.500c5-4.700 12-4.700 17 0M6.500 13c3.300-3 7.700-3 11 0M9.500 16.300c1.600-1.300 3.400-1.300 5 0M12 19.500v.01"/>',
      'arrow':'<path d="M9 6l6 6-6 6"/>','down':'<path d="M6 9l6 6 6-6"/>','up':'<path d="M6 15l6-6 6 6"/>','globe':'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17"/>'}
     for name,body in LINE.items():
         png(f'icons/{name}.png',f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#F8F5FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{body}</svg>',96)

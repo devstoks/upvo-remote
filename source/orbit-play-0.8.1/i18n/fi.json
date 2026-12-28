@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} on jo asetettu toiminnolle {action}.",
  "{key} removed from {action}.": "{key} poistettu toiminnolta {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} osoitteessa {address} poistetaan tästä tietokoneesta pariliitoksineen. Muut PS5:si säilyvät. Jos haluat käyttää sitä uudelleen, etsi se ja anna sen luottamuskoodi.",
- "{value0} is assigned to more than one action.": "{value0} on määritetty useammalle kuin yhdelle toiminnolle."
+ "{value0} is assigned to more than one action.": "{value0} on määritetty useammalle kuin yhdelle toiminnolle.",
+ "Local mode": "Paikallinen tila",
+ "Play on the same network, without internet": "Pelaa samassa verkossa ilman internetiä",
+ "On. Nothing goes through the internet.": "Päällä. Mitään ei kulje internetin kautta.",
+ "Excellent connection": "Erinomainen yhteys",
+ "Good connection": "Hyvä yhteys",
+ "Unstable connection: move closer to the router or use a cable": "Epävakaa yhteys: siirry lähemmäs reititintä tai käytä kaapelia",
+ "Turn off local mode to play away from home.": "Poista paikallinen tila käytöstä pelataksesi kodin ulkopuolella.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Pelaa samassa verkossa ilman internetiä. Kuva kulkee suoraan PS5:stä tähän tietokoneeseen reitittimen kautta, joten signaali ratkaisee, ei internetin nopeus.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Yhdistä PS5 ja tämä tietokone samaan reitittimeen, vaikka siinä ei olisi internetiä.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 ei vastannut tässä verkossa, ja paikallinen tila on päällä. Yhdistä molemmat samaan reitittimeen tai poista paikallinen tila käytöstä pelataksesi kodin ulkopuolella."
 }

@@ -1,6 +1,6 @@
 """Upvo remote's native controls: frosted panels over a landscape, drawn by Qt on every system."""
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPainterPath, QPixmap
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPainterPath, QPixmap, QRegion
 from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QPushButton,
                              QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget)
 
@@ -105,9 +105,12 @@ def icon(name):
     return QIcon(str(ASSETS / f'icons/{name}.png'))
 
 
-def picture(name, width, ratio=1.0):
-    """An image scaled for the screen it is shown on."""
-    source = QPixmap(str(ASSETS / 'brand' / name)).scaledToWidth(round(width * ratio), Qt.TransformationMode.SmoothTransformation)
+def picture(name, width, ratio=1.0, crop=False):
+    """An image scaled for the screen it is shown on, without its empty edges when asked."""
+    source = QPixmap(str(ASSETS / 'brand' / name))
+    if crop:
+        source = source.copy(QRegion(source.mask()).boundingRect())
+    source = source.scaledToWidth(round(width * ratio), Qt.TransformationMode.SmoothTransformation)
     source.setDevicePixelRatio(ratio)
     return source
 

@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "Το {key} έχει ήδη οριστεί για {action}.",
  "{key} removed from {action}.": "Το {key} αφαιρέθηκε από {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "Το {name} στη διεύθυνση {address} αφαιρείται από αυτόν τον υπολογιστή, μαζί με τη σύζευξή του. Τα άλλα σας PS5 παραμένουν. Για να το χρησιμοποιήσετε ξανά, βρείτε το και εισαγάγετε τον κωδικό εμπιστοσύνης του.",
- "{value0} is assigned to more than one action.": "Το {value0} έχει εκχωρηθεί σε περισσότερες από μία ενέργειες."
+ "{value0} is assigned to more than one action.": "Το {value0} έχει εκχωρηθεί σε περισσότερες από μία ενέργειες.",
+ "Local mode": "Τοπική λειτουργία",
+ "Play on the same network, without internet": "Παίξε στο ίδιο δίκτυο, χωρίς internet",
+ "On. Nothing goes through the internet.": "Ενεργή. Τίποτα δεν περνά από το internet.",
+ "Excellent connection": "Εξαιρετική σύνδεση",
+ "Good connection": "Καλή σύνδεση",
+ "Unstable connection: move closer to the router or use a cable": "Ασταθής σύνδεση: πήγαινε πιο κοντά στο router ή χρησιμοποίησε καλώδιο",
+ "Turn off local mode to play away from home.": "Απενεργοποίησε την τοπική λειτουργία για να παίξεις εκτός σπιτιού.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Παίξε στο ίδιο δίκτυο χωρίς internet. Η εικόνα πηγαίνει απευθείας από το PS5 σε αυτόν τον υπολογιστή μέσω του router, οπότε μετράει το σήμα του και όχι η ταχύτητα του internet.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Σύνδεσε το PS5 και αυτόν τον υπολογιστή στο ίδιο router, ακόμη κι αν δεν έχει internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "Το PS5 δεν απάντησε σε αυτό το δίκτυο και η τοπική λειτουργία είναι ενεργή. Σύνδεσε και τα δύο στο ίδιο router ή απενεργοποίησε την τοπική λειτουργία για να παίξεις εκτός σπιτιού."
 }

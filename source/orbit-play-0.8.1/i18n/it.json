@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} è già impostato per {action}.",
  "{key} removed from {action}.": "{key} rimosso da {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} all’indirizzo {address} viene rimossa da questo computer, insieme alla sua associazione. Le altre tue PS5 restano. Per usarla di nuovo, trovala e inserisci il suo codice di fiducia.",
- "{value0} is assigned to more than one action.": "{value0} è assegnato a più di un’azione."
+ "{value0} is assigned to more than one action.": "{value0} è assegnato a più di un’azione.",
+ "Local mode": "Modalità locale",
+ "Play on the same network, without internet": "Gioca sulla stessa rete, senza internet",
+ "On. Nothing goes through the internet.": "Attiva. Nulla passa da internet.",
+ "Excellent connection": "Connessione eccellente",
+ "Good connection": "Connessione buona",
+ "Unstable connection: move closer to the router or use a cable": "Connessione instabile: avvicinati al router o usa un cavo",
+ "Turn off local mode to play away from home.": "Disattiva la modalità locale per giocare fuori casa.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Gioca sulla stessa rete senza internet. L’immagine va direttamente dalla PS5 a questo computer tramite il router, quindi conta il suo segnale, non la velocità di internet.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Collega la PS5 e questo computer allo stesso router, anche se è senza internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "La PS5 non ha risposto su questa rete e la modalità locale è attiva. Collega entrambi allo stesso router o disattiva la modalità locale per giocare fuori casa."
 }

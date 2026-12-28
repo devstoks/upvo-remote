@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} jest już przypisany do akcji {action}.",
  "{key} removed from {action}.": "Usunięto {key} z akcji {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "Konsola {name} pod adresem {address} zostanie usunięta z tego komputera razem z parowaniem. Pozostałe PS5 zostają. Aby znów jej używać, znajdź ją i wpisz jej kod zaufania.",
- "{value0} is assigned to more than one action.": "{value0} jest przypisany do więcej niż jednej akcji."
+ "{value0} is assigned to more than one action.": "{value0} jest przypisany do więcej niż jednej akcji.",
+ "Local mode": "Tryb lokalny",
+ "Play on the same network, without internet": "Graj w tej samej sieci, bez internetu",
+ "On. Nothing goes through the internet.": "Włączony. Nic nie przechodzi przez internet.",
+ "Excellent connection": "Doskonałe połączenie",
+ "Good connection": "Dobre połączenie",
+ "Unstable connection: move closer to the router or use a cable": "Niestabilne połączenie: podejdź bliżej routera lub użyj kabla",
+ "Turn off local mode to play away from home.": "Wyłącz tryb lokalny, aby grać poza domem.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Graj w tej samej sieci bez internetu. Obraz trafia prosto z PS5 do tego komputera przez router, więc liczy się jego sygnał, a nie prędkość internetu.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Połącz PS5 i ten komputer z tym samym routerem, nawet jeśli nie ma on internetu.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 nie odpowiedziało w tej sieci, a tryb lokalny jest włączony. Połącz oba urządzenia z tym samym routerem lub wyłącz tryb lokalny, aby grać poza domem."
 }

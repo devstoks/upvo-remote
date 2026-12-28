@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "A(z) {key} már be van állítva ehhez: {action}.",
  "{key} removed from {action}.": "A(z) {key} eltávolítva innen: {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "A(z) {address} címen lévő {name} a párosításával együtt eltávolításra kerül erről a számítógépről. A többi PS5-öd megmarad. Ha újra használni szeretnéd, keresd meg, és add meg a bizalmi kódját.",
- "{value0} is assigned to more than one action.": "A(z) {value0} több művelethez is hozzá van rendelve."
+ "{value0} is assigned to more than one action.": "A(z) {value0} több művelethez is hozzá van rendelve.",
+ "Local mode": "Helyi mód",
+ "Play on the same network, without internet": "Játssz ugyanazon a hálózaton, internet nélkül",
+ "On. Nothing goes through the internet.": "Bekapcsolva. Semmi sem megy az interneten át.",
+ "Excellent connection": "Kiváló kapcsolat",
+ "Good connection": "Jó kapcsolat",
+ "Unstable connection: move closer to the router or use a cable": "Ingadozó kapcsolat: menj közelebb a routerhez, vagy használj kábelt",
+ "Turn off local mode to play away from home.": "Az otthonon kívüli játékhoz kapcsold ki a helyi módot.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Játssz ugyanazon a hálózaton internet nélkül. A kép a routeren át közvetlenül a PS5-ről érkezik erre a gépre, így a jele számít, nem az internet sebessége.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Csatlakoztasd a PS5-öt és ezt a számítógépet ugyanahhoz a routerhez, akkor is, ha nincs rajta internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "A PS5 nem válaszolt ezen a hálózaton, és a helyi mód be van kapcsolva. Csatlakoztasd mindkettőt ugyanahhoz a routerhez, vagy az otthonon kívüli játékhoz kapcsold ki a helyi módot."
 }

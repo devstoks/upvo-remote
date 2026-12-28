@@ -18,6 +18,15 @@
     <string name="orbit_picture" translatable="false">Imagem</string>
     <string name="orbit_picture_detail" translatable="false">Controles e áudio</string>
     <string name="orbit_away_first" translatable="false">Para jogar fora de casa, ligue primeiro estando no Wi-Fi de casa.</string>
+    <string name="orbit_local" translatable="false">Modo local</string>
+    <string name="orbit_local_enable" translatable="false">Ligar modo local</string>
+    <string name="orbit_local_disable" translatable="false">Desligar modo local</string>
+    <string name="orbit_local_done" translatable="false">Modo local ligado. Conecte o PS5 e o celular ao mesmo roteador, mesmo sem internet.</string>
+    <string name="orbit_local_help" translatable="false">A imagem vai direto do PS5 para o celular pelo roteador. O que conta é o sinal do Wi-Fi, não a velocidade da internet.</string>
+    <string name="orbit_away_paused" translatable="false">Pausado</string>
+    <string name="orbit_away_local" translatable="false">Desligue o modo local para jogar fora de casa.</string>
+    <string name="orbit_pairing" translatable="false">Pareamento</string>
+    <string name="orbit_error_local" translatable="false">O PS5 não respondeu nesta rede. Conecte os dois ao mesmo roteador e confira se o helper está aberto. Para jogar fora de casa, desligue o modo local.</string>
     <string name="orbit_play" translatable="false">Jogar</string>
     <string name="orbit_away_enable" translatable="false">Ligar jogar fora de casa</string>
     <string name="orbit_away_disable" translatable="false">Desligar jogar fora de casa</string>

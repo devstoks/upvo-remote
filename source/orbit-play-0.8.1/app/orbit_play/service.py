@@ -177,6 +177,8 @@ class Service:
         self.route = None
         self.link_peer = None
         self.link_watching = threading.Lock()
+        # Local mode: how long the PS5's helper takes to answer on the home network, newest last.
+        self.local_replies = deque(maxlen=8)
         # The controller check, running only while the Controls screen shows it.
         self.probe = Probe(check_command)
 
@@ -195,7 +197,7 @@ class Service:
                         loader=self.loader_ports(), update_check=self.updates_enabled(),
                         update=self.update_available(), link=self.link_snapshot(),
                         self_update=self.update_target is not None and updater.package_tag() is not None,
-                        consoles=self.consoles_snapshot(), autostart=self._autostart_state(),
+                        local=self.local_snapshot(), consoles=self.consoles_snapshot(), autostart=self._autostart_state(),
                         games=list(self.games or []), game=self._chosen_game(), language=i18n.language())
 
     def record(self, operation, result, native=None, key=None, step=None, code=None):
@@ -277,7 +279,7 @@ class Service:
             if self.busy:
                 raise FlowError('busy', tr('Wait for the current operation to finish.'))
             if action not in ('find', 'launch', 'replace', 'update_app', 'trust', 'pair', 'play', 'forget', 'change', 'settings', 'review', 'prepare', 'restore',
-                              'link_setup', 'link_off', 'link_join', 'rename', 'remove', 'autostart', 'game', 'shortcut'):
+                              'link_setup', 'link_off', 'link_join', 'local_mode', 'rename', 'remove', 'autostart', 'game', 'shortcut'):
                 raise FlowError('action', tr('Unknown action.'))
             if action == 'settings':
                 # Report invalid settings to the screen that sent them.
@@ -496,7 +498,8 @@ class Service:
         self.helper_version = self.firmware = self.live_repair = None
         self.games = None
         self.setup_available = False
-        away = self.saved_link(host) is not None
+        away = self.saved_link(host) is not None and not self.local_only()
+        self.local_replies.clear()
         if away:
             # Away from home the local address never answers; don't wait long for it.
             self.helper.timeout = 2
@@ -509,6 +512,8 @@ class Service:
             if error.code != 'unreachable':
                 raise
             self.route = None
+            if self.local_only() and self.saved_link(host) is not None:
+                raise FlowError('unreachable', tr('Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.')) from None
             missing = FlowError('unreachable', tr('No Upvo remote helper answered at this address. Choose Start helper on '
                                 'PS5 to send it, or run orbit-play.elf with your payload loader.'))
             if not away:
@@ -523,6 +528,72 @@ class Service:
             return
         finally:
             self.helper.timeout = 6
+
+    # Local mode: this computer and the PS5 on one network, with nothing asked of the internet.
+    # The stream goes straight between them at home anyway; what this turns off is everything
+    # around it that would look for the internet: the search through Orbit Link and update checks.
+
+    def local_only(self):
+        return self.saved.get('local_only') is True
+
+    def _refuse_local(self):
+        if self.local_only():
+            raise FlowError('local_mode', tr('Turn off local mode to play away from home.'))
+
+    def local_mode(self, values):
+        enabled = values.get('enabled')
+        if type(enabled) is not bool:
+            raise FlowError('settings', tr('Invalid playback settings.'))
+        if enabled and self.route == 'away':
+            # The connection in use goes through the internet: find the PS5 on this network again.
+            self.route = None
+            self.helper = self.status = self.preview = None
+            with self.lock:
+                self.state.update(stage='find', user=None, preparation=None)
+        if enabled:
+            self.saved['local_only'] = True
+        else:
+            self.saved.pop('local_only', None)
+        self._save()
+        self.local_replies.clear()
+        if enabled:
+            self.link_node.stop()
+        else:
+            self.start_link()
+
+    def local_snapshot(self):
+        replies = sorted(self.local_replies)
+        info = {'enabled': self.local_only(), 'ms': None, 'quality': None}
+        if info['enabled'] and len(replies) >= 3:
+            middle, worst = replies[len(replies) // 2], replies[-1]
+            info.update(ms=max(1, round(middle)),
+                        quality='excellent' if middle <= 12 and worst <= 40 else 'good' if middle <= 30 and worst <= 120 else 'unstable')
+        return info
+
+    def measure_local(self):
+        """Time one answer of the PS5's helper: the way there and back over the home network."""
+        with self.lock:
+            helper = self.helper if self.local_only() and self.route == 'home' and self.status is not None and not self.busy else None
+        if helper is None:
+            return False
+        probe = self.helper_factory(helper.host, '')
+        probe.timeout = 2
+        started = time.perf_counter()
+        try:
+            probe.request('GET', '/v1/health')
+        except FlowError:
+            # A lost answer counts as a bad one.
+            self.local_replies.append(2000.0)
+            return True
+        self.local_replies.append((time.perf_counter() - started) * 1000)
+        return True
+
+    def watch_local(self):
+        while not self.updates_stop.wait(1 if self.local_only() and len(self.local_replies) < 3 else 4):
+            try:
+                self.measure_local()
+            except Exception:
+                self.record('local_measure', 'internal')
 
     # Play away from home
 
@@ -555,7 +626,7 @@ class Service:
 
     def start_link(self):
         """Starts Orbit Link on this computer if it is set up, so the PS5 is found quickly away from home."""
-        if self.saved_link():
+        if self.saved_link() and not self.local_only():
             try:
                 self._link_running()
             except FlowError:
@@ -667,6 +738,7 @@ class Service:
     def link_join(self, values):
         """From anywhere, without being home first: join the PS5's Orbit Link network with
         the away code from its page, then trust it with its trust code, all through Orbit Link."""
+        self._refuse_local()
         code, trust, server = values.get('code', ''), values.get('trust', ''), values.get('server', '')
         if not isinstance(code, str) or not re.fullmatch(r'[A-Za-z0-9-]{4,31}', code.strip()):
             raise FlowError('link_field', tr('Enter the away code shown on your PS5, such as ABCD-EFGH.'))
@@ -746,6 +818,7 @@ class Service:
 
     def link_setup(self, values):
         """At home: put the PS5 and this computer in one Orbit Link network."""
+        self._refuse_local()
         if not self.helper or not self.status:
             raise FlowError('state', tr('Find and trust the console first.'))
         if self.route != 'home':
@@ -1448,7 +1521,7 @@ class Service:
 
     def check_updates(self):
         """Ask for the latest release when the last answer is a day old."""
-        if not self.updates_enabled() or not self.updates_checking.acquire(blocking=False):
+        if not self.updates_enabled() or self.local_only() or not self.updates_checking.acquire(blocking=False):
             return
         try:
             settings = dict(self.saved.get('updates') or {})

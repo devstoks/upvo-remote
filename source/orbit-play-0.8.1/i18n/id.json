@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} sudah dipakai untuk {action}.",
  "{key} removed from {action}.": "{key} dihapus dari {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} di {address} dihapus dari komputer ini, beserta penyandingannya. PS5 Anda yang lain tetap ada. Untuk memakainya lagi, cari PS5 itu dan masukkan kode kepercayaannya.",
- "{value0} is assigned to more than one action.": "{value0} dipakai untuk lebih dari satu aksi."
+ "{value0} is assigned to more than one action.": "{value0} dipakai untuk lebih dari satu aksi.",
+ "Local mode": "Mode lokal",
+ "Play on the same network, without internet": "Main di jaringan yang sama, tanpa internet",
+ "On. Nothing goes through the internet.": "Aktif. Tidak ada yang melewati internet.",
+ "Excellent connection": "Koneksi sangat baik",
+ "Good connection": "Koneksi baik",
+ "Unstable connection: move closer to the router or use a cable": "Koneksi tidak stabil: dekati router atau gunakan kabel",
+ "Turn off local mode to play away from home.": "Matikan mode lokal untuk bermain di luar rumah.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Main di jaringan yang sama tanpa internet. Gambar dikirim langsung dari PS5 ke komputer ini melalui router, jadi yang penting adalah sinyalnya, bukan kecepatan internet.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Hubungkan PS5 dan komputer ini ke router yang sama, meskipun tanpa internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 tidak menjawab di jaringan ini, dan mode lokal aktif. Hubungkan keduanya ke router yang sama, atau matikan mode lokal untuk bermain di luar rumah."
 }

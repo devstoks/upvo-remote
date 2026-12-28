@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} zaten {action} için ayarlı.",
  "{key} removed from {action}.": "{key}, {action} eyleminden kaldırıldı.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{address} adresindeki {name}, eşleştirmesiyle birlikte bu bilgisayardan kaldırılır. Diğer PS5’leriniz kalır. Yeniden kullanmak için onu bulun ve güven kodunu girin.",
- "{value0} is assigned to more than one action.": "{value0} birden fazla eyleme atanmış."
+ "{value0} is assigned to more than one action.": "{value0} birden fazla eyleme atanmış.",
+ "Local mode": "Yerel mod",
+ "Play on the same network, without internet": "İnternet olmadan aynı ağda oyna",
+ "On. Nothing goes through the internet.": "Açık. Hiçbir şey internetten geçmiyor.",
+ "Excellent connection": "Mükemmel bağlantı",
+ "Good connection": "İyi bağlantı",
+ "Unstable connection: move closer to the router or use a cable": "Kararsız bağlantı: yönlendiriciye yaklaş veya kablo kullan",
+ "Turn off local mode to play away from home.": "Ev dışında oynamak için yerel modu kapat.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "İnternet olmadan aynı ağda oyna. Görüntü, yönlendirici üzerinden PS5’ten doğrudan bu bilgisayara gelir; önemli olan internet hızın değil, sinyaldir.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "PS5’i ve bu bilgisayarı, interneti olmasa bile aynı yönlendiriciye bağla.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 bu ağda yanıt vermedi ve yerel mod açık. İkisini de aynı yönlendiriciye bağla veya ev dışında oynamak için yerel modu kapat."
 }

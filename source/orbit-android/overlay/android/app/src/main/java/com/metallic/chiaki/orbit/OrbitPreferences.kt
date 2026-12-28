@@ -28,6 +28,9 @@ class OrbitPreferences(private val context: Context): OrbitStore
 	override var identity: String?
 		get() = preferences.getString("identity", null)
 		set(value) = set("identity", value)
+	override var localOnly: Boolean
+		get() = preferences.getBoolean("local_only", false)
+		set(value) = preferences.edit().putBoolean("local_only", value).apply()
 	/** MacAddress value of the console's registration in the database, -1 for none */
 	var mac: Long
 		get() = preferences.getLong("mac", -1)

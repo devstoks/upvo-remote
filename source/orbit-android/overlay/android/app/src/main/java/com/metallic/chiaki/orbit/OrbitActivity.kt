@@ -108,6 +108,14 @@ class OrbitActivity: Activity()
 		outState.putBoolean(STATE_PAIRING, pairing)
 	}
 
+	override fun onStart()
+	{
+		super.onStart()
+		// The Wi-Fi can have changed while the app was away
+		if(running == null)
+			if(store.localOnly) OrbitNetwork.useLocal(this) else OrbitNetwork.useAny(this)
+	}
+
 	override fun onDestroy()
 	{
 		running?.cancel()
@@ -222,6 +230,7 @@ class OrbitActivity: Activity()
 		if(paired && !pairing)
 		{
 			val away = store.linkKey != null
+			val local = store.localOnly
 			add(clock("HH:mm", 84f, R.color.md_on_surface), 44)
 			add(clock("EEEE, d 'de' MMMM", 17f, R.color.md_on_surface_variant), 6)
 			val console = card(36)
@@ -237,15 +246,25 @@ class OrbitActivity: Activity()
 			})
 			add(button(R.string.orbit_play, true) { play() }.apply { requestFocus() }, 20, console)
 			add(LinearLayout(this).apply {
-				addView(tile(R.drawable.ic_upvo_globe, R.string.orbit_away, if(away) R.string.orbit_away_on else R.string.orbit_away_off, away,
-					if(away) R.string.orbit_away_disable else R.string.orbit_away_enable) { setAway(!away) },
+				addView(tile(R.drawable.ic_upvo_wifi, R.string.orbit_local, if(local) R.string.orbit_away_on else R.string.orbit_away_off, local,
+					if(local) R.string.orbit_local_disable else R.string.orbit_local_enable) { setLocal(!local) },
 					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { rightMargin = dp(6) })
-				addView(tile(R.drawable.ic_upvo_sliders, R.string.orbit_picture, R.string.orbit_picture_detail, false, R.string.orbit_settings) {
-					startActivity(Intent(context, SettingsActivity::class.java)) },
+				addView(tile(R.drawable.ic_upvo_globe, R.string.orbit_away,
+					if(local) R.string.orbit_away_paused else if(away) R.string.orbit_away_on else R.string.orbit_away_off, away && !local,
+					if(away) R.string.orbit_away_disable else R.string.orbit_away_enable) {
+						if(local) message.setText(R.string.orbit_away_local) else setAway(!away) },
 					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { leftMargin = dp(6) })
 			})
-			add(button(R.string.orbit_again) { pairing = true; show() })
-			if(!away)
+			add(LinearLayout(this).apply {
+				addView(tile(R.drawable.ic_upvo_sliders, R.string.orbit_picture, R.string.orbit_picture_detail, false, R.string.orbit_settings) {
+					startActivity(Intent(context, SettingsActivity::class.java)) },
+					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { rightMargin = dp(6) })
+				addView(tile(R.drawable.ic_upvo_link, R.string.orbit_pairing, R.string.orbit_again, false, R.string.orbit_again) { pairing = true; show() },
+					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { leftMargin = dp(6) })
+			})
+			if(local)
+				add(text(getString(R.string.orbit_local_help), 14f, R.color.md_on_surface_variant).apply { gravity = Gravity.CENTER_HORIZONTAL })
+			else if(!away)
 				add(text(getString(R.string.orbit_away_first), 14f, R.color.md_on_surface_variant).apply { gravity = Gravity.CENTER_HORIZONTAL })
 		}
 		else
@@ -270,10 +289,12 @@ class OrbitActivity: Activity()
 	}
 
 	/** Runs action off the main thread, then done with its result on it */
-	private fun <T> run(action: (OrbitFlow) -> T, done: (T) -> Unit)
+	/** @param home the action is with the PS5 on this network, whether or not it has internet */
+	private fun <T> run(action: (OrbitFlow) -> T, home: Boolean = store.localOnly, done: (T) -> Unit)
 	{
 		if(running != null)
 			return
+		if(home) OrbitNetwork.useLocal(this) else OrbitNetwork.useAny(this)
 		val flow = OrbitFlow(store, store::engine, { step -> runOnUiThread { if(running != null) message.setText(stepText(step)) } })
 		running = flow
 		actions.forEach { it.isEnabled = false }
@@ -319,7 +340,7 @@ class OrbitActivity: Activity()
 		val registered = flow.pair { address, pin, account -> register(address, pin, account) }
 		getDatabase(this).saveRegisteredHost(RegisteredHost(registered), null)
 		store.mac = MacAddress(registered.serverMac).value
-	}) {
+	}, home = true) {
 		pairing = false
 		show()
 	}
@@ -351,6 +372,15 @@ class OrbitActivity: Activity()
 			regist.stop()
 			regist.dispose()
 		}
+	}
+
+	private fun setLocal(on: Boolean)
+	{
+		if(running != null)
+			return
+		store.localOnly = on
+		if(on) OrbitNetwork.useLocal(this) else OrbitNetwork.useAny(this)
+		show(if(on) getString(R.string.orbit_local_done) else null)
 	}
 
 	private fun setAway(on: Boolean) = run({ flow -> if(on) flow.enableAway() else flow.disableAway() }) {
@@ -388,6 +418,7 @@ class OrbitActivity: Activity()
 	{
 		"cancelled" -> ""
 		"unreachable" -> getString(R.string.orbit_error_unreachable)
+		"local_unreachable" -> getString(R.string.orbit_error_local)
 		"protocol" -> getString(R.string.orbit_error_protocol)
 		"address" -> getString(R.string.orbit_error_address)
 		"code" -> getString(R.string.orbit_error_code)

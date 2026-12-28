@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} معيّن بالفعل لـ {action}.",
  "{key} removed from {action}.": "تمت إزالة {key} من {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "ستتم إزالة {name} على {address} من هذا الكمبيوتر، مع إقرانه. تبقى أجهزة PS5 الأخرى لديك. لاستخدامه مجددًا، ابحث عنه وأدخل رمز الثقة الخاص به.",
- "{value0} is assigned to more than one action.": "{value0} معيّن لأكثر من إجراء."
+ "{value0} is assigned to more than one action.": "{value0} معيّن لأكثر من إجراء.",
+ "Local mode": "الوضع المحلي",
+ "Play on the same network, without internet": "العب على الشبكة نفسها دون إنترنت",
+ "On. Nothing goes through the internet.": "مفعّل. لا شيء يمر عبر الإنترنت.",
+ "Excellent connection": "اتصال ممتاز",
+ "Good connection": "اتصال جيد",
+ "Unstable connection: move closer to the router or use a cable": "اتصال غير مستقر: اقترب من الموجّه أو استخدم كابلًا",
+ "Turn off local mode to play away from home.": "أوقف الوضع المحلي للعب خارج المنزل.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "العب على الشبكة نفسها دون إنترنت. تنتقل الصورة مباشرة من PS5 إلى هذا الكمبيوتر عبر الموجّه، فالمهم هو إشارته لا سرعة الإنترنت.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "صِل PS5 وهذا الكمبيوتر بالموجّه نفسه، حتى لو لم يكن متصلًا بالإنترنت.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "لم يستجب PS5 على هذه الشبكة، والوضع المحلي مفعّل. صِل الجهازين بالموجّه نفسه، أو أوقف الوضع المحلي للعب خارج المنزل."
 }

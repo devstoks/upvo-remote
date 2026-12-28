@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key} is al ingesteld voor {action}.",
  "{key} removed from {action}.": "{key} verwijderd uit {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{name} op {address} is samen met de koppeling verwijderd van deze computer. Je andere PS5’s blijven staan. Zoek hem en voer de vertrouwenscode in om hem weer te gebruiken.",
- "{value0} is assigned to more than one action.": "{value0} is aan meer dan één actie toegewezen."
+ "{value0} is assigned to more than one action.": "{value0} is aan meer dan één actie toegewezen.",
+ "Local mode": "Lokale modus",
+ "Play on the same network, without internet": "Speel op hetzelfde netwerk, zonder internet",
+ "On. Nothing goes through the internet.": "Aan. Niets gaat via internet.",
+ "Excellent connection": "Uitstekende verbinding",
+ "Good connection": "Goede verbinding",
+ "Unstable connection: move closer to the router or use a cable": "Instabiele verbinding: ga dichter bij de router zitten of gebruik een kabel",
+ "Turn off local mode to play away from home.": "Zet de lokale modus uit om buitenshuis te spelen.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Speel op hetzelfde netwerk zonder internet. Het beeld gaat rechtstreeks van de PS5 via je router naar deze computer, dus het signaal telt, niet je internetsnelheid.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Verbind de PS5 en deze computer met dezelfde router, ook als die geen internet heeft.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "Je PS5 antwoordde niet op dit netwerk en de lokale modus staat aan. Verbind beide met dezelfde router of zet de lokale modus uit om buitenshuis te spelen."
 }

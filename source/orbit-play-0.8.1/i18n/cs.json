@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "Klávesa {key} je už nastavena pro akci {action}.",
  "{key} removed from {action}.": "Klávesa {key} byla odebrána z akce {action}.",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "Konzole {name} na adrese {address} bude z tohoto počítače odebrána i se svým párováním. Vaše ostatní PS5 zůstanou. Chcete-li ji znovu používat, najděte ji a zadejte její kód důvěry.",
- "{value0} is assigned to more than one action.": "Klávesa {value0} je přiřazena k více akcím."
+ "{value0} is assigned to more than one action.": "Klávesa {value0} je přiřazena k více akcím.",
+ "Local mode": "Místní režim",
+ "Play on the same network, without internet": "Hraj ve stejné síti, bez internetu",
+ "On. Nothing goes through the internet.": "Zapnuto. Nic nejde přes internet.",
+ "Excellent connection": "Vynikající připojení",
+ "Good connection": "Dobré připojení",
+ "Unstable connection: move closer to the router or use a cable": "Nestabilní připojení: přesuň se blíž k routeru nebo použij kabel",
+ "Turn off local mode to play away from home.": "Pro hraní mimo domov vypni místní režim.",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "Hraj ve stejné síti bez internetu. Obraz jde přímo z PS5 do tohoto počítače přes router, takže záleží na jeho signálu, ne na rychlosti internetu.",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "Připoj PS5 a tento počítač ke stejnému routeru, i když nemá internet.",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "PS5 v této síti neodpověděla a místní režim je zapnutý. Připoj obě zařízení ke stejnému routeru, nebo pro hraní mimo domov vypni místní režim."
 }

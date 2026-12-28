@@ -611,5 +611,15 @@
  "{key} is already set for {action}.": "{key}はすでに{action}に設定されています。",
  "{key} removed from {action}.": "{action}から{key}を削除しました。",
  "{name} at {address} is removed from this computer, with its pairing. Your other PS5s stay. To use it again, find it and enter its trust code.": "{address}の{name}を、ペアリング情報とともにこのパソコンから削除します。ほかのPS5はそのまま残ります。もう一度使用するには、本体を検索して信頼コードを入力してください。",
- "{value0} is assigned to more than one action.": "{value0}が複数の操作に割り当てられています。"
+ "{value0} is assigned to more than one action.": "{value0}が複数の操作に割り当てられています。",
+ "Local mode": "ローカルモード",
+ "Play on the same network, without internet": "同じネットワークで、インターネットなしでプレイ",
+ "On. Nothing goes through the internet.": "オン。インターネットは一切使いません。",
+ "Excellent connection": "接続はとても良好",
+ "Good connection": "接続は良好",
+ "Unstable connection: move closer to the router or use a cable": "接続が不安定です。ルーターに近づくか、ケーブルを使ってください",
+ "Turn off local mode to play away from home.": "外出先でプレイするには、ローカルモードをオフにしてください。",
+ "Play on the same network without internet. The picture goes straight from the PS5 to this computer through your router, so what counts is its signal, not your internet speed.": "同じネットワークで、インターネットなしでプレイできます。映像はルーターを通ってPS5からこのコンピューターへ直接届くため、大切なのはインターネットの速度ではなく電波の強さです。",
+ "Connect the PS5 and this computer to the same router, even if it has no internet.": "インターネットがなくても、PS5とこのコンピューターを同じルーターに接続してください。",
+ "Your PS5 did not answer on this network, and local mode is on. Connect both to the same router, or turn local mode off to play away from home.": "このネットワークでPS5が応答せず、ローカルモードがオンになっています。両方を同じルーターに接続するか、外出先でプレイする場合はローカルモードをオフにしてください。"
 }
