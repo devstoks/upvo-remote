@@ -76,9 +76,10 @@ if [ ! -f "$KEYS/key.jks" ]; then
 fi
 PW=$(cat "$KEYS/password")
 printf 'sdk.dir=%s\nchiakiKeystore=%s\nchiakiKeystorePW=%s\nchiakiKeyAlias=orbit\nchiakiKeyPW=%s\n' "$ANDROID_HOME" "$KEYS/key.jks" "$PW" "$PW" > "$SRC/android/local.properties"
-# O gerador nanopb precisa do pacote protobuf do Python
+# O gerador nanopb usa o protoc do grpcio-tools, que combina com o protobuf instalado junto.
+# O protoc do Homebrew costuma ser mais novo que o pacote Python e quebra a geração.
 [ -x "$WORK/venv/bin/python3" ] || python3 -m venv "$WORK/venv"
-"$WORK/venv/bin/pip" install -q "protobuf<6" "setuptools<81"
+"$WORK/venv/bin/pip" install -q "grpcio-tools==1.76.0" "setuptools<81"
 export PATH="$WORK/venv/bin:$PATH"
 ( cd "$SRC/android" && bash ./gradlew --no-daemon assembleFdroidRelease )
 VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' "$SRC/android/app/build.gradle" | head -1)
