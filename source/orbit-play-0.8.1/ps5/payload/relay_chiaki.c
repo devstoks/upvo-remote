@@ -1,0 +1,187 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The helper as a Remote Play device of its own console, with Chiaki's library (../../chiaki,
+ * AGPL-3.0-only with the OpenSSL exception): it pairs once by itself, connects inside the PS5
+ * and hands on what it receives. Nothing is decoded here. */
+#include "relay.h"
+#include <netinet/in.h>
+#include <chiaki/regist.h>
+#include <chiaki/session.h>
+#include <fcntl.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#define WIDTH 1280
+#define HEIGHT 720
+#define FPS 60
+#define KBPS 6000       /* every friend takes this much of the owner's upload */
+
+struct keys { char regist[16]; uint8_t morning[16]; };
+static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+static ChiakiSession *session;
+static bool cancelled, connected, quit, passcode;
+static ChiakiQuitReason quit_reason;
+static int registered;      /* 0 waiting, 1 done, -1 refused */
+static struct keys fresh;
+
+/* Only failures, and only plain words: never a key, a header or an address. */
+static void log_line(ChiakiLogLevel level, const char *text, void *user) {
+    char line[110]; size_t n = snprintf(line, sizeof line, "screen: "); int run = 0;
+    (void)user;
+    if (level != CHIAKI_LOG_ERROR) return;
+    for (; *text && *text != '\n' && n < sizeof line - 1; text++) {
+        bool digit = (*text >= '0' && *text <= '9') || (*text >= 'a' && *text <= 'f');
+        run = digit ? run + 1 : 0;
+        line[n++] = run > 10 ? '-' : (*text >= 'A' && *text <= 'Z') || (*text >= 'a' && *text <= 'z') || (*text >= '0' && *text <= '9') || *text == ' ' ? *text : ' ';
+    }
+    line[n] = 0;
+    relay_log(line, 0);
+}
+static ChiakiLog chatter = {CHIAKI_LOG_ERROR, log_line, NULL};
+
+static bool wait_for(bool (*ready)(void), int seconds) {
+    bool yes;
+    pthread_mutex_lock(&lock);
+    for (int i = 0; !(yes = ready()) && !cancelled && i < seconds * 10; i++) { pthread_mutex_unlock(&lock); usleep(100000); pthread_mutex_lock(&lock); }
+    pthread_mutex_unlock(&lock);
+    return yes;
+}
+
+/* The pairing, kept for each PS5 profile: "<identity> <regist key> <morning>" in hex. */
+static bool load(const char *identity, struct keys *keys) {
+    char path[300], who[65], a[33], b[33]; bool found = false;
+    relay_keys_path(path);
+    FILE *file = fopen(path, "r");
+    if (!file) return false;
+    while (!found && fscanf(file, "%64s %32s %32s", who, a, b) == 3) {
+        if (strcmp(who, identity) || strlen(a) != 32 || strlen(b) != 32) continue;
+        found = true;
+        for (int i = 0; i < 16; i++) {
+            unsigned x, y;
+            if (sscanf(a + 2 * i, "%2x", &x) != 1 || sscanf(b + 2 * i, "%2x", &y) != 1) { found = false; break; }
+            keys->regist[i] = (char)x; keys->morning[i] = (uint8_t)y;
+        }
+    }
+    fclose(file);
+    return found;
+}
+static void store(const char *identity, const struct keys *keys) {
+    char path[300];
+    relay_keys_path(path);
+    if (!keys) { unlink(path); return; }
+    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
+    FILE *file = fd >= 0 ? fdopen(fd, "w") : NULL;
+    if (!file) { if (fd >= 0) close(fd); return; }
+    fprintf(file, "%s ", identity);
+    for (int i = 0; i < 16; i++) fprintf(file, "%02x", (unsigned char)keys->regist[i]);
+    fputc(' ', file);
+    for (int i = 0; i < 16; i++) fprintf(file, "%02x", keys->morning[i]);
+    fputc('\n', file);
+    fclose(file);
+}
+
+static void on_regist(ChiakiRegistEvent *event, void *user) {
+    (void)user;
+    pthread_mutex_lock(&lock);
+    if (event->type == CHIAKI_REGIST_EVENT_TYPE_FINISHED_SUCCESS) {
+        memcpy(fresh.regist, event->registered_host->rp_regist_key, 16);
+        memcpy(fresh.morning, event->registered_host->rp_key, 16);
+        registered = 1;
+    } else registered = -1;
+    pthread_mutex_unlock(&lock);
+}
+static bool regist_over(void) { return registered != 0; }
+static int pair(const char *host, const char *identity, const uint8_t account[8], struct keys *keys) {
+    uint32_t pin = 0;
+    int why = relay_pin(&pin);
+    if (why != RELAY_OK) return why;
+    ChiakiRegist regist;
+    ChiakiRegistInfo info = {.target = CHIAKI_TARGET_PS5_1, .host = host, .pin = pin};
+    memcpy(info.psn_account_id, account, 8);
+    pthread_mutex_lock(&lock); registered = 0; pthread_mutex_unlock(&lock);
+    if (chiaki_regist_start(&regist, &chatter, &info, on_regist, NULL) != CHIAKI_ERR_SUCCESS) { relay_pin_done(); return RELAY_PAIRING; }
+    bool over = wait_for(regist_over, 25);
+    if (!over) chiaki_regist_stop(&regist);
+    chiaki_regist_fini(&regist);
+    relay_pin_done();
+    pthread_mutex_lock(&lock); bool done = registered == 1; *keys = fresh; pthread_mutex_unlock(&lock);
+    relay_log(done ? "screen: paired" : "screen: pairing refused", 0);
+    if (!done) return RELAY_PAIRING;
+    store(identity, keys);
+    return RELAY_OK;
+}
+
+static void on_event(ChiakiEvent *event, void *user) {
+    (void)user;
+    if (event->type == CHIAKI_EVENT_CONNECTED) { pthread_mutex_lock(&lock); connected = true; pthread_mutex_unlock(&lock); relay_live(); }
+    if (event->type == CHIAKI_EVENT_LOGIN_PIN_REQUEST) { pthread_mutex_lock(&lock); passcode = true; pthread_mutex_unlock(&lock); }
+    if (event->type == CHIAKI_EVENT_QUIT) { pthread_mutex_lock(&lock); quit_reason = event->quit.reason; quit = true; pthread_mutex_unlock(&lock); }
+}
+static bool on_video(uint8_t *data, size_t size, int32_t lost, bool recovered, void *user) { (void)lost; (void)recovered; (void)user; return relay_video(data, size); }
+static void on_sound_format(ChiakiAudioHeader *h, void *user) { (void)user; relay_audio_info(h->rate, h->channels); }
+static void on_sound(uint8_t *data, size_t size, void *user) { (void)user; relay_audio(data, size); }
+static bool settled(void) { return connected || quit || passcode; }
+
+/* One connection, from start to end. */
+static int stream(const char *host, const struct keys *keys, bool *began) {
+    static ChiakiSession made;
+    ChiakiConnectInfo info = {.ps5 = true, .host = host, .packet_loss_max = .05};
+    memcpy(info.regist_key, keys->regist, 16);
+    memcpy(info.morning, keys->morning, 16);
+    info.video_profile = (ChiakiConnectVideoProfile){.width = WIDTH, .height = HEIGHT, .max_fps = FPS, .bitrate = KBPS, .codec = CHIAKI_CODEC_H264};
+    pthread_mutex_lock(&lock); connected = quit = passcode = false; quit_reason = CHIAKI_QUIT_REASON_NONE; pthread_mutex_unlock(&lock);
+    *began = false;
+    if (chiaki_session_init(&made, &info, &chatter) != CHIAKI_ERR_SUCCESS) return RELAY_CONNECTION;
+    ChiakiAudioSink sink = {NULL, on_sound_format, on_sound};
+    chiaki_session_set_event_cb(&made, on_event, NULL);
+    chiaki_session_set_video_sample_cb(&made, on_video, NULL);
+    chiaki_session_set_audio_sink(&made, &sink);
+    if (chiaki_session_start(&made) != CHIAKI_ERR_SUCCESS) { chiaki_session_fini(&made); return RELAY_CONNECTION; }
+    pthread_mutex_lock(&lock); session = &made; pthread_mutex_unlock(&lock);
+    bool answered = wait_for(settled, 25);
+    pthread_mutex_lock(&lock);
+    *began = connected;
+    while (answered && connected && !quit && !cancelled) { pthread_mutex_unlock(&lock); usleep(100000); pthread_mutex_lock(&lock); }
+    pthread_mutex_unlock(&lock);
+    chiaki_session_stop(&made);
+    chiaki_session_join(&made);
+    pthread_mutex_lock(&lock);
+    session = NULL;
+    int why = passcode ? RELAY_PASSCODE : *began ? RELAY_ENDED : quit_reason == CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_IN_USE ? RELAY_BUSY : RELAY_CONNECTION;
+    int code = quit_reason;
+    pthread_mutex_unlock(&lock);
+    chiaki_session_fini(&made);
+    relay_log(*began ? "screen: the stream ended" : "screen: no stream", code);
+    return why;
+}
+
+void source_stop(void) { pthread_mutex_lock(&lock); cancelled = true; pthread_mutex_unlock(&lock); }
+
+int source_run(void) {
+    char identity[65], outside[16]; uint8_t account[8]; struct keys keys; bool began = false;
+    static bool ready;
+    pthread_mutex_lock(&lock); cancelled = false; pthread_mutex_unlock(&lock);
+    if (!ready) { if (chiaki_lib_init() != CHIAKI_ERR_SUCCESS) return RELAY_CONNECTION; ready = true; }
+    relay_user(identity, account);
+    relay_address(outside);
+    /* The console answers itself on one of these; which one is what a real PS5 decides. */
+    const char *const hosts[] = {"127.0.0.1", outside};
+    int why = RELAY_CONNECTION;
+    for (int i = 0; i < 2 && !began; i++) {
+        if (!hosts[i][0] || cancelled) continue;
+        relay_log("screen: trying address", i + 1);
+        bool known = load(identity, &keys);
+        if (!known && (why = pair(hosts[i], identity, account, &keys)) != RELAY_OK) { if (why == RELAY_BUSY || why == RELAY_SETUP) return why; continue; }
+        why = stream(hosts[i], &keys, &began);
+        if (began || cancelled || why == RELAY_PASSCODE || why == RELAY_BUSY) break;
+        /* An older pairing the PS5 may have forgotten: once more, with a new one. */
+        if (known && quit_reason != CHIAKI_QUIT_REASON_NONE) {
+            store(identity, NULL);
+            if ((why = pair(hosts[i], identity, account, &keys)) == RELAY_OK) why = stream(hosts[i], &keys, &began);
+            if (why == RELAY_PASSCODE || why == RELAY_BUSY) break;
+        }
+    }
+    return cancelled && !began ? RELAY_ENDED : why;
+}

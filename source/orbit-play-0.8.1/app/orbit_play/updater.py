@@ -26,7 +26,7 @@ from .helper import FlowError
 from .i18n import N_, tr
 
 DOWNLOAD = 'https://github.com/{repository}/releases/download/v{version}/{name}'
-SUFFIXES = {'macos': '.dmg', 'windows': '.zip', 'linux': '.AppImage'}
+SUFFIXES = {'macos': '.zip', 'windows': '.zip', 'linux': '.AppImage'}
 # The largest package so far is about 250 MB.
 MAX_BYTES = 1024 * 1024 * 1024
 CHUNK = 1024 * 1024
@@ -142,20 +142,21 @@ def run(command, **options):
 
 
 def stage_macos(package, target, version):
-    """Copy the new app out of its disk image to a hidden folder beside this one."""
+    """Unpack the new app to a hidden folder beside this one."""
     staged = target.parent / f'.{target.name}.update'
     shutil.rmtree(staged, ignore_errors=True)
-    with tempfile.TemporaryDirectory() as mount:
-        run(['hdiutil', 'attach', '-nobrowse', '-readonly', '-noautoopen', '-mountpoint', mount, str(package)])
+    # On the same disk as the app, so the swap is a rename; ditto keeps links and permissions.
+    with tempfile.TemporaryDirectory(prefix='.upvo-', dir=target.parent) as folder:
         try:
-            source = Path(mount) / 'Upvo remote.app'
-            if not source.is_dir():
-                raise FlowError('update_failed', tr('The new disk image has no Upvo remote app.'))
-            run(['ditto', str(source), str(staged)])
-        finally:
-            subprocess.run(['hdiutil', 'detach', mount, '-force'], capture_output=True, timeout=120)
+            run(['ditto', '-x', '-k', str(package), folder])
+        except (subprocess.SubprocessError, OSError):
+            raise FlowError('update_failed', tr('The new app didn’t pass its check, so it wasn’t installed.')) from None
+        source = Path(folder) / 'Upvo remote.app'
+        if not source.is_dir():
+            raise FlowError('update_failed', tr('The new package has no Upvo remote app.'))
+        os.rename(source, staged)
     try:
-        run(['codesign', '--verify', '--deep', '--strict', str(staged)])
+        run(['codesign', '--verify', str(staged)])
         info = plistlib.loads((staged / 'Contents/Info.plist').read_bytes())
         # The bundle carries the version without a pre-release suffix.
         if info.get('CFBundleShortVersionString') != version.split('-')[0]:

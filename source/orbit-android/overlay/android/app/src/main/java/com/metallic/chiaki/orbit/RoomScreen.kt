@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+
+package com.metallic.chiaki.orbit
+
+import java.io.DataInputStream
+import java.io.IOException
+import java.net.InetSocketAddress
+import java.net.Socket
+
+/**
+ * The screen of a friend's PS5, as its helper passes it on to everyone there (ps5/payload/relay.c):
+ * H.264 and Opus as the PS5 made them. Nothing here uses Android; [ScreenPlayer] decodes it.
+ */
+class RoomScreen(private val address: String, private val ticket: String, private val port: Int = OrbitHelper.PORT)
+{
+	interface Listener
+	{
+		fun live()
+		/** What the decoder needs before the first picture */
+		fun header(data: ByteArray)
+		fun picture(data: ByteArray, whole: Boolean)
+		fun soundFormat(rate: Int, channels: Int)
+		fun sound(data: ByteArray)
+	}
+
+	companion object
+	{
+		/** Why there is no screen, in the helper's order (relay.h) */
+		private val REASONS = listOf("ended", "busy", "setup", "passcode", "pairing", "connection", "ended")
+		private const val LARGEST = 8 shl 20
+	}
+
+	private val socket = Socket()
+	@Volatile private var stopped = false
+
+	/** Blocks until the screen ends. Returns why, or null after [stop]. */
+	fun run(listener: Listener): String?
+	{
+		var live = false
+		try
+		{
+			socket.use {
+				socket.connect(InetSocketAddress(address, port), 8000)
+				socket.tcpNoDelay = true
+				// The PS5 may have to pair with itself first, once
+				socket.soTimeout = 40000
+				socket.getOutputStream().write(("POST /v1/room/watch HTTP/1.1\r\nHost: $address:$port\r\nX-Orbit-Play-Client: 1\r\n" +
+					"Authorization: Bearer $ticket\r\n\r\n").toByteArray(Charsets.US_ASCII))
+				val input = DataInputStream(socket.getInputStream().buffered(1 shl 16))
+				val head = StringBuilder()
+				while(!head.endsWith("\r\n\r\n"))
+				{
+					head.append(input.readByte().toInt().toChar())
+					if(head.length > 2048)
+						throw IOException("no answer")
+				}
+				when(head.split(' ').getOrNull(1))
+				{
+					"101" -> { }
+					"409" -> return "off"
+					else -> return "ended"
+				}
+				while(true)
+				{
+					val kind = input.readByte().toInt().toChar()
+					val size = input.readInt()
+					if(size < 0 || size > LARGEST)
+						throw IOException("unexpected data")
+					val data = ByteArray(size).also { input.readFully(it) }
+					when(kind)
+					{
+						'S' -> when(data.getOrNull(0)?.toInt())
+						{
+							2 -> if(!live) { live = true; socket.soTimeout = 12000; listener.live() }
+							3 -> return if(stopped) null else REASONS.getOrElse(data.getOrNull(1)?.toInt() ?: 5) { "connection" }
+							else -> if(live) return if(stopped) null else "ended"
+						}
+						'H' -> listener.header(data)
+						'V' -> if(size > 1) listener.picture(data.copyOfRange(1, size), data[0].toInt() == 1)
+						'I' -> if(size == 5) listener.soundFormat((0..3).fold(0) { all, i -> all shl 8 or (data[i].toInt() and 0xff) }, data[4].toInt())
+						'A' -> listener.sound(data)
+					}
+				}
+			}
+		}
+		catch(e: IOException)
+		{
+			return if(stopped) null else if(live) "ended" else "connection"
+		}
+	}
+
+	/** Returns at once; also from the main thread */
+	fun stop()
+	{
+		stopped = true
+		Thread({ try { socket.close() } catch(e: IOException) { } }, "Upvo screen stop").start()
+	}
+}

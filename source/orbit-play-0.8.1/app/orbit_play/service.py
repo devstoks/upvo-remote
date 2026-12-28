@@ -163,7 +163,8 @@ class Service:
         # Installing a newer release: where this copy lives, and how to quit so it can be replaced.
         self.update_target = updater.install_target()
         self.quit_app = None
-        self.updating = False
+        self.updating = self.replacing = False
+        self.update_seen = ''
         self.events = deque(maxlen=80)
         self.started = time.monotonic()
         # Events are also kept in the state folder, so the diagnostics file can explain a failure
@@ -198,7 +199,7 @@ class Service:
                         can_restore=self.protocol >= 2 and self.status is not None and self.helper_version == __version__,
                         cancellable=self.busy and (self.updating or self.state['stage'] in ('pairing', 'connecting', 'passcode', 'playing', 'reconnecting')),
                         loader=self.loader_ports(), update_check=self.updates_enabled(),
-                        update=self.update_available(), link=self.link_snapshot(),
+                        update=self.update_available(), update_seen=self.update_seen, link=self.link_snapshot(),
                         self_update=self.update_target is not None and updater.package_tag() is not None,
                         local=self.local_snapshot(), consoles=self.consoles_snapshot(), autostart=self._autostart_state(),
                         games=list(self.games or []), game=self._chosen_game(), language=i18n.language(),
@@ -270,7 +271,7 @@ class Service:
                 self.state['stage'] = 'pair'
 
     def start(self, action, values):
-        if action in ('passcode', 'update_check', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'language'):
+        if action in ('passcode', 'update_check', 'update_look', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'language'):
             # These answer or configure the running app, so they never wait for it.
             getattr(self, action)(values)
             return
@@ -521,6 +522,14 @@ class Service:
         try:
             self.refresh()
         except FlowError as error:
+            if error.code == 'version_mismatch' and token and updates.newer(__version__, self.helper_version) and not self.replacing:
+                # This app was updated: its PS5 helper comes along, without another step.
+                self.replacing = True
+                try:
+                    self.replace({'host': host})
+                finally:
+                    self.replacing = False
+                return
             if error.code != 'unreachable':
                 raise
             self.route = None
@@ -1576,6 +1585,25 @@ class Service:
         if enabled:
             threading.Thread(target=self.check_updates, daemon=True).start()
 
+    def update_look(self, values):
+        """Look for a newer version now, because the person asked."""
+        if self.update_seen == 'looking':
+            return
+        self.update_seen = 'looking'
+
+        def look():
+            try:
+                latest = self.latest_release()
+            except Exception:
+                self.update_seen = 'failed'
+                self.record('update_check', 'failed')
+                return
+            with self.lock:
+                self.saved['updates'] = {'enabled': True, 'checked': int(self.clock()), 'latest': latest}
+                self._save()
+            self.update_seen = 'newer' if updates.newer(latest) else 'current'
+        threading.Thread(target=look, daemon=True).start()
+
     def update_app(self, values):
         """Download the newer release, check it against the release's own list, install it over this
         copy and restart into it."""
@@ -1786,6 +1814,10 @@ class Service:
     def play(self, values):
         if not self.helper or not self.saved.get('registration'):
             raise FlowError('state', tr('Pair this console first.'))
+        if self.room.together():
+            # Friends are here: everyone shares one picture, this computer too.
+            self.visit.join_own()
+            return
         before = self.saved.get('identity')
         self.probe.stop()  # the player reads the controller from here on
         title, self.game_once = self.game_once or self._chosen_game(), None
@@ -1817,6 +1849,11 @@ class Service:
                         self.state.update(stage='reconnecting', message=tr('Connection lost. Retrying ({value0}/3)…', value0=attempt + 1))
                     self.cancel.wait(2 ** attempt)
         except FlowError as error:
+            if error.code == 'shared':
+                with self.lock:
+                    self.state.update(stage='ready', message='')
+                self.visit.join_own()
+                return
             # Stop is one way of being done playing; a stream that never opened or failed is not.
             if error.code != 'cancelled' or not self.stream_connected or not power_off:
                 raise

@@ -350,7 +350,7 @@ class HomePage(QWidget):
         self.play.setText(tr(STOP.get(stage, N_('Stop'))) if state['cancellable'] else tr('Start playing') if stage == 'ready' or saved else tr('Connect my PS5'))
         visiting = friend['stage'] != 'out'
         self.play.setEnabled((not busy or state['cancellable']) and not visiting)
-        self.friend_state.setText({'out': tr('Join with the address or code from their TV. You get a controller of your own there.'),
+        self.friend_state.setText({'out': tr('Join with the code from their TV, from any internet connection. You get a controller of your own there.'),
                                    'connecting': tr('Looking for your friend’s PS5…'), 'waiting': tr('Waiting for your friend to let you in…')}
                                   .get(friend['stage'], tr('You are in. Your controller is working there.')))
         self.visit.setText(tr('Join a friend') if not visiting else tr('See'))
@@ -381,9 +381,9 @@ class FriendsPage(Page):
         join = column(self.join_box, 14)
         self.name = Field(tr('For example, Ana'), 24)
         join.addWidget(labelled(tr('Your name, as your friend will see it'), self.name, self.name.fault))
-        self.target = Field('192.168.0.15', 31)
-        join.addWidget(labelled(tr('Address or friend code'), self.target, self.target.fault,
-                                text(tr('It is on your friend’s TV: Upvo remote → Friends. On the same network, type the address. From somewhere else, type the friend code.'), 'small')))
+        self.target = Field('ABCD-EFGH', 31)
+        join.addWidget(labelled(tr('Your friend’s code'), self.target, self.target.fault,
+                                text(tr('It is on their TV, in Upvo remote → Friends, and works from any internet connection. Without internet, on the same network, type the PS5’s address.'), 'small')))
         line = row(spacing=14)
         self.ask = button(tr('Ask to join'), 'solid', self.join)
         self.again = button(tr('Same friend as last time'), '', lambda: self.join(True))
@@ -403,6 +403,11 @@ class FriendsPage(Page):
         inside.addWidget(self.on_detail)
         self.body.addWidget(self.on_box)
         line = row(spacing=14)
+        self.see = button(tr('See the screen'), 'solid', lambda: window.act('friend_picture'))
+        self.only = button(tr('Controller only'), 'solid', lambda: window.act('friend_pad'))
+        for made in (self.see, self.only):
+            made.setStyleSheet('font-size: 18px; padding: 18px 26px;')
+            line.addWidget(made)
         self.picture = button('', 'solid', self.toggle_picture)
         self.leave = button('', '', lambda: window.act('friend_leave'))
         line.addWidget(self.picture)
@@ -426,6 +431,9 @@ class FriendsPage(Page):
         mine.addLayout(head)
         self.people = People(window, tr('Nobody yet. Choose Invite and send a friend what they need to join.'))
         mine.addWidget(self.people)
+        self.share = SwitchRow(tr('Show the screen to friends'), tr('Each friend chooses to see it or to use only the controller. Every one who sees it uses about 6 Mbps of your upload.'))
+        self.share.box.clicked.connect(lambda *_: window.act('room_screen', {'on': self.share.box.isChecked()}))
+        mine.addWidget(self.share)
         self.body.addWidget(self.mine)
 
     def shown(self, state):
@@ -441,7 +449,7 @@ class FriendsPage(Page):
         name = ' '.join(self.name.text().split())
         if not self.name.complain('' if name else tr('Type a name first, so your friend knows it is you.')):
             return
-        if again is not True and not self.target.complain('' if self.target.text().strip() else tr('Type the address or the friend code shown on your friend’s TV.')):
+        if again is not True and not self.target.complain('' if self.target.text().strip() else tr('Type the code shown on your friend’s TV.')):
             return
         self.window_.act('friend_join', {'name': name, 'target': self.target.text(), 'again': again is True})
 
@@ -486,7 +494,7 @@ class FriendsPage(Page):
         friend = state['friend']
         stage, picture_ = friend['stage'], friend['picture']
         out = stage == 'out'
-        self.title.setText({'out': tr('A friend’s PS5'), 'in': tr('You are in')}.get(stage, tr('Joining your friend')))
+        self.title.setText({'out': tr('A friend’s PS5'), 'in': tr('You are in')}.get(stage, tr('Joining your friend')) if not friend['own'] else tr('Playing together'))
         self.intro.setVisible(out)
         self.intro.setText(tr('Play on your friend’s PS5 as if you were there. They let you in, and you get a controller of your own.'))
         self.join_box.setVisible(out)
@@ -496,7 +504,10 @@ class FriendsPage(Page):
         self.on_box.setVisible(not out)
         self.leave.setVisible(not out)
         self.leave.setText(tr('Leave') if stage == 'in' else tr('Cancel'))
-        self.picture.setVisible(stage == 'in')
+        choosing = stage == 'in' and friend['chosen'] is None
+        self.see.setVisible(choosing)
+        self.only.setVisible(choosing)
+        self.picture.setVisible(stage == 'in' and not choosing)
         if stage == 'connecting':
             self.on_title.setText(tr('Looking for the PS5'))
             self.on_detail.setText(friend['message'])
@@ -504,17 +515,22 @@ class FriendsPage(Page):
             self.on_title.setText(tr('Waiting for your friend’s answer'))
             self.on_detail.setText(tr('Their TV shows that {name} wants to join. They choose Allow in Upvo remote on the PS5.', name=friend['name']))
         elif stage == 'in':
-            pad = state_words(friend)
+            pad = ((tr('Do you want to see the screen, or use only the controller?'), tr('Choose Controller only if you can already see the TV. You can change it later.'))
+                   if choosing else state_words(friend))
             self.on_title.setText(pad[0])
             self.on_detail.setText(pad[1])
-            self.picture.setText({'open': tr('Close the picture'), 'opening': tr('Opening the picture… · Stop')}.get(picture_, tr('See the game here')))
+            self.picture.setText({'open': tr('Close the screen'), 'opening': tr('Opening the screen… · Stop')}.get(picture_, tr('See the screen')))
         self.message.setVisible(bool(friend['message']) and stage in ('out', 'in'))
         self.message.setText(friend['message'])
         rename(self.message, 'error' if friend['error'] else 'soft')
         self.mine.setVisible(out)
+        self.share.setVisible(state['room']['available'] is True)
+        if state['room']['screen'] != getattr(self, 'shared', None):
+            self.shared = state['room']['screen']
+            self.share.box.setChecked(self.shared)
         self.people.render_(state['room'])
         self.invite.setVisible(state['room']['available'] is True)
-        self.type_(stage == 'in' and picture_ is None and self.service.visit.keys is not None and self.isVisible())
+        self.type_(stage == 'in' and picture_ is None and not choosing and self.service.visit.keys is not None and self.isVisible())
         if self.typing is not None and self.typing.session is not self.service.visit.keys:
             self.type_(False)
         if stage != self.stage:
@@ -1227,13 +1243,29 @@ class SettingsPage(Page):
         self.updates = SwitchRow(tr('Check for updates'), tr('Once a day, Upvo remote asks GitHub for its latest version. Nothing about you or your PS5 is sent.'))
         self.updates.box.clicked.connect(lambda *_: window.act('update_check', {'enabled': self.updates.box.isChecked()}))
         self.body.addWidget(self.updates)
+        line = row(spacing=14)
+        self.look = button(tr('Look for updates'), 'solid', self.look_or_install)
+        line.addWidget(self.look)
+        self.look_note = text('', 'soft')
+        line.addWidget(self.look_note, 1)
+        self.body.addLayout(line)
         self.versions = text('', 'small')
         self.body.addWidget(self.versions)
         self.body.addWidget(button(tr('Get PS5 helper'), 'link', window.save_helper), 0, Qt.AlignmentFlag.AlignLeft)
         self.body.addWidget(text('Orbit Play · chiaki-ng · Chiaki · chiaki-py · Qt', 'small'))
 
+    def look_or_install(self):
+        state = self.window_.state
+        self.window_.act(('update_app' if state['self_update'] else 'open_update') if state.get('update') else 'update_look')
+
     def render_(self, state, busy):
         self.updates.box.setChecked(state['update_check'])
+        newer, seen = state.get('update'), state['update_seen']
+        self.look.setText(tr('Update now') if newer and state['self_update'] else tr('See what’s new') if newer else tr('Look for updates'))
+        self.look.setEnabled(not busy and seen != 'looking')
+        self.look_note.setText(tr('Upvo remote {version} is out. It also updates the helper on your PS5.', version=newer['version']) if newer else
+                               {'looking': tr('Looking…'), 'current': tr('You have the latest version.'),
+                                'failed': tr('No answer from GitHub. Check your internet connection.')}.get(seen, ''))
         if not (busy and self.window_.last_action == 'local_mode'):
             self.local.box.setChecked(state['local']['enabled'])
         self.local.box.setEnabled(not busy)
@@ -1361,7 +1393,7 @@ class MainWindow(Backdrop):
     def act(self, action, values=None):
         """Ask the service for something. False when it refused at once, with the reason shown."""
         self.notice = ('', False)
-        if action not in ('stop', 'passcode', 'update_check', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'room', 'room_invite') and not action.startswith('friend'):
+        if action not in ('stop', 'passcode', 'update_check', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'room', 'room_screen', 'update_look') and not action.startswith('friend'):
             self.last_action = action
         try:
             self.service.start(action, values or {})
@@ -1510,21 +1542,19 @@ class MainWindow(Backdrop):
     def ask_invite(self):
         """What a friend types to join, for the same network and for anywhere else."""
         sheet, host = self.ask(tr('Invite a friend')), self.state.get('host') or ''
-        sheet.content.addWidget(text(tr('Your friend opens Upvo remote, chooses Join a friend and types one of these. You still say yes on the PS5.'), 'soft'))
-        near = QLabel(host)
-        near.setObjectName('figure')
-        near.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
-        sheet.content.addWidget(labelled(tr('On the same network'), near))
+        sheet.content.addWidget(text(tr('Your friend opens Upvo remote, chooses Join a friend and types this code, from anywhere. You still choose who comes in.'), 'soft'))
         far = QLabel('')
-        far.setObjectName('figure')
+        far.setObjectName('code')
+        far.setStyleSheet('font-size: 40px; color: #CDB4FF; letter-spacing: 3px;')
         far.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         self.invite_note = text('', 'small')
         self.invite_code = far
-        self.invite_make = button(tr('Get a friend code'), 'solid', self.make_invite)
-        box = labelled(tr('From anywhere'), far, self.invite_note)
-        box.layout().addWidget(self.invite_make, 0, Qt.AlignmentFlag.AlignLeft)
-        sheet.content.addWidget(box)
-        line = row()
+        sheet.content.addWidget(far)
+        sheet.content.addWidget(self.invite_note)
+        sheet.content.addWidget(text(tr('Without internet, on the same network, they type {address} instead.', address=host), 'small'))
+        line = row(spacing=14)
+        self.invite_copy = button(tr('Copy the code'), 'solid', lambda: QApplication.clipboard().setText(far.text()))
+        line.addWidget(self.invite_copy)
         line.addWidget(button(tr('Close'), 'link', sheet.close))
         line.addStretch(1)
         sheet.content.addLayout(line)
@@ -1532,23 +1562,19 @@ class MainWindow(Backdrop):
         self.render_invite()
         sheet.open()
 
-    def make_invite(self):
-        self.act('room_invite')
-
     def render_invite(self):
         if self.sheet is None or self.sheet is not self.inviting:
             return
-        invite = self.state['room']['invite']
-        shown = json.dumps(invite)
+        room = self.state['room']
+        shown = json.dumps([room['code'], room['code_failed']])
         if shown == getattr(self.sheet, 'invite', None):
             return
         self.sheet.invite = shown
-        self.invite_code.setVisible(bool(invite.get('code')))
-        self.invite_code.setText(invite.get('code') or '')
-        self.invite_note.setText(tr('Works once, for {minutes} minutes.', minutes=invite['minutes']) if invite.get('code')
-                                 else invite.get('error') or tr('It works over the internet, once, and only while your PS5 is on with Upvo remote open.'))
-        self.invite_make.setEnabled(not invite.get('busy'))
-        self.invite_make.setText(tr('Getting a code…') if invite.get('busy') else tr('Get another code') if invite.get('code') else tr('Get a friend code'))
+        self.invite_code.setVisible(bool(room['code']))
+        self.invite_code.setText(room['code'])
+        self.invite_copy.setEnabled(bool(room['code']))
+        self.invite_note.setText(tr('One friend for each code: when it is used, the next one appears here.') if room['code']
+                                 else tr('Your PS5 couldn’t get a code. Check its internet connection.') if room['code_failed'] else tr('Getting a code…'))
         if self.sheet.isVisible():
             self.sheet.place()
 

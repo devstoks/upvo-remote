@@ -2,7 +2,7 @@
 # Linux, root. O app do computador no PS5 de um amigo, com o servidor Orbit Link real. Redes separadas (namespaces), ligadas por um cabo virtual.
 set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd); S=$T/../..; W=$(mktemp -d); BIN=${CARGO_TARGET_DIR:-$S/link/target}/release
-clang -D_GNU_SOURCE -std=c11 -O2 -DSF_TEST -DSF_TEST_ANY -DSF_LIVE_TTL=15 -I"$S/../vpad" -I"$S/ps5/build/generated" -pthread "$S"/ps5/payload/{main,preparation,games,room,platform_mock,vpad_mock}.c "$BIN/liblink_ps5.a" -ldl -lm -o "$W/helper"
+clang -D_GNU_SOURCE -std=c11 -O2 -DSF_TEST -DSF_TEST_ANY -DSF_LIVE_TTL=15 -DRELAY_LINGER=1 -I"$S/../vpad" -I"$S/ps5/build/generated" -pthread "$S"/ps5/payload/{main,preparation,games,room,relay,relay_mock,platform_mock,vpad_mock}.c "$BIN/liblink_ps5.a" -ldl -lm -o "$W/helper"
 cleanup() { kill $(jobs -p) 2>/dev/null || true; ip netns del op-ps5 2>/dev/null || true; ip netns del op-fone 2>/dev/null || true; rm -rf "$W"; }
 trap cleanup EXIT
 ip netns add op-ps5; ip netns add op-fone

@@ -11,6 +11,8 @@ import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -33,8 +35,8 @@ import com.metallic.chiaki.stream.StreamActivity
 
 /**
  * Inside a friend's PS5: this phone is a controller of its own there, with the buttons on the
- * screen or a controller connected to the phone. The game itself is one tap away, when nobody
- * else has the picture.
+ * screen or a controller connected to the phone. The friend chooses, on coming in and at any time
+ * after, to see the PS5's screen behind the controls or to use the controls alone.
  */
 class PadActivity: Activity()
 {
@@ -42,6 +44,7 @@ class PadActivity: Activity()
 	{
 		const val EXTRA_AWAY = "away"
 		private const val TAG = "Upvo"
+		private const val STATE_WATCH = "watch"
 	}
 
 	private lateinit var store: OrbitPreferences
@@ -51,6 +54,14 @@ class PadActivity: Activity()
 	private lateinit var status: TextView
 	private lateinit var note: TextView
 	private lateinit var picture: Button
+	private lateinit var menu: LinearLayout
+	private lateinit var question: LinearLayout
+	private lateinit var surface: SurfaceView
+	private var surfaceReady = false
+	/** null until the friend chooses */
+	private var watch: Boolean? = null
+	private var player: ScreenPlayer? = null
+	private var live = false
 	private var channel: RoomChannel? = null
 	private var opening: OrbitFlow? = null
 	private var leaving = false
@@ -77,21 +88,34 @@ class PadActivity: Activity()
 		window.navigationBarColor = Color.TRANSPARENT
 		input = StreamInput(applicationContext, Preferences(this))
 		input.controllerStateChangedCallback = { state ->
-			if(!state.resting())
+			if(!played && !state.resting())
+			{
 				played = true
+				show()
+			}
 			channel?.send(state.pad())
 		}
 		pad = PadView(this) { input.touchControllerState = it }
 		status = words(17f, R.font.outfit_semibold)
 		note = words(14f, R.font.outfit_regular)
-		picture = button(R.string.friend_picture, R.drawable.upvo_button) { openPicture() }
+		picture = button(R.string.friend_picture, R.drawable.upvo_button) { choose(watch != true) }
+		watch = savedInstanceState?.getInt(STATE_WATCH, -1)?.takeIf { it >= 0 }?.let { it == 1 }
+		surface = SurfaceView(this).apply {
+			visibility = View.GONE
+			holder.addCallback(object: SurfaceHolder.Callback {
+				override fun surfaceCreated(holder: SurfaceHolder) { surfaceReady = true; startScreen() }
+				override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) { }
+				override fun surfaceDestroyed(holder: SurfaceHolder) { surfaceReady = false; stopScreen() }
+			})
+		}
 		setContentView(FrameLayout(this).apply {
 			addView(ImageView(context).apply {
 				setImageResource(R.drawable.upvo_landscape)
 				scaleType = ImageView.ScaleType.CENTER_CROP
 			}, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+			addView(surface, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER))
 			addView(pad, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-			addView(LinearLayout(context).apply {
+			menu = LinearLayout(context).apply {
 				orientation = LinearLayout.VERTICAL
 				setGravity(Gravity.CENTER_HORIZONTAL)
 				setPadding(0, dp(20), 0, 0)
@@ -101,9 +125,104 @@ class PadActivity: Activity()
 					addView(picture, LinearLayout.LayoutParams(WRAP_CONTENT, dp(48)).apply { rightMargin = dp(10) })
 					addView(button(R.string.friend_leave, R.drawable.upvo_button_outline) { leave() }, WRAP_CONTENT, dp(48))
 				}, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(14) })
-			}, FrameLayout.LayoutParams(dp(300), WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+			}
+			addView(menu, FrameLayout.LayoutParams(dp(300), WRAP_CONTENT, Gravity.TOP or Gravity.CENTER_HORIZONTAL))
+			question = LinearLayout(context).apply {
+				orientation = LinearLayout.VERTICAL
+				setGravity(Gravity.CENTER)
+				setBackgroundColor(Color.argb(225, 11, 6, 22))
+				// Nothing behind the question gets a touch
+				isClickable = true
+				addView(words(24f, R.font.outfit_semibold).apply { setText(R.string.friend_question) }, WRAP_CONTENT, WRAP_CONTENT)
+				addView(words(15f, R.font.outfit_regular).apply { setText(R.string.friend_question_detail) }, WRAP_CONTENT, WRAP_CONTENT)
+				addView(LinearLayout(context).apply {
+					addView(button(R.string.friend_see, R.drawable.upvo_button) { choose(true) }, LinearLayout.LayoutParams(dp(210), dp(64)).apply { rightMargin = dp(16) })
+					addView(button(R.string.friend_only, R.drawable.upvo_button) { choose(false) }, dp(210), dp(64))
+				}, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(24) })
+			}
+			addView(question, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
 		})
 		hideBars()
+	}
+
+	override fun onSaveInstanceState(outState: Bundle)
+	{
+		super.onSaveInstanceState(outState)
+		outState.putInt(STATE_WATCH, watch?.let { if(it) 1 else 0 } ?: -1)
+	}
+
+	/** To see the screen, or to use the controller alone */
+	private fun choose(see: Boolean)
+	{
+		watch = see
+		note.text = ""
+		if(see)
+		{
+			surface.visibility = View.VISIBLE
+			startScreen()
+		}
+		else
+		{
+			stopScreen()
+			surface.visibility = View.GONE
+		}
+		show()
+	}
+
+	private fun startScreen()
+	{
+		if(watch != true || !surfaceReady || player != null || !::route.isInitialized || leaving)
+			return
+		note.setText(R.string.friend_picture_opening)
+		val made = ScreenPlayer(RoomScreen(route.address, route.token), surface.holder.surface) {
+			runOnUiThread {
+				live = true
+				note.text = ""
+				fit()
+				show()
+			}
+		}
+		player = made
+		Thread({
+			val why = made.play()
+			runOnUiThread { if(player === made) { player = null; live = false; if(!isDestroyed) ended(why) } }
+		}, "Upvo screen").start()
+	}
+
+	private fun stopScreen()
+	{
+		player?.stop()
+		player = null
+		live = false
+	}
+
+	/** The PS5's picture is 16:9, whole on every phone */
+	private fun fit()
+	{
+		val parent = surface.parent as View
+		val width = minOf(parent.width, parent.height * 16 / 9)
+		surface.layoutParams = FrameLayout.LayoutParams(width, width * 9 / 16, Gravity.CENTER)
+	}
+
+	private fun ended(why: String?)
+	{
+		if(why == null || watch != true)
+			return
+		watch = false
+		surface.visibility = View.GONE
+		show()
+		if(why == "connection" || why == "pairing" || why == "decoder")
+			// This PS5 can't pass its screen on: straight from it, which one person at a time can do
+			openPicture()
+		else
+			note.setText(when(why)
+			{
+				"busy" -> R.string.friend_screen_busy
+				"setup" -> R.string.friend_picture_setup
+				"passcode" -> R.string.friend_screen_passcode
+				"off" -> R.string.friend_screen_off
+				else -> R.string.friend_screen_ended
+			})
 	}
 
 	private fun words(size: Float, face: Int) = TextView(this).apply {
@@ -165,6 +284,7 @@ class PadActivity: Activity()
 		super.onStop()
 		channel?.stop()
 		channel = null
+		stopScreen()
 	}
 
 	override fun onDestroy()
@@ -185,7 +305,14 @@ class PadActivity: Activity()
 			played -> R.string.friend_pad_playing
 			else -> R.string.friend_pad_live
 		})
+		if(channel.gone)
+			stopScreen()
 		picture.visibility = if(channel.gone) View.GONE else View.VISIBLE
+		picture.setText(if(watch == true) R.string.friend_only else R.string.friend_picture)
+		question.visibility = if(watch == null && !channel.gone) View.VISIBLE else View.GONE
+		// Over the game, only what matters stays: the words go once the controller plays
+		pad.alpha = if(live) .55f else 1f
+		status.visibility = if(live && channel.pad == RoomChannel.Pad.LIVE && played && channel.allowed and 1 != 0) View.GONE else View.VISIBLE
 	}
 
 	private fun ControllerState.pad() = PadState.of(buttons.toInt(), l2State.toInt(), r2State.toInt(), leftX.toInt(), leftY.toInt(), rightX.toInt(), rightY.toInt())

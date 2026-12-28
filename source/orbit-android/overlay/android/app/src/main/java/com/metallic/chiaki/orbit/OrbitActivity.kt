@@ -58,6 +58,9 @@ class OrbitActivity: Activity()
 	private enum class Screen { HOME, PAIR, FRIEND }
 	private var screen = Screen.HOME
 	private lateinit var friend: OrbitPreferences
+	/** A newer version, once found */
+	private var update: Updates.Release? = null
+	private var installing = false
 
 	override fun onCreate(savedInstanceState: Bundle?)
 	{
@@ -306,6 +309,13 @@ class OrbitActivity: Activity()
 		cancel = button(R.string.orbit_cancel) { running?.cancel() }.apply { visibility = View.GONE }
 		actions -= cancel
 		add(cancel)
+		if(screen == Screen.HOME)
+		{
+			val known = update
+			add(button(R.string.update_look) { if(known == null) lookForUpdate() else install(known) }.apply {
+				if(known != null) text = getString(R.string.update_install, known.version)
+			}, 18)
+		}
 		add(text(getString(R.string.orbit_credit), 13f, R.color.md_on_surface_variant).apply { gravity = Gravity.CENTER_HORIZONTAL }, 28)
 	}
 
@@ -363,6 +373,49 @@ class OrbitActivity: Activity()
 		store.mac = MacAddress(registered.serverMac).value
 	}, home = true) {
 		open(Screen.HOME)
+	}
+
+	private fun version() = packageManager.getPackageInfo(packageName, 0).versionName ?: ""
+
+	/** Off the main thread, then its result on it; null for a failure, which is shown */
+	private fun <T> background(action: () -> T, done: (T) -> Unit) = Thread({
+		val result = try { Result.success(action()) } catch(e: OrbitException) { Result.failure(e) } catch(e: java.io.IOException) { Result.failure(e) }
+		runOnUiThread {
+			if(isDestroyed)
+				return@runOnUiThread
+			installing = false
+			if(result.isSuccess)
+				done(result.getOrThrow())
+			else
+				message.setText(R.string.update_failed)
+		}
+	}, "Upvo update").start()
+
+	private fun lookForUpdate()
+	{
+		if(installing || running != null)
+			return
+		installing = true
+		OrbitNetwork.useAny(this)
+		message.setText(R.string.update_looking)
+		background({ Updates.look(version()) }) { found ->
+			update = found
+			show(if(found == null) getString(R.string.update_none, version()) else null)
+		}
+	}
+
+	private fun install(release: Updates.Release)
+	{
+		if(installing || running != null)
+			return
+		installing = true
+		OrbitNetwork.useAny(this)
+		background({
+			val file = Updates.download(release, java.io.File(cacheDir, "update")) { percent ->
+				runOnUiThread { if(!isDestroyed) message.text = getString(R.string.update_downloading, percent) }
+			}
+			UpdateInstaller.install(this, file)
+		}) { }
 	}
 
 	/** Going to a friend's PS5 */

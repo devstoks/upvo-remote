@@ -8,3 +8,6 @@ Upvo remote para Mac (Apple Silicon, macOS 15 ou mais novo)
 CONECTAR AO PS5
 Configuração do console > IP do PS5 > Iniciar auxiliar no PS5 > código da TV > Parear > Jogar.
 Este app é separado do Orbit Play: pareie uma vez.
+
+ATUALIZAR
+Ajustes > Procurar atualização. O app precisa estar em Aplicativos.

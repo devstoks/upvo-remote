@@ -27,3 +27,7 @@
 The console icon and page use Orbit Play's shared pixel Orbit O and Bit Press
 artwork, generated from the approved original designs. Sony firmware, account
 credentials, device keys, and proprietary system modules are not included.
+
+## Shared screen
+To show the screen to several friends the helper carries the Remote Play client of [Chiaki](https://git.sr.ht/~thestr4ng3r/chiaki) (AGPL-3.0 with
+OpenSSL exception), with Mbed TLS, nanopb, Jerasure and GF-Complete. Sources and licences are in `source/chiaki`.

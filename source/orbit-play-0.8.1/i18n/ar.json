@@ -503,7 +503,6 @@
  "The included PS5 helper does not match this app. Reinstall Upvo remote.": "مساعد PS5 المضمّن لا يطابق هذا التطبيق. أعد تثبيت Upvo remote.",
  "The included PS5 helper is not a PS5 ELF. Reinstall Upvo remote.": "مساعد PS5 المضمّن ليس ملف ELF لـ PS5. أعد تثبيت Upvo remote.",
  "The new app didn’t pass its check, so it wasn’t installed.": "لم يجتز التطبيق الجديد الفحص، لذا لم يُثبّت.",
- "The new disk image has no Upvo remote app.": "صورة القرص الجديدة لا تحتوي على تطبيق Upvo remote.",
  "The new package has an unsafe file path, so it wasn’t installed.": "الحزمة الجديدة تحتوي على مسار ملف غير آمن، لذا لم تُثبّت.",
  "The new package has no Upvo remote app.": "الحزمة الجديدة لا تحتوي على تطبيق Upvo remote.",
  "The new release has no package for this computer yet. Choose See what’s new to download it.": "الإصدار الجديد لا يتضمن حزمة لهذا الكمبيوتر بعد. اختر عرض الجديد لتنزيله.",

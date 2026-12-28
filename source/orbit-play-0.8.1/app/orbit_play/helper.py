@@ -99,6 +99,8 @@ class Helper:
                     "rate_limit": tr("Too many code attempts. Wait one minute before trying again."),
                     "inactive": tr("Log into the user you want to play as on your PS5."),
                     "activation_required": tr("Set up Remote Play to create a local account ID for this PS5 profile."),
+                    "shared": tr("Your friends are watching this PS5’s screen."),
+                    "screen_off": tr("The screen is not being shown to friends now."),
                     "busy": tr("The PS5 is already preparing a pairing request. Wait for it to finish."),
                     "user_changed": tr("The active PS5 user changed. Find the console again before pairing."),
                     "native_error": tr("The PS5 Remote Play API returned an error. Export diagnostics from Console setup → Profile & connection options."),

@@ -2,7 +2,7 @@
 # Gera o APK do Upvo remote (Android 7+, ARM de 64 e 32 bits). Mac ou Linux.
 #   ./build-apk.sh              verifica o que falta e compila
 #   ./build-apk.sh --instalar   no Mac, instala antes o que falta pelo Homebrew
-# Resultado: releases/upvo-remote-<versão>.apk na raiz do projeto.
+# Resultado: releases/UPVORemote-<versão>-android.apk na raiz do projeto.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../.." && pwd)
 WORK=${ORBIT_ANDROID_WORK:-$HERE/.work}; SRC=$WORK/momiji
@@ -84,5 +84,5 @@ export PATH="$WORK/venv/bin:$PATH"
 ( cd "$SRC/android" && bash ./gradlew --no-daemon assembleFdroidRelease )
 VERSION=$(sed -n 's/.*versionName "\(.*\)".*/\1/p' "$SRC/android/app/build.gradle" | head -1)
 mkdir -p "$ROOT/releases"
-cp "$SRC"/android/app/build/outputs/apk/fdroid/release/*.apk "$ROOT/releases/upvo-remote-$VERSION.apk"
-echo "Pronto: releases/upvo-remote-$VERSION.apk"
+cp "$SRC"/android/app/build/outputs/apk/fdroid/release/*.apk "$ROOT/releases/UPVORemote-$VERSION-android.apk"
+echo "Pronto: releases/UPVORemote-$VERSION-android.apk"

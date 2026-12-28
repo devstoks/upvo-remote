@@ -503,7 +503,6 @@
  "The included PS5 helper does not match this app. Reinstall Upvo remote.": "付属のPS5ヘルパーがこのアプリと一致しません。Upvo remoteを再インストールしてください。",
  "The included PS5 helper is not a PS5 ELF. Reinstall Upvo remote.": "付属のPS5ヘルパーはPS5用のELFではありません。Upvo remoteを再インストールしてください。",
  "The new app didn’t pass its check, so it wasn’t installed.": "新しいアプリが検証に合格しなかったため、インストールされませんでした。",
- "The new disk image has no Upvo remote app.": "新しいディスクイメージにUpvo remoteアプリがありません。",
  "The new package has an unsafe file path, so it wasn’t installed.": "新しいパッケージに安全でないファイルパスが含まれているため、インストールされませんでした。",
  "The new package has no Upvo remote app.": "新しいパッケージにUpvo remoteアプリがありません。",
  "The new release has no package for this computer yet. Choose See what’s new to download it.": "新しいリリースには、このパソコン用のパッケージがまだありません。「新機能を見る」を選択してダウンロードしてください。",

@@ -80,16 +80,33 @@ fun main(args: Array<String>)
 	pad.stop()
 
 	val owner = OrbitHelper(ps5, OrbitHelper(ps5).unlock(code))
-	val invite = owner.request("POST", "/v1/link/invite", timeoutMs = 25000).optString("code")
+	var invite = ""
+	waitFor("código de amigo sempre à mão") { invite = owner.request("GET", "/v1/room").optString("code"); invite.isNotEmpty() }
 	expect("friend_code", "código de amigo errado") { visit().visit("Batata", "ZZZZ-ZZZZ") }
 	val far = visit().visit("Batata", invite.lowercase()); check(far.away && far.address == "127.0.0.1"); println("ok  entrou de longe com o código")
 	val farPad = RoomChannel(far.address, far.token).start()
 	waitFor("controle próprio de longe") { farPad.pad == RoomChannel.Pad.LIVE }
 	fun remotePlay() = try { java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", 9295), 1500); it.soTimeout = 2500; it.getInputStream().read() >= 0 } } catch(e: java.io.IOException) { false }
 	check(!remotePlay()); println("ok  Uso Remoto fechado para o amigo sem transmissão")
+	val seen = java.util.concurrent.LinkedBlockingQueue<String>()
+	val screen = RoomScreen(far.address, far.token)
+	var why: String? = "ainda"
+	val viewer = Thread { why = screen.run(object: RoomScreen.Listener {
+		override fun live() { seen += "ao vivo" }
+		override fun header(data: ByteArray) { seen += "cabeçalho" }
+		override fun picture(data: ByteArray, whole: Boolean) { seen += if(whole) "imagem inteira" else "imagem" }
+		override fun soundFormat(rate: Int, channels: Int) { seen += "formato $rate $channels" }
+		override fun sound(data: ByteArray) { seen += "som" }
+	}) }.apply { start() }
+	waitFor("tela de longe: cabeçalho, imagem inteira e som") { seen.containsAll(listOf("ao vivo", "cabeçalho", "imagem inteira", "imagem", "som", "formato 48000 2")) }
+	check(seen.first { it.startsWith("imagem") } == "imagem inteira") { "a primeira imagem precisa ser inteira" }
+	screen.stop(); viewer.join(5000); check(why == null) { "$why" }; println("ok  fechar a tela não é erro")
+	waitFor("o PS5 libera o Uso Remoto") { try { owner.request("GET", "/v1/session"); true } catch(e: OrbitException) { false } }
+	check(Updates.newer("0.9.1", "0.9.0") && Updates.newer("0.10.0", "0.9.9") && Updates.newer("0.9.0", "0.9.0-beta1") && !Updates.newer("0.9.0", "0.9.0") && !Updates.newer("x", "0.9.0")); println("ok  comparação de versões")
 	val farLease = OrbitLease(far, null); farLease.open()
 	waitFor("Uso Remoto aberto durante a transmissão") { remotePlay() }
 	farLease.close(); Thread.sleep(500); check(!remotePlay()); println("ok  e fechado de novo no fim")
+	waitFor("outro código depois de usado") { owner.request("GET", "/v1/room").optString("code").let { it.isNotEmpty() && it != invite } }
 	val number = owner.request("GET", "/v1/room").getJSONArray("people").getJSONObject(0).getInt("id")
 	owner.request("POST", "/v1/room/$number/remove"); waitFor("expulso de longe") { farPad.gone }
 	Thread.sleep(500)

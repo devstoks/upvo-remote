@@ -28,7 +28,7 @@ import plistlib
 import re
 import shutil
 import struct
-import types
+import zipfile
 import zlib
 
 from PyInstaller.archive.readers import CArchiveReader
@@ -51,6 +51,45 @@ def compiled(folder, package):
         yield name, path.stem == '__init__', compile(source, f'{package}/{path.name}', 'exec', dont_inherit=True, optimize=1)
 
 
+WHEELS = {}         # PyAV for the system being built: its Python code goes with ours, its libraries beside it
+
+
+def wheel(system):
+    """The matching PyAV wheel, from the folder in PYAV (pip download av --platform ...)."""
+    kind = {'windows': 'win_amd64', 'macos': 'macosx_*_arm64', 'linux': 'manylinux*x86_64'}[system]
+    found = sorted(Path(os.environ['PYAV']).glob(f'av-*-{kind}.whl'))
+    if len(found) != 1:
+        raise SystemExit(f'PYAV must hold one av wheel for {system}')
+    WHEELS['av'] = zipfile.ZipFile(found[0])
+
+
+def wheel_code():
+    for name in sorted(WHEELS['av'].namelist()):
+        if name.startswith('av/') and name.endswith('.py') and '/datasets' not in name:
+            parts = name[:-3].split('/')
+            package = parts[-1] == '__init__'
+            yield '.'.join(parts[:-1] if package else parts), package, compile(WHEELS['av'].read(name), name, 'exec', dont_inherit=True, optimize=1)
+
+
+def wheel_files(folder, notices, dots=False):
+    """The wheel's compiled modules and FFmpeg libraries. dots: a Mac app can't hold folders that begin with one."""
+    for name in WHEELS['av'].namelist():
+        if name.endswith('/') or name.endswith(('.py', '.pyi', '.pyx', '.pxd', '.h', '.c', '.typed')):
+            continue
+        if '.dist-info/' in name:
+            if 'licen' in name.lower() or 'AUTHORS' in name:
+                target = notices / 'pyav' / Path(name).name
+            else:
+                continue
+        else:
+            target = folder / (name.replace('/.dylibs/', '/__dot__dylibs/') if dots else name)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(WHEELS['av'].read(name))
+        target.chmod(0o755 if re.search(r'\.(so|dylib|pyd|dll)', name) else 0o644)
+    if dots:
+        (folder / 'av/.dylibs').symlink_to('__dot__dylibs')
+
+
 def new_pyz(old):
     """The bundle's module archive with this folder's app in place of the one it has."""
     toc, body = [], bytearray()
@@ -62,7 +101,7 @@ def new_pyz(old):
             source.seek(old._start_offset + position)
             toc.append((name, (kind, start + len(body), length)))
             body += source.read(length)
-    for name, package, code in compiled(ROOT, 'orbit_play'):
+    for name, package, code in [*compiled(ROOT, 'orbit_play'), *wheel_code()]:
         data = zlib.compress(marshal.dumps(code), 6)
         toc.append((name, (1 if package else 0, start + len(body), len(data))))
         body += data
@@ -136,6 +175,7 @@ def new_files(folder, helper, version):
             remove(folder / name)
     shutil.copytree(ROOT / 'assets', folder / 'assets')
     shutil.copytree(REPOSITORY / 'i18n', folder / 'i18n')
+    (folder / 'VERSION').write_text(version + '\n')
     resources = folder / 'resources'
     shutil.copy2(helper, resources / 'orbit-play.elf')
     digest = hashlib.sha256(helper.read_bytes()).hexdigest()
@@ -200,6 +240,7 @@ def windows(source, helper, out, version):
     inner = folder / '_internal'
     without_web(inner)
     new_files(inner, helper, version)
+    wheel_files(inner, inner / 'notices')
     (folder / 'READ ME.txt').write_text((ROOT / 'packaging/INSTALL-windows.txt').read_text(encoding='utf-8').format(version=version), encoding='utf-8')
     return folder
 
@@ -216,6 +257,7 @@ def linux(source, helper, out, version):
     executable.unlink()
     without_web(folder / '_internal')
     new_files(folder / '_internal', helper, version)
+    wheel_files(folder / '_internal', folder / '_internal/notices')
     return folder
 
 
@@ -273,7 +315,8 @@ def macos(source, helper, out, version, bootloader):
         info = plistlib.loads((place / 'Info.plist').read_bytes())
         title = 'Upvo remote' + (' Player' if suffix else '')
         info.update(CFBundleName=title, CFBundleDisplayName=title, CFBundleExecutable=name, CFBundleIconFile='UPVORemote.icns',
-                    CFBundleIdentifier='io.github.devstoks.upvoremote' + suffix)
+                    CFBundleIdentifier='io.github.devstoks.upvoremote' + suffix,
+                    CFBundleShortVersionString=version.split('-')[0], CFBundleVersion=version.split('-')[0])
         (place / 'Info.plist').write_bytes(plistlib.dumps(info))
         (place / 'Resources/OrbitPlay.icns').unlink()
         (place / 'Resources/UPVORemote.icns').write_bytes(icns())
@@ -287,6 +330,7 @@ def macos(source, helper, out, version, bootloader):
             if (place / name).is_symlink() or (place / name).exists():
                 remove(place / name)
     new_files(resources, helper, version)
+    wheel_files(frameworks, resources / 'notices', dots=True)
     (frameworks / 'assets').symlink_to('../Resources/assets')
     if not (frameworks / 'i18n').exists():
         (frameworks / 'i18n').symlink_to('../Resources/i18n')
@@ -308,6 +352,7 @@ def main():
     args = parser.parse_args()
     version = (REPOSITORY / 'VERSION').read_text().strip()
     args.out.mkdir(parents=True, exist_ok=True)
+    wheel(args.system)
     build = {'windows': windows, 'linux': linux}.get(args.system)
     made = build(args.source, args.helper, args.out, version) if build else macos(args.source, args.helper, args.out, version, args.bootloader)
     print(made)

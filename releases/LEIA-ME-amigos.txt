@@ -1,13 +1,12 @@
 JOGAR COM AMIGOS
 
 DONO DO PS5
-1. Troque o helper: no app do computador, "Trocar" em Amigos no meu PS5, ou envie
-   upvo-remote-helper-0.8.1-fw14-exp4.elf pelo Payload Manager com o antigo fechado.
-2. No PS5, abra o Upvo remote > Amigos. Ali estão o endereço e o botão do código de amigo.
+1. No PS5, abra o Upvo remote > Amigos. O código para entrar está ali.
+2. Mande o código para o amigo. Cada código serve para uma pessoa; depois aparece outro.
 3. Quando alguém pedir para entrar, escolha Permitir. Dá para pausar ou remover quando quiser.
+4. "Mostrar a tela para todos" liga ou desliga a tela dos amigos.
 
-AMIGO
-1. Abra o Upvo remote > Entrar no PS5 de um amigo.
-2. Digite seu nome e o endereço (mesma rede) ou o código (outro lugar).
-3. Depois de aprovado, aperte PS e escolha quem você é na TV.
-4. "Ver o jogo aqui" abre a imagem. É uma pessoa por vez.
+AMIGO, DE QUALQUER INTERNET
+1. Abra o Upvo remote > Entrar no PS5 de um amigo e digite seu nome e o código.
+2. Depois de aprovado, escolha "Ver a tela" ou "Só o controle".
+3. Aperte PS e escolha quem você é.

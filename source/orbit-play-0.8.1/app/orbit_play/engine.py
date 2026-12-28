@@ -58,6 +58,12 @@ def main():
     logging.disable(logging.CRITICAL)
     # One request line; during a stream the parent may then send a login passcode.
     request = json.loads(sys.stdin.readline())
+    if request["action"] == "watch":
+        # A friend's PS5 passing its screen on: no engine, no pairing.
+        from .i18n import set_language
+        from .screen import watch
+        set_language(request.get("language"))
+        sys.exit(watch(request))
     if request["action"] == "self-test":
         # Never open a session or enumerate controllers/audio devices in this probe.
         try:
@@ -68,6 +74,9 @@ def main():
             from chiaki_py.gui import StreamDisplay
             from dualsense_py.backends import SDL3Backend
             import miniaudio
+            import av
+            for codec in ("h264", "opus"):
+                av.CodecContext.create(codec, "r")
             import sdl3
             from .settings import native, defaults
             settings = native(defaults())

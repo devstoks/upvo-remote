@@ -48,3 +48,7 @@ notices are read directly from `../ps5` and copied into the app’s
 `notices/third_party/orbit-play-ps5` directory. Distribute the combined Orbit Play
 source archive alongside the DMG/ELF. The helper's registry and pairing references
 are credited in its notices.
+
+## Shared screen
+The screen a friend's PS5 shares is decoded with [PyAV](https://github.com/PyAV-Org/PyAV) 19.1.0 (BSD-3-Clause), whose
+official wheels carry [FFmpeg](https://ffmpeg.org) and the codec libraries it was built with (x264 and x265 among them, so GPL-3.0-or-later as a whole). Its licence is in `notices/pyav`.

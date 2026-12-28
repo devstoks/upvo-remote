@@ -9,3 +9,4 @@ source/orbit-android/.work/
 *.jks
 releases/*.zip
 releases/*.apk
+releases/release.json

@@ -1,0 +1,33 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Fixture only: never linked into the PS5 payload. A Remote Play picture read from the file
+ * "screen" in the test's folder: records of a type (H, V, I or A), a 32-bit length and content, in
+ * a circle, at 60 a second. Without the file it can't connect. */
+#include "relay.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+static _Atomic bool stop;
+void source_stop(void) { stop = true; }
+int source_run(void) {
+    char path[1024]; uint32_t pin = 0; static bool paired;
+    stop = false;
+    if (!paired) { int why = relay_pin(&pin); if (why) return why; if (!pin) return RELAY_PAIRING; relay_pin_done(); paired = true; }
+    snprintf(path, sizeof path, "%s/screen", getenv("SF_TEST_ROOT"));
+    FILE *file = fopen(path, "rb");
+    if (!file) return RELAY_CONNECTION;
+    static uint8_t data[1 << 20]; bool began = false;
+    while (!stop) {
+        int type = fgetc(file); uint8_t length[4];
+        if (type == EOF) { rewind(file); if (!began) break; continue; }
+        if (fread(length, 1, 4, file) != 4) break;
+        size_t size = (size_t)length[0] << 24 | (size_t)length[1] << 16 | (size_t)length[2] << 8 | length[3];
+        if (size > sizeof data || fread(data, 1, size, file) != size) break;
+        if (!began) { relay_live(); began = true; }
+        if (type == 'I') relay_audio_info((uint32_t)data[0] << 24 | (uint32_t)data[1] << 16 | (uint32_t)data[2] << 8 | data[3], data[4]);
+        else if (type == 'A') relay_audio(data, size);
+        else { relay_video(data, size); if (type == 'V') usleep(16000); }
+    }
+    fclose(file);
+    return began ? RELAY_ENDED : RELAY_CONNECTION;
+}

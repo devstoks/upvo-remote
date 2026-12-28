@@ -1,12 +1,15 @@
 # Jogar no PS5 de um amigo
 
-Quem visita digita o nome e o endereço (mesma rede) ou um código de amigo (outro lugar). O PS5 mostra quem
+Quem visita digita o nome e o código de amigo, que funciona de qualquer internet (o endereço do PS5 só serve sem internet, na mesma rede). O PS5 mostra quem
 pediu, alguém aprova, e o visitante ganha um controle que o PS5 vê como um DualSense próprio.
+Ao entrar, escolhe entre ver a tela e usar só o controle.
 
 | Parte | Onde está |
 | --- | --- |
 | Pedidos, aprovação, permissões e controles, conferidos no PS5 | `ps5/payload/room.c`, `source/vpad/` |
 | Página do PS5 (Permitir, Recusar, Pausar, Remover, código) | `ps5/web/friends.html` |
+| Tela para todos, dentro do PS5 | `ps5/payload/relay.c`, `relay_chiaki.c`, `source/chiaki/` |
+| Tela para todos, em quem assiste | `app/orbit_play/screen.py`, `orbit/RoomScreen.kt`, `ScreenPlayer.kt` |
 | Computador: visita e lista de amigos do dono | `app/orbit_play/friends.py`, `window.py` |
 | Android: visita e controle na tela | `orbit/OrbitFlow.kt`, `RoomChannel.kt`, `PadActivity.kt`, `PadView.kt` |
 | Portas do PS5 vistas pela rede dos amigos | `link/crates/link-core/src/reach.rs` |
@@ -17,14 +20,23 @@ pediu, alguém aprova, e o visitante ganha um controle que o PS5 vê como um Dua
 - Aparelhos de confiança: `GET /v1/room`, `POST /v1/room/<id>/allow|remove|permit-0..7` (1 controle, 2 teclado, 4 mouse).
 - O ticket aprovado só abre estado, pareamento e transmissão. Vale até sair, ser removido ou o helper fechar.
 
+## Tela para todos
+O Uso Remoto do PS5 atende um aparelho por vez. Por isso o helper é esse aparelho: conecta no próprio console, recebe
+o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos dados a cada um, sem recomprimir.
+- `POST /v1/room/watch` com o ticket devolve registros: 1 byte de tipo, 4 de tamanho, dados. `S` estado, `H` cabeçalho,
+  `V` imagem, `I` formato do som, `A` som. Quem entra começa sempre numa imagem inteira.
+- `POST /v1/room/screen-0|1` (dono) desliga ou liga. Ligada por padrão.
+- Se o PS5 não aceitar a conexão dele mesmo, o app cai para a imagem direta, que é uma pessoa por vez.
+
 ## Limites
-- **Imagem para um por vez.** Os demais jogam com controle olhando a TV. Vários ao mesmo tempo exige que o helper repasse o vídeo; não está feito.
+- Cada pessoa de longe vendo a tela usa uns 6 Mbps de **envio** da internet do dono: três amigos, uns 20 Mbps.
+- De longe, a conexão é direta entre as duas redes. Algumas (CGNAT dos dois lados, redes de empresa) não deixam.
 - Três amigos por vez; com o dono, os quatro jogadores do PS5.
 - "Teclado" e "mouse" são declarados pelo app do visitante. Tirar tudo, ou remover, vale para qualquer app.
 - Na mesma rede, quem já pareou guarda a chave do Uso Remoto do PS5, e remover não a apaga. De longe, o PS5 fecha as portas.
 - Os apps de rede de casa usam HTTP sem criptografia; de longe tudo passa cifrado pelo Orbit Link.
 - Contas de dono em vários aparelhos: hoje dono é quem tem o código de confiança do PS5.
 
-## Não testado em PS5 real (exp4)
-Aprovação na página do console, transmissão de um amigo junto com o dono jogando na TV, e o helper mantendo
+## Não testado em PS5 real (0.9.0)
+O PS5 aceitar o Uso Remoto vindo dele mesmo, que é a base da tela para todos, e quanto isso pesa no console. Aprovação na página do console, transmissão de um amigo junto com o dono jogando na TV, e o helper mantendo
 credenciais elevadas enquanto há controles virtuais.

@@ -37,7 +37,9 @@ h1{margin:0;font-size:3.4vw;font-weight:600;line-height:1.15}
 .connection .person button{margin:0;font-size:1.45vw;padding:.75vw 1.5vw}
 .connection .person button.quiet{background:rgba(255,255,255,.14)}
 .instructions .code.friend-code{font-size:3.6vw;letter-spacing:.3vw}.instructions .address{font-size:2.5vw;color:#fff}
+.instructions .near{margin:1vw 0 .2vw;color:#DCD3EE}.instructions .near b{color:#fff;font-weight:600}
 .instructions button{font-family:inherit;font-size:1.4vw;font-weight:600;padding:.8vw 1.6vw;margin:.8vw 0 0;color:#fff;background:#873BFF;border:0;border-radius:1.1vw}
+.instructions button.quiet{background:rgba(255,255,255,.14)}
 .scene{width:30vw;flex:none;margin-left:1.6vw;padding:2.2vw 2vw;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,rgba(11,6,22,.05) 30%,rgba(11,6,22,.82)),url('/assets/bitpress-background.png') 72% 20%/auto 175% no-repeat}
 .logo{display:block;width:12vw;height:auto;margin:1vw auto}
 .instructions{font-size:1.4vw;line-height:1.4;color:#DCD3EE}

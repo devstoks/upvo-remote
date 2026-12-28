@@ -1,5 +1,5 @@
 diff --git a/android/app/build.gradle b/android/app/build.gradle
-index 266363ea..41e92691 100644
+index 266363ea..86ab8e94 100644
 --- a/android/app/build.gradle
 +++ b/android/app/build.gradle
 @@ -26,11 +26,12 @@ android {
@@ -13,16 +13,25 @@ index 266363ea..41e92691 100644
          targetSdk 36
 -        versionCode 33
 -        versionName "1.2.1"
-+        versionCode 5
-+        versionName "0.3.0-beta1"
++        versionCode 6
++        versionName "0.9.0"
          externalNativeBuild {
              cmake {
                  // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 76217e83..78847382 100644
+index 76217e83..40470f43 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
-@@ -56,11 +56,27 @@
+@@ -2,6 +2,8 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools">
+ 
++    <!-- Installs its own updates, after asking -->
++    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+     <uses-permission android:name="android.permission.INTERNET" />
+     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+     <uses-permission android:name="android.permission.VIBRATE" />
+@@ -56,11 +58,32 @@
              android:exported="true">
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />
@@ -41,6 +50,11 @@ index 76217e83..78847382 100644
 +                <category android:name="android.intent.category.LAUNCHER" />
 +            </intent-filter>
 +        </activity>
++
++        <!-- Android's question before installing an update -->
++        <activity android:name=".orbit.UpdateActivity"
++            android:theme="@android:style/Theme.Translucent.NoTitleBar"
++            android:exported="false" />
 +
 +        <!-- A controller on a friend's PS5 -->
 +        <activity android:name=".orbit.PadActivity"

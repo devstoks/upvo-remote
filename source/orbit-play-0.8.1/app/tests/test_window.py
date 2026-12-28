@@ -245,7 +245,7 @@ class WindowTests(unittest.TestCase):
         self.click(self.window.sheet.confirm)
         self.assertEqual(self.sent[-1][0], 'replace')
 
-    ROOM = {'available': True, 'people': [], 'invite': {}}
+    ROOM = {'available': True, 'people': [], 'screen': True, 'code': '', 'code_failed': False, 'viewers': 0}
     BATATA = {'id': 7, 'name': 'Batata', 'waiting': False, 'here': True, 'allowed': 7, 'watching': False, 'pad': 'live'}
 
     def test_a_friend_is_joined_by_name_and_address(self):
@@ -291,7 +291,7 @@ class WindowTests(unittest.TestCase):
             def __getattr__(self, name):
                 return lambda *values: self.append((name, *values))
         pressed = self.service.visit.keys = Pressed()
-        friend = {**self.service.snapshot()['friend'], 'stage': 'in', 'connected': True, 'pad': 'live'}
+        friend = {**self.service.snapshot()['friend'], 'stage': 'in', 'connected': True, 'pad': 'live', 'chosen': 'pad'}
         self.window.open('friends')
         self.state(friend=friend)
         page = self.window.pages['friends']
@@ -316,10 +316,44 @@ class WindowTests(unittest.TestCase):
     def test_an_invitation_shows_both_ways_in(self):
         self.state(stage='ready', user='Ana', host='192.168.0.42', room=self.ROOM)
         self.click(self.window.pages['home'].invite)
-        self.click(self.window.invite_make)
-        self.assertEqual(self.sent[-1][0], 'room_invite')
-        self.state(stage='ready', host='192.168.0.42', room={**self.ROOM, 'invite': {'code': 'ABCD-EFGH', 'minutes': 30}})
+        self.state(stage='ready', host='192.168.0.42', room={**self.ROOM, 'code': 'ABCD-EFGH'})
         self.assertEqual(self.window.invite_code.text(), 'ABCD-EFGH')
+        self.click(self.window.invite_copy)
+        self.assertEqual(QApplication.clipboard().text(), 'ABCD-EFGH')
+
+    def test_coming_in_asks_for_the_screen_or_the_controller_alone(self):
+        friend = {**self.service.snapshot()['friend'], 'stage': 'in', 'connected': True, 'pad': 'live'}
+        self.window.open('friends')
+        page = self.window.pages['friends']
+        self.state(friend=friend)
+        self.assertTrue(page.see.isVisible() and page.only.isVisible())
+        self.assertFalse(page.picture.isVisible())
+        self.click(page.only)
+        self.assertEqual(self.sent[-1][0], 'friend_pad')
+        self.click(page.see)
+        self.assertEqual(self.sent[-1][0], 'friend_picture')
+        self.state(friend={**friend, 'chosen': 'pad'})
+        self.assertFalse(page.see.isVisible())
+        self.assertEqual(page.picture.text(), 'See the screen')
+
+    def test_updates_are_one_button(self):
+        self.window.open('settings')
+        page = self.window.pages['settings']
+        self.click(page.look)
+        self.assertEqual(self.sent[-1][0], 'update_look')
+        self.state(update_seen='current')
+        self.assertIn('latest version', page.look_note.text())
+        self.state(update={'version': '9.0.0'}, self_update=True)
+        self.click(page.look)
+        self.assertEqual(self.sent[-1][0], 'update_app')
+
+    def test_the_owner_shows_or_hides_the_screen(self):
+        self.window.open('friends')
+        page = self.window.pages['friends']
+        self.state(stage='ready', room=self.ROOM)
+        self.assertTrue(page.share.box.isChecked())
+        self.click(page.share.box)
+        self.assertEqual(self.sent[-1], ('room_screen', {'on': False}))
 
     def test_the_language_changes_the_open_window(self):
         for code, words in (('pt-BR', 'Conectar meu PS5'), ('ar', None), ('en', 'Connect my PS5')):

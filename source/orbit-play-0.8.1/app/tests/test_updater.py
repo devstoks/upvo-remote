@@ -47,7 +47,7 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(updater.package_tag('win32', 'ARM64'), 'windows-x64')
         self.assertEqual(updater.package_tag('linux', 'x86_64'), 'linux-x64')
         self.assertEqual(updater.package_tag('linux', 'aarch64'), 'linux-arm64')
-        self.assertEqual(updater.package_name('0.6.0', 'macos-arm64'), 'UPVORemote-0.6.0-macos-arm64.dmg')
+        self.assertEqual(updater.package_name('0.6.0', 'macos-arm64'), 'UPVORemote-0.6.0-macos-arm64.zip')
         self.assertEqual(updater.package_name('0.6.0', 'windows-x64'), 'UPVORemote-0.6.0-windows-x64.zip')
         self.assertEqual(updater.package_name('0.6.0', 'linux-arm64'), 'UPVORemote-0.6.0-linux-arm64.AppImage')
 
@@ -67,7 +67,7 @@ class UpdaterTests(unittest.TestCase):
         self.assertEqual(updater.install_target(True, '/tmp/.mount/AppRun', 'linux', {'APPIMAGE': str(image)}), image)
         self.assertIsNone(updater.install_target(True, '/usr/bin/orbit', 'linux', {}))
 
-    def release(self, version='0.6.0', name='UPVORemote-0.6.0-macos-arm64.dmg', data=b'package'):
+    def release(self, version='0.6.0', name='UPVORemote-0.6.0-macos-arm64.zip', data=b'package'):
         listing = {'product': 'Upvo remote', 'version': version,
                    'artifacts': [{'file': name, 'bytes': len(data), 'sha256': hashlib.sha256(data).hexdigest()}]}
         return {'release.json': json.dumps(listing).encode(), name: data}
@@ -75,18 +75,18 @@ class UpdaterTests(unittest.TestCase):
     def test_the_release_lists_the_size_and_checksum_it_must_match(self):
         files = self.release()
         opener = opener_for(files)
-        self.assertEqual(updater.release_entry('0.6.0', 'UPVORemote-0.6.0-macos-arm64.dmg', opener),
+        self.assertEqual(updater.release_entry('0.6.0', 'UPVORemote-0.6.0-macos-arm64.zip', opener),
                          (7, hashlib.sha256(b'package').hexdigest()))
         self.assertEqual(opener.calls, ['https://github.com/devstoks/upvo-remote/releases/download/v0.6.0/release.json'])
         for bad in (self.release(version='0.6.1'), self.release(name='UPVORemote-0.6.0-linux-x64.AppImage'),
-                    {'release.json': b'{"version": "0.6.0", "artifacts": [{"file": "UPVORemote-0.6.0-macos-arm64.dmg", "bytes": 7, "sha256": "x"}]}'},
+                    {'release.json': b'{"version": "0.6.0", "artifacts": [{"file": "UPVORemote-0.6.0-macos-arm64.zip", "bytes": 7, "sha256": "x"}]}'},
                     {'release.json': b'not json'}, {}):
             with self.subTest(bad=bad), self.assertRaises(FlowError) as error:
-                updater.release_entry('0.6.0', 'UPVORemote-0.6.0-macos-arm64.dmg', opener_for(bad))
+                updater.release_entry('0.6.0', 'UPVORemote-0.6.0-macos-arm64.zip', opener_for(bad))
             self.assertEqual(error.exception.code, 'update_failed')
 
     def test_only_a_download_matching_the_release_is_kept(self):
-        name, data = 'UPVORemote-0.6.0-macos-arm64.dmg', b'package' * 1000
+        name, data = 'UPVORemote-0.6.0-macos-arm64.zip', b'package' * 1000
         digest = hashlib.sha256(data).hexdigest()
         seen = []
         path = updater.download('0.6.0', name, len(data), digest, self.root / 'updates',
@@ -158,27 +158,43 @@ class UpdaterTests(unittest.TestCase):
             time.sleep(0.05)
         self.assertTrue(path.exists(), f'{path.name} was not written')
 
-    @unittest.skipUnless(sys.platform == 'darwin', 'disk images are macOS-only')
-    def test_the_mac_app_is_copied_out_of_its_disk_image_and_checked(self):
-        source = self.root / 'dmg'
-        app = source / 'Upvo remote.app'
+    @unittest.skipIf(os.name == 'nt', 'Mac tools')
+    def test_the_mac_app_is_unpacked_beside_this_one_and_checked(self):
+        app = self.root / 'package/Upvo remote.app'
         (app / 'Contents/MacOS').mkdir(parents=True)
         shutil.copy('/usr/bin/true', app / 'Contents/MacOS/UPVORemote')
         (app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
             'CFBundleExecutable': 'UPVORemote', 'CFBundleIdentifier': 'io.github.devstoks.upvoremote.test',
             'CFBundleShortVersionString': '0.6.0', 'CFBundlePackageType': 'APPL'}))
-        subprocess.run(['codesign', '--force', '--sign', '-', str(app)], check=True, capture_output=True)
-        package = self.root / 'new.dmg'
-        subprocess.run(['hdiutil', 'create', '-quiet', '-srcfolder', str(source), '-format', 'UDZO', str(package)],
-                       check=True)
+        (app / 'Contents/link').symlink_to('MacOS')
+        path = os.environ['PATH']
+        if sys.platform == 'darwin':
+            subprocess.run(['codesign', '--force', '--sign', '-', str(app)], check=True, capture_output=True)
+        else:
+            # Stand-ins for the Mac's own tools
+            tools = self.root / 'tools'
+            tools.mkdir()
+            (tools / 'ditto').write_text('#!/bin/sh\nexec unzip -q "$3" -d "$4"\n')
+            (tools / 'codesign').write_text('#!/bin/sh\nexit 0\n')
+            for tool in tools.iterdir():
+                tool.chmod(0o755)
+            path = f'{tools}:{path}'
+        package = self.root / 'new.zip'
+        subprocess.run(['zip', '-qry', str(package), 'Upvo remote.app'], check=True, cwd=app.parent)
+        self.addCleanup(patch.stopall)
+        patch.dict(os.environ, {'PATH': path}).start()
         target = self.root / 'Applications/Upvo remote.app'
         target.mkdir(parents=True)
         staged = updater.stage_macos(package, target, '0.6.0')
         self.assertEqual(staged, self.root / 'Applications/.Upvo remote.app.update')
-        self.assertTrue((staged / 'Contents/MacOS/UPVORemote').is_file())
+        self.assertTrue((staged / 'Contents/MacOS/UPVORemote').is_file() and (staged / 'Contents/link').is_symlink())
         with self.assertRaises(FlowError):
             updater.stage_macos(package, target, '0.6.1')  # another version than the release says
         self.assertFalse(staged.exists())
+        package.write_bytes(b'not a package')
+        with self.assertRaises(FlowError):
+            updater.stage_macos(package, target, '0.6.0')
+        self.assertEqual([path.name for path in target.parent.iterdir()], ['Upvo remote.app'])
 
 
 class ServiceUpdateTests(unittest.TestCase):
@@ -214,7 +230,7 @@ class ServiceUpdateTests(unittest.TestCase):
                 patch.object(updater, stage, return_value=Path('staged')) as staged, \
                 patch.object(updater, 'finish') as finish:
             self.service.update_app({})
-        entry.assert_called_once_with('99.0.0', 'UPVORemote-99.0.0-macos-arm64.dmg')
+        entry.assert_called_once_with('99.0.0', 'UPVORemote-99.0.0-macos-arm64.zip')
         self.assertEqual(messages, ['Downloading Upvo remote 99.0.0… 50%'])
         staged.assert_called_once()
         finish.assert_called_once_with(Path('staged'), target, Path(self.temp.name) / 'updates', version='99.0.0')

@@ -3,8 +3,8 @@
 set -euo pipefail
 T=$(cd "$(dirname "$0")" && pwd); S=$T/../../orbit-play-0.8.1; W=$(mktemp -d); BIN=${CARGO_TARGET_DIR:-$S/link/target}/release
 JSON=${JSON_JAR:-/usr/share/java/json-android.jar}; KOTLINC=${KOTLINC:-kotlinc}
-"$KOTLINC" "$T"/FlowTest.kt "$T"/../overlay/android/app/src/main/java/com/metallic/chiaki/orbit/{OrbitHelper,OrbitFlow,NativeLink,RoomChannel}.kt -cp "$JSON" -include-runtime -d "$W/t.jar" 2>&1 | grep -v "^warning" || true
-clang -D_GNU_SOURCE -std=c11 -O2 -DSF_TEST -DSF_TEST_ANY -DSF_LIVE_TTL=15 -I"$S/../vpad" -I"$S/ps5/build/generated" -pthread "$S"/ps5/payload/{main,preparation,games,room,platform_mock,vpad_mock}.c "$BIN/liblink_ps5.a" -ldl -lm -o "$W/helper"
+"$KOTLINC" "$T"/FlowTest.kt "$T"/../overlay/android/app/src/main/java/com/metallic/chiaki/orbit/{OrbitHelper,OrbitFlow,NativeLink,RoomChannel,RoomScreen,Updates}.kt -cp "$JSON" -include-runtime -d "$W/t.jar" 2>&1 | grep -v "^warning" || true
+clang -D_GNU_SOURCE -std=c11 -O2 -DSF_TEST -DSF_TEST_ANY -DSF_LIVE_TTL=15 -DRELAY_LINGER=1 -I"$S/../vpad" -I"$S/ps5/build/generated" -pthread "$S"/ps5/payload/{main,preparation,games,room,relay,relay_mock,platform_mock,vpad_mock}.c "$BIN/liblink_ps5.a" -ldl -lm -o "$W/helper"
 cleanup() { kill $(jobs -p) 2>/dev/null || true; ip netns del op-ps5 2>/dev/null || true; ip netns del op-fone 2>/dev/null || true; rm -rf "$W"; }
 trap cleanup EXIT
 ip netns add op-ps5; ip netns add op-fone
@@ -15,6 +15,7 @@ mkdir "$W"/{server,ps5,fone}
 export LC_ALL=C.UTF-8 ORBIT_LINK_NO_PORTMAP=1
 ORBIT_LINK_HTTP=192.168.50.2:8080 ORBIT_LINK_UDP_PORT=41700 ORBIT_LINK_DATA=$W/server ORBIT_LINK_OPEN_NETWORKS=on ORBIT_LINK_RELAY=off \
   ORBIT_LINK_PUBLIC_HOST=192.168.50.2 ORBIT_LINK_ADMIN_PASSWORD=test-password-1234 ip netns exec op-ps5 "$BIN/orbit-link-server" >"$W/server.log" 2>&1 &
+python3 -c 'import struct,sys; r=lambda k,d:k+struct.pack(">I",len(d))+d; sys.stdout.buffer.write(r(b"I",struct.pack(">IB",48000,2))+r(b"H",b"\0\0\0\1\x67set")+r(b"V",b"\0\0\0\1\x65key")+r(b"A",b"som")+(r(b"V",b"\0\0\0\1\x41mais")+r(b"A",b"som"))*20)' > "$W/ps5/screen"
 SF_TEST_ROOT=$W/ps5 SF_TEST_ACCOUNT_SETUP=1 SF_TEST_FIRMWARE=14.23 ip netns exec op-ps5 "$W/helper" >"$W/helper.out" &
 # Quem está no PS5: toca em Permitir para a Batata e em Recusar para o Chato, na página do console.
 ( while sleep .3; do P=$(ip netns exec op-ps5 curl -s http://127.0.0.1:34179/friends || true)

@@ -503,7 +503,6 @@
  "The included PS5 helper does not match this app. Reinstall Upvo remote.": "Вбудований помічник PS5 не відповідає цій програмі. Перевстановіть Upvo remote.",
  "The included PS5 helper is not a PS5 ELF. Reinstall Upvo remote.": "Вбудований помічник PS5 — не ELF для PS5. Перевстановіть Upvo remote.",
  "The new app didn’t pass its check, so it wasn’t installed.": "Нова програма не пройшла перевірку, тому її не встановлено.",
- "The new disk image has no Upvo remote app.": "У новому образі диска немає програми Upvo remote.",
  "The new package has an unsafe file path, so it wasn’t installed.": "У новому пакеті є небезпечний шлях до файлу, тому його не встановлено.",
  "The new package has no Upvo remote app.": "У новому пакеті немає програми Upvo remote.",
  "The new release has no package for this computer yet. Choose See what’s new to download it.": "У новому випуску ще немає пакета для цього комп’ютера. Виберіть «Що нового», щоб завантажити його.",

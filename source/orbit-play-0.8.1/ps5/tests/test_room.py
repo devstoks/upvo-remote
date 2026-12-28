@@ -232,7 +232,6 @@ class RoomTests(unittest.TestCase):
         self.until(lambda: self.pad() and self.pad()[0] == '1')
         self.assertEqual(self.request('POST', '/v1/room/leave', {'Authorization': 'Bearer ' + ticket})[0], 200)
         self.until(lambda: self.pad()[0] == '0')
-        self.assertIsNone(friend.told() and None)
         self.assertEqual(self.ask()[0], 200)
 
     def test_a_pad_the_ps5_refuses_is_said(self):
@@ -242,12 +241,163 @@ class RoomTests(unittest.TestCase):
         self.until(lambda: friend.told() == (7, 2, 5))
         self.assertIn('did not accept this controller', self.page('/friends')[1])
 
-    def test_the_friend_code_page(self):
-        status, body = self.page('/friend-code', 'POST')
+    def test_the_friend_code_is_always_at_hand(self):
+        self.until(lambda: 'ABCD-EFGH' in self.page('/friends')[1])
+        body = self.page('/friends')[1]
+        self.assertNotIn(self.code, body)       # never the owner's own trust code
+        self.assertIn('10.0.0.42', body)
+        self.assertNotIn('http-equiv', body)    # the page is never loaded again by itself
+        room = self.request('GET', '/v1/room', self.unlock())[1]
+        self.assertEqual((room['code'], room['screen'], room['code_failed']), ('ABCD-EFGH', True, False))
+
+    def live(self, path='', method='GET', headers=None):
+        status, body = self.page('/friends-live' + path, method, headers)
+        self.assertEqual(status, 200, body)
+        return body.split('\x1e')
+
+    def test_the_open_page_learns_what_changed(self):
+        self.until(lambda: 'ABCD-EFGH' in self.live()[1])
+        before = self.live()
+        self.assertEqual(before[2], '0')
+        self.assertEqual(self.live(), before)
+        ticket = self.ticket()
+        people, invite, asking = self.live()
+        self.assertEqual((asking, invite), ('1', before[1]))
+        self.assertIn('Batata', people)
+        number = self.me(ticket)[1]['id']
+        self.assertEqual(self.page(f'/friends-live/{number}/allow', 'POST', {'Origin': 'http://evil.example'})[0], 403)
+        self.assertEqual(self.live(f'/{number}/allow', 'POST')[2], '0')
+        self.assertEqual(self.me(ticket)[1]['state'], 'in')
+        script = self.page('/live.js')
+        self.assertIn('innerHTML', script[1])
+        self.assertIn('/live.js', self.page('/')[1])
+
+    def test_an_owners_device_comes_in_by_itself(self):
+        time.sleep(.55)
+        status, data = self.request('POST', '/v1/room/ask', {'X-Upvo-Name': 'Stoks', **self.unlock()})
         self.assertEqual(status, 200)
-        self.assertRegex(body, r"away-code'>[A-Z0-9-]{4,}")
-        self.assertNotIn(self.code, body)
-        self.assertIn('10.0.0.42', self.page('/friends')[1])
+        self.assertEqual(self.me(data['ticket'])[1]['state'], 'in')
+
+    # The screen
+
+    KEY, OTHER, HEADER = b'\0\0\0\1\x65' + b'k' * 3000, b'\0\0\0\1\x41' + b'p' * 400, b'\0\0\0\1\x67set\0\0\0\1\x68set'
+
+    def screen(self, others=8):
+        def record(kind, data):
+            return kind + struct.pack('>I', len(data)) + data
+        out = record(b'I', struct.pack('>IB', 48000, 2)) + record(b'H', self.HEADER) + record(b'V', self.KEY) + record(b'A', b'sound')
+        for _ in range(others):
+            out += record(b'V', self.OTHER) + record(b'A', b'sound')
+        (Path(self.temp.name) / 'screen').write_bytes(out)
+
+    def watch(self, ticket):
+        made = Friend.__new__(Friend)
+        made.socket = socket.create_connection(('127.0.0.1', PORT), timeout=8)
+        self.addCleanup(made.socket.close)
+        made.socket.sendall(f'POST /v1/room/watch HTTP/1.1\r\nHost: x\r\nX-Orbit-Play-Client: 1\r\nAuthorization: Bearer {ticket}\r\n\r\n'.encode())
+        head = b''
+        while not head.endswith(b'\r\n\r\n') and (got := made.socket.recv(1)):
+            head += got
+            if b'}' in head:
+                break
+        made.head = head.decode()
+        return made
+
+    def piece(self, viewer):
+        def whole(size):
+            data = b''
+            while len(data) < size:
+                got = viewer.socket.recv(size - len(data))
+                if not got:
+                    return None
+                data += got
+            return data
+        head = whole(5)
+        if head is None:
+            return None, b''
+        return head[:1], whole(struct.unpack('>I', head[1:])[0])
+
+    def picture(self, viewer):
+        """What a viewer gets up to its first picture."""
+        got = []
+        while not got or got[-1][0] not in (b'V', None):
+            got.append(self.piece(viewer))
+        return got
+
+    def test_everyone_sees_the_screen(self):
+        self.screen()
+        tickets = [self.inside(name)[0] for name in ('A', 'B', 'C')]
+        viewers = []
+        for ticket in tickets:
+            viewer = self.watch(ticket)
+            self.assertIn('101', viewer.head)
+            viewers.append(viewer)
+        for viewer in viewers:
+            got = self.picture(viewer)
+            kinds = [kind for kind, _ in got]
+            self.assertLess(kinds.index(b'H'), kinds.index(b'V'))
+            self.assertEqual(got[-1][1], b'\1' + self.KEY)      # always starts with a whole picture
+            self.assertIn((b'S', bytes([2, 0])), got + [self.piece(viewer) for _ in range(3)])
+        room = self.request('GET', '/v1/room', self.unlock())[1]
+        self.assertEqual((room['viewers'], room['picture']), (3, 2))
+        self.assertTrue(all(p['watching'] for p in room['people']))
+        # Remote Play is the helper's own now, and its ports stay closed to friends.
+        self.assertEqual(self.request('GET', '/v1/session', self.unlock())[1]['code'], 'shared')
+        self.assertEqual((Path(self.temp.name) / 'link-remote-play').read_text(), '0')
+        for viewer in viewers:
+            viewer.socket.close()
+        owner = self.unlock()
+        self.until(lambda: self.request('GET', '/v1/session', owner)[0] == 200, 6)
+
+    def test_the_owner_turns_the_screen_off(self):
+        self.screen()
+        ticket, _ = self.inside()
+        viewer = self.watch(ticket)
+        self.picture(viewer)
+        self.live('/screen-0', 'POST')
+        end = time.monotonic() + 5
+        while self.piece(viewer)[0] is not None:
+            self.assertLess(time.monotonic(), end)
+        self.assertIn('409', self.watch(ticket).head)
+        self.assertFalse(self.me(ticket)[1]['screen'])
+        self.assertEqual(self.request('POST', '/v1/room/screen-1', self.unlock())[0], 200)
+        self.assertIn('101', self.watch(ticket).head)
+
+    def test_a_removed_friend_loses_the_screen(self):
+        self.screen()
+        (one, number), (two, _) = self.inside('A'), self.inside('B')
+        gone, stays = self.watch(one), self.watch(two)
+        self.picture(gone), self.picture(stays)
+        self.page(f'/friends/{number}/remove', 'POST')
+        end = time.monotonic() + 5
+        while self.piece(gone)[0] is not None:
+            self.assertLess(time.monotonic(), end)
+        self.assertIsNotNone(self.piece(stays)[0])
+        self.assertIn('404', self.watch(one).head)
+
+    def test_a_slow_viewer_never_holds_the_others(self):
+        self.screen(40)
+        slow, fast = self.watch(self.inside('A')[0]), self.watch(self.inside('B')[0])
+        pictures, end = 0, time.monotonic() + 3
+        while time.monotonic() < end:
+            pictures += self.piece(fast)[0] == b'V'
+        self.assertGreater(pictures, 90)
+        self.assertEqual(self.picture(slow)[-1][1][:1], b'\1')
+
+    def test_why_there_is_no_picture(self):
+        ticket, _ = self.inside()
+        got = [self.piece(self.watch(ticket))]                  # no screen here: it can't connect
+        viewer = self.watch(ticket)
+        while got[-1][0] is not None:
+            got.append(self.piece(viewer))
+        self.assertIn((b'S', bytes([3, 5])), got)
+        auth = self.unlock()
+        proof = self.request('GET', '/v1/session', auth)[1]['proof']
+        self.assertEqual(self.request('POST', '/v1/session', {**auth, 'X-Orbit-Play-Review': proof})[0], 200)
+        viewer, got = self.watch(ticket), [(b'', b'')]
+        while got[-1][0] is not None:
+            got.append(self.piece(viewer))
+        self.assertIn((b'S', bytes([3, 1])), got)               # the owner is using it directly
 
 
 if __name__ == '__main__':

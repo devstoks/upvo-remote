@@ -503,7 +503,6 @@
  "The included PS5 helper does not match this app. Reinstall Upvo remote.": "A mellékelt PS5-segédprogram nem egyezik ezzel az alkalmazással. Telepítsd újra az Upvo remotet.",
  "The included PS5 helper is not a PS5 ELF. Reinstall Upvo remote.": "A mellékelt PS5-segédprogram nem PS5 ELF. Telepítsd újra az Upvo remotet.",
  "The new app didn’t pass its check, so it wasn’t installed.": "Az új alkalmazás nem ment át az ellenőrzésen, ezért nem lett telepítve.",
- "The new disk image has no Upvo remote app.": "Az új lemezképben nincs Upvo remote alkalmazás.",
  "The new package has an unsafe file path, so it wasn’t installed.": "Az új csomagban nem biztonságos fájlútvonal van, ezért nem lett telepítve.",
  "The new package has no Upvo remote app.": "Az új csomagban nincs Upvo remote alkalmazás.",
  "The new release has no package for this computer yet. Choose See what’s new to download it.": "Az új kiadásban még nincs csomag ehhez a számítógéphez. A letöltéshez válaszd az Újdonságok megtekintése lehetőséget.",

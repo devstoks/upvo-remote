@@ -5,16 +5,19 @@ says yes. From then on the friend has a controller of their own on that PS5 (Cha
 picture when nobody else is using Remote Play (Guest). What each friend may use is enforced by
 the PS5's helper (ps5/payload/room.c); this side only follows it.
 """
+import json
 import re
 import socket
 import struct
+import subprocess
 import threading
 import time
 from urllib.parse import quote
 
 from . import link
 from .helper import PORT, FlowError, lan_address
-from .i18n import tr
+from . import i18n
+from .i18n import N_, tr
 
 NAME = 24
 CODE = re.compile(r'[A-Z0-9]{2,8}(?:-[A-Z0-9]{2,8})+|[A-Z0-9]{8,16}')
@@ -265,7 +268,66 @@ def make_guest(store, owner):
         def _load_games(self):
             self.games = []
 
+        def check_helper_version(self):
+            """A friend's PS5 may have another version: what counts is that it lets people in."""
+            try:
+                super().check_helper_version()
+            except FlowError as failure:
+                if failure.code != 'version_mismatch':
+                    raise
+
         def watch(self):
+            """The screen as the PS5 passes it on to everyone. Where that can't be done there, the
+            stream straight from the PS5, which only one person can have."""
+            why = self.watch_shared()
+            if why in ('connection', 'pairing', 'decoder'):
+                self.record('friend_screen', 'direct', code=why)
+                self.watch_alone()
+            elif why:
+                raise FlowError('screen_' + why, tr(SCREEN[why]) if why in SCREEN else '')
+
+        def watch_shared(self):
+            """Runs the player. None when this person closed it, or why there is no screen."""
+            from .runtime import ROOT
+            from .service import engine_command
+            self.cancel.clear()
+            with self.lock:
+                self.state.update(stage='connecting', message='')
+            address, port = self.helper.via or (self.helper.host, PORT)
+            settings = dict(owner.preferences, keyboard=False, remote_control=False, power_off=False)
+            process = subprocess.Popen(engine_command(), cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            why = ['connection']
+
+            def read():
+                for line in process.stdout:
+                    line = line.strip()
+                    if line == 'ORBIT_PLAY_CONNECTED':
+                        why[0] = None
+                        with self.lock:
+                            self.state['stage'] = 'playing'
+                    elif line.startswith('UPVO_SCREEN:'):
+                        why[0] = line.split(':')[1] if line.split(':')[1] in SCREEN_REASONS else 'connection'
+            reader = threading.Thread(target=read, daemon=True)
+            try:
+                process.stdin.write(json.dumps({'action': 'watch', 'settings': settings, 'language': i18n.language(),
+                                                'friend': {'address': address, 'port': port, 'ticket': self.ticket}}) + '\n')
+                process.stdin.flush()
+                reader.start()
+                while process.poll() is None:
+                    self.check_cancel()
+                    self.cancel.wait(.1)
+                reader.join(timeout=3)
+                return why[0] if process.returncode else None
+            finally:
+                self._terminate(process)
+                if reader.ident:
+                    reader.join(timeout=3)
+                process.stdin.close()
+                process.stdout.close()
+                with self.lock:
+                    self.state.update(stage='ready', message='')
+
+        def watch_alone(self):
             self.cancel.clear()
             self.preferences = dict(owner.preferences, power_off=False)
             self.refresh()
@@ -279,6 +341,14 @@ def make_guest(store, owner):
     return Guest(store, helper_factory=owner.helper_factory)
 
 
+SCREEN_REASONS = ('ended', 'busy', 'setup', 'passcode', 'pairing', 'connection', 'off', 'decoder')
+SCREEN = {
+    'ended': N_('The screen stopped. Your controller still works; you can open the screen again.'),
+    'busy': N_('The owner is streaming straight from this PS5. Once they close their player and open it again, everyone sees the screen.'),
+    'setup': N_('Your friend still has to set up Remote Play on this PS5. Your controller still works.'),
+    'passcode': N_('This PS5 profile has a login passcode. Ask your friend to remove it or to use another profile.'),
+    'off': N_('Your friend is not showing the screen now. Your controller still works.'),
+}
 NOT_READY = ('remote_play_disabled', 'activation_required', 'setup_unavailable', 'recovery_required')
 
 
@@ -297,7 +367,7 @@ class Visit:
 
     @staticmethod
     def _blank(message='', error=False):
-        return {'stage': 'out', 'message': message, 'error': error}
+        return {'stage': 'out', 'message': message, 'error': error, 'chosen': None, 'own': False}
 
     def say(self, **values):
         with self.lock:
@@ -335,6 +405,8 @@ class Visit:
             self.leave()
         elif action == 'friend_picture':
             self.open_picture()
+        elif action == 'friend_pad':
+            self.say(chosen='pad', message='', error=False)
         elif action == 'friend_picture_stop':
             self.close_picture()
         elif action == 'friend_join':
@@ -350,44 +422,61 @@ class Visit:
         again = values.get('again') is True
         host = None
         if not again:
-            if CODE.fullmatch(target.upper()) and not target.isdigit():
+            if CODE.fullmatch(target.upper()) and not re.fullmatch(r'[0-9.]+', target):
                 target = target.upper()
             elif re.fullmatch(r'[0-9.]+', target):
                 try:
                     host = lan_address(target)
                 except FlowError:
-                    raise FlowError('friend_target', tr('Use the address on your friend’s TV, such as 192.168.0.15, when you are on the same network. From somewhere else, use a friend code.')) from None
+                    raise FlowError('friend_target', tr('That address only works on your friend’s own network. From anywhere, type the code on their TV instead.')) from None
             else:
-                raise FlowError('friend_target', tr('Type the address or the friend code shown on your friend’s TV.'))
+                raise FlowError('friend_target', tr('Type the code shown on your friend’s TV.'))
         with self.lock:
             if self.state['stage'] != 'out':
                 return
             if self.service.busy:
                 raise FlowError('busy', tr('Stop playing on your own PS5 first.'))
             self.cancel.clear()
-            self.state = {'stage': 'connecting', 'message': tr('Looking for your friend’s PS5…'), 'error': False}
+            self.state = {**self._blank(tr('Looking for your friend’s PS5…')), 'stage': 'connecting'}
         with self.service.lock:
             self.service.saved['player'] = name
         self.service._save()
         self.thread = threading.Thread(target=self._visit, args=(name, host, None if again else target), daemon=True)
         self.thread.start()
 
+    def join_own(self):
+        """This computer's own PS5, together with the friends there: with a controller and the
+        shared screen like theirs, and without asking, as the PS5 trusts this computer."""
+        helper = self.service.helper
+        with self.lock:
+            if self.state['stage'] != 'out' or helper is None:
+                return
+            self.cancel.clear()
+            self.state = {**self._blank(tr('Joining your friends…')), 'stage': 'connecting', 'own': True, 'chosen': 'screen'}
+        name = player_name(self.service.saved.get('player')) or player_name(self.service.state.get('user')) or 'PS5'
+        self.thread = threading.Thread(target=self._visit, args=(name, helper.host, None, helper), daemon=True)
+        self.thread.start()
+
     def check(self):
         if self.cancel.is_set():
             raise FlowError('cancelled', '')
 
-    def _visit(self, name, host, code):
+    def _visit(self, name, host, code, own=None):
         guest, message, error, ticket = self.guest(), '', False, None
         try:
             guest.cancel.clear()
-            if host:
+            if own is not None:
+                guest.route, guest.helper = self.service.route or 'home', guest.helper_factory(host, own.token)
+                guest.helper.via = getattr(own, 'via', None)
+            elif host:
                 guest.route, guest.helper = 'home', guest.helper_factory(host, '')
             else:
                 self._reach(guest, code)
             self._health(guest)
             ticket = self._ask(guest, name)
-            self.service.saved['friend'] = {'address': host} if host else {'away': True}
-            self.service._save()
+            if own is None:
+                self.service.saved['friend'] = {'address': host} if host else {'away': True}
+                self.service._save()
             guest.ticket = guest.helper.token = ticket
             self.say(stage='waiting', message='')
             misses = 0
@@ -413,7 +502,7 @@ class Visit:
             message, error = tr('Upvo remote could not finish. Try again.'), True
             self.service.record('friend', 'internal')
         finally:
-            self._finish(guest, ticket, message, error)
+            self._finish(guest, ticket, message, error, own is not None)
 
     def _reach(self, guest, code):
         """A PS5 somewhere else: into its network with the friend code, or again as last time."""
@@ -481,6 +570,8 @@ class Visit:
         controller itself: the player's window is where the friend is then."""
         address, port = guest.helper.via or (guest.helper.host, PORT)
         self.say(stage='in', message='')
+        if self.state['chosen'] == 'screen':
+            self.open_picture()
         while True:
             self.check()
             if self.watching:
@@ -511,7 +602,7 @@ class Visit:
             if self.state['stage'] != 'in' or self.watching:
                 return
             self.watching = True
-            self.state.update(message='', error=False)
+            self.state.update(message='', error=False, chosen='screen')
         threading.Thread(target=self._picture, daemon=True).start()
 
     def close_picture(self):
@@ -528,13 +619,18 @@ class Visit:
                 self.say(error=True, message=(
                     tr('Somebody else is already using the picture on this PS5. Your controller still works.') if code == 'busy' else
                     tr('Your friend still has to set up Remote Play on this PS5. Your controller still works.') if code in NOT_READY else
-                    '' if code == 'locked' else str(failure)))
+                    '' if code in ('locked', 'unreachable') else str(failure)), chosen='pad')
             self.service.record('friend_picture', 'stopped' if code == 'cancelled' else 'failed', code=code)
         except Exception:
-            self.say(error=True, message=tr('The picture could not be opened. Your controller still works.'))
+            self.say(error=True, chosen='pad', message=tr('The picture could not be opened. Your controller still works.'))
             self.service.record('friend_picture', 'internal')
         finally:
             self.watching = False
+            # Closing one's own player is leaving; a friend goes on with the controller.
+            if self.state['own'] and not self.state['error']:
+                self.leave()
+            elif self.state['chosen'] == 'screen':
+                self.say(chosen='pad')
 
     # Leaving
 
@@ -543,7 +639,7 @@ class Visit:
         if self.guest_ is not None:
             self.guest_.cancel.set()
 
-    def _finish(self, guest, ticket, message, error):
+    def _finish(self, guest, ticket, message, error, own=False):
         guest.cancel.set()
         deadline = time.monotonic() + 8
         while self.watching and time.monotonic() < deadline:
@@ -554,7 +650,7 @@ class Visit:
                 guest.helper.request('POST', '/v1/room/leave')
             except FlowError:
                 pass
-        away = guest.route == 'away' or guest.link_node.running()
+        away = not own and (guest.route == 'away' or guest.link_node.running())
         guest.link_node.stop()
         guest.helper = guest.status = guest.ticket = None
         with self.lock:
@@ -575,12 +671,17 @@ class Room:
 
     def __init__(self, service):
         self.service = service
-        self.people, self.available, self.host = [], None, None
-        self.invite = {}
+        self.people, self.available = [], None
+        self.screen, self.code, self.code_failed, self.viewers = True, '', False, 0
         self.wake = threading.Event()
 
     def snapshot(self):
-        return {'available': self.available, 'people': [dict(p) for p in self.people], 'invite': dict(self.invite)}
+        return {'available': self.available, 'people': [dict(p) for p in self.people],
+                'screen': self.screen, 'code': self.code, 'code_failed': self.code_failed, 'viewers': self.viewers}
+
+    def together(self):
+        """Whether friends are playing here now, and share the screen."""
+        return self.available is True and self.screen and any(not p['waiting'] for p in self.people)
 
     def _helper(self):
         """A connection of its own, so answering a friend never waits for a stream."""
@@ -595,10 +696,11 @@ class Room:
     def look(self):
         helper = self._helper()
         if helper is None:
-            self.people, self.available, self.invite = [], None, {}
+            self.people, self.available, self.code = [], None, ''
             return
         try:
-            answer = helper.request('GET', '/v1/room').get('people')
+            room = helper.request('GET', '/v1/room')
+            answer = room.get('people')
         except FlowError as failure:
             if failure.code == 'route':
                 self.people, self.available = [], False     # an older helper
@@ -610,6 +712,10 @@ class Room:
             people.append({'id': p['id'], 'name': ' '.join(p['name'].split())[:NAME], 'waiting': p.get('state') == 'waiting',
                            'here': p.get('here') is True, 'allowed': p['allowed'] & 7, 'watching': p.get('watching') is True,
                            'pad': p.get('pad') if p.get('pad') in ('live', 'failed') else 'making'})
+        code = room.get('code')
+        self.code = code if isinstance(code, str) and CODE.fullmatch(code) else ''
+        self.code_failed, self.screen = room.get('code_failed') is True, room.get('screen') is not False
+        self.viewers = room['viewers'] if type(room.get('viewers')) is int else 0
         self.people, self.available = people, True
 
     def watch(self):
@@ -627,35 +733,18 @@ class Room:
             if type(number) is not int or not isinstance(order, str) or not re.fullmatch(r'allow|remove|permit-[0-7]', order):
                 raise FlowError('action', tr('Unknown action.'))
             threading.Thread(target=self._order, args=(number, order), daemon=True).start()
-        elif action == 'room_invite' and not self.invite.get('busy'):
-            self.invite = {'busy': True}
-            threading.Thread(target=self._invite, daemon=True).start()
+        elif action == 'room_screen':
+            threading.Thread(target=self._post, args=(f"screen-{int(values.get('on') is True)}",), daemon=True).start()
 
     def _order(self, number, order):
+        self._post(f'{number}/{order}')
+
+    def _post(self, order):
         helper = self._helper()
         try:
             if helper is not None:
-                helper.request('POST', f'/v1/room/{number}/{order}')
+                helper.request('POST', '/v1/room/' + order)
         except FlowError as failure:
             self.service.record('room', 'failed', code=failure.code)
         self.wake.set()
 
-    def _invite(self):
-        """A friend code: one use, for a friend who is somewhere else."""
-        try:
-            helper = self._helper()
-            if helper is None:
-                raise FlowError('state', tr('Find and trust the console first.'))
-            self.service._refuse_local()
-            helper.timeout = 25
-            if helper.link('GET').get('configured') is not True:
-                helper.link('POST', 'setup', network='Home')
-            answer = helper.link('POST', 'invite')
-            code, seconds = answer.get('code'), answer.get('expires_in')
-            if not isinstance(code, str) or not re.fullmatch(r'[A-Za-z0-9-]{4,32}', code):
-                raise FlowError('protocol', tr('The helper returned an invalid Orbit Link code.'))
-            self.invite = {'code': code, 'minutes': max(1, (seconds + 59) // 60) if type(seconds) is int else 30}
-        except FlowError as failure:
-            self.invite = {'error': str(failure)}
-        except Exception:
-            self.invite = {'error': tr('Upvo remote could not finish. Try again.')}

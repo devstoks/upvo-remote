@@ -503,7 +503,6 @@
  "The included PS5 helper does not match this app. Reinstall Upvo remote.": "附带的 PS5 辅助程序与此应用不匹配。请重新安装 Upvo remote。",
  "The included PS5 helper is not a PS5 ELF. Reinstall Upvo remote.": "附带的 PS5 辅助程序不是 PS5 ELF。请重新安装 Upvo remote。",
  "The new app didn’t pass its check, so it wasn’t installed.": "新应用未通过检查，因此未安装。",
- "The new disk image has no Upvo remote app.": "新的磁盘映像中没有 Upvo remote 应用。",
  "The new package has an unsafe file path, so it wasn’t installed.": "新安装包含有不安全的文件路径，因此未安装。",
  "The new package has no Upvo remote app.": "新安装包中没有 Upvo remote 应用。",
  "The new release has no package for this computer yet. Choose See what’s new to download it.": "新版本尚无适用于此电脑的安装包。请选择“查看新内容”进行下载。",

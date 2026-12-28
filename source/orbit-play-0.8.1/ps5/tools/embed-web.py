@@ -87,7 +87,7 @@ def main():
     # Only these server-supplied values are formatted at runtime, in this order.
     for source, name, markers in (('index.html', 'sf_web_pages', ('NETWORK', 'TRUST_CODE', 'VERSION')),
                                   ('away.html', 'sf_away_pages', ('AWAY', 'TRUST_CODE', 'VERSION')),
-                                  ('friends.html', 'sf_friends_pages', ('REFRESH', 'PEOPLE', 'INVITE', 'VERSION')),
+                                  ('friends.html', 'sf_friends_pages', ('PEOPLE', 'INVITE', 'VERSION')),
                                   ('computers.html', 'sf_computers_pages', ('COMPUTERS', 'VERSION'))):
         english = (ROOT / 'web' / source).read_text(encoding='utf-8')
         parts.append('static const char *const ' + name + '[SF_LANGUAGES] = {\n')
@@ -112,6 +112,7 @@ def main():
         parts.append('{' + ','.join(literal(table[phrase]) if phrase in table else '0' for phrase in phrases) + '},\n')
     parts.append('};\n')
     sources = [('/style.css', 'text/css; charset=utf-8', ROOT / 'web/style.css'),
+               ('/live.js', 'text/javascript; charset=utf-8', ROOT / 'web/live.js'),
                ('/assets/orbit-mark.png', 'image/png', SHARED / 'brand/orbit-mark.png'),
                ('/assets/orbit-play-wordmark.png', 'image/png', SHARED / 'brand/orbit-play-wordmark.png'),
                ('/assets/bitpress-background.png', 'image/png', SHARED / 'brand/bitpress-background.png'),

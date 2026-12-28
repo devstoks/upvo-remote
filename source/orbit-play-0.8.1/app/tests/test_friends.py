@@ -149,6 +149,8 @@ class FriendsTests(unittest.TestCase):
             sys.path.insert(0, %r)
             from orbit_play.friends import CODE, Channel, FriendSession
             request = json.loads(sys.stdin.readline() if len(sys.argv) < 2 else sys.stdin.read())
+            if request['action'] == 'watch':
+                print('UPVO_SCREEN:connection', flush=True); sys.exit(2)
             if request['action'] == 'register':
                 print(json.dumps({'regist_key': 'k', 'morning': '00' * 16, 'host': request['host'], 'target': 'PS5_1', 'nickname': 'PS5'})); sys.exit()
             print('ORBIT_PLAY_CONNECTED', flush=True)
@@ -194,11 +196,11 @@ class FriendsTests(unittest.TestCase):
         owner.start()
         self.addCleanup(lambda: (done.set(), owner.join()))
         engine = self.root / 'none.py'
-        engine.write_text('import sys, json; r = json.loads(sys.stdin.read())\nprint(json.dumps({"regist_key": "k", "morning": "00" * 16, "host": r["host"], "target": "PS5_1"}))')
+        engine.write_text('import sys\nprint("UPVO_SCREEN:busy"); sys.exit(2)')
         with mock.patch('orbit_play.service.engine_command', lambda: [sys.executable, str(engine)]):
             self.batata.start('friend_picture', {})
             self.until(lambda: self.batata.visit.state['message'], 12)
-        self.assertIn('already using the picture', self.batata.visit.state['message'])
+        self.assertIn('streaming straight', self.batata.visit.state['message'])
         self.until(lambda: self.batata.visit.snapshot()['pad'] == 'live')
 
     def test_an_older_helper(self):
@@ -217,11 +219,12 @@ class FriendsTests(unittest.TestCase):
         self.until(lambda: self.batata.visit.state['message'] and self.batata.visit.state['stage'] == 'out')
         self.assertIn('older', self.batata.visit.state['message'])
 
-    def test_an_invitation(self):
+    def test_the_code_is_there_to_give(self):
         self.owner()
-        self.stoks.start('room_invite', {})
-        self.until(lambda: not self.stoks.room.invite.get('busy'))
-        self.assertTrue(friends.CODE.fullmatch(self.stoks.room.invite['code']), self.stoks.room.invite)
+        self.until(lambda: (self.stoks.room.look(), self.stoks.room.code)[1])
+        self.assertTrue(friends.CODE.fullmatch(self.stoks.room.code))
+        self.stoks.start('room_screen', {'on': False})
+        self.until(lambda: (self.stoks.room.look(), self.stoks.room.screen)[1] is False)
 
 
 if __name__ == '__main__':
