@@ -53,7 +53,14 @@ CHIAKI_EXPORT ChiakiErrorCode chiaki_thread_create(ChiakiThread *thread, ChiakiT
 	if(get_thread_limit() <= 1)
 		return CHIAKI_ERR_THREAD;
 #endif
-	int r = pthread_create(&thread->thread, NULL, func, arg);
+	// Upvo remote: a PS5 thread's own stack is small; this library needs room for its cryptography.
+	pthread_attr_t attributes;
+	int r = pthread_attr_init(&attributes);
+	if(r != 0)
+		return CHIAKI_ERR_THREAD;
+	pthread_attr_setstacksize(&attributes, 1 << 20);
+	r = pthread_create(&thread->thread, &attributes, func, arg);
+	pthread_attr_destroy(&attributes);
 	if(r != 0)
 		return CHIAKI_ERR_THREAD;
 #endif

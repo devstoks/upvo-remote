@@ -15,7 +15,7 @@ LINK_HOST_LIBS := $(if $(filter Darwin,$(shell uname -s)),-framework CoreFoundat
 # Same macOS target as the app, for the Rust and C objects alike.
 export MACOSX_DEPLOYMENT_TARGET ?= 26.0
 
-.PHONY: help sdk-image payload test link-binaries test-link
+.PHONY: help sdk-image payload test test-screen link-binaries test-link
 help:
 	@echo 'make sdk-image | payload | test | test-link'
 sdk-image:
@@ -45,6 +45,12 @@ test: $(TEST_HELPER) build/cache-test build/permission-test
 	./build/cache-test
 	./build/permission-test
 	SF_TEST_PORT=$(TEST_PORT) $(PYTHON) -m unittest discover -s tests -v
+# The real Remote Play receiver, under the address and undefined behaviour sanitizers.
+SANITIZE := -D_GNU_SOURCE -g -fsanitize=address,undefined -fno-omit-frame-pointer
+test-screen: build/generated/version.h build/generated/web.h
+	bash ../../chiaki/build.sh build/screen-test $(CC) $(AR) $(SANITIZE)
+	$(CC) $(SANITIZE) -std=c11 -O1 -DSF_TEST -DSF_PORT=34181 -DCHIAKI_LIB_ENABLE_MBEDTLS -I../../vpad -Ibuild/generated -I../../chiaki/include -I../../chiaki/third-party/mbedtls/include -pthread payload/main.c payload/preparation.c payload/games.c payload/room.c payload/platform_mock.c payload/link_mock.c payload/relay.c payload/relay_chiaki.c payload/vpad_mock.c build/screen-test/libscreen.a -ldl -lm -o build/helper-screen-test
+	$(PYTHON) tests/real_screen.py build/helper-screen-test
 # The helper with the real Orbit Link engine, built for this computer, and a
 # real server and computer node: play away from home end to end, without a PS5.
 link-binaries:

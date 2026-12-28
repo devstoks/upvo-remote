@@ -270,6 +270,7 @@
  "Upvo remote {version} did not start: its port is already in use. Stop the running Upvo remote helper or fully restart the PS5, reload the jailbreak, then run this helper. Reinstalling does not stop the old helper.": "O Upvo remote {version} não iniciou: a porta dele já está em uso. Pare o auxiliar do Upvo remote em execução ou reinicie o PS5 por completo, recarregue o jailbreak e execute este auxiliar. Reinstalar não para o auxiliar antigo.",
  "Upvo remote {version} is out · See what’s new": "O Upvo remote {version} saiu · Ver novidades",
  "Upvo remote: device paired locally.": "Upvo remote: dispositivo pareado localmente.",
+ "Upvo remote: showing the screen to friends stopped the helper, so it is off. Friends can still play with their controllers.": "Upvo remote: mostrar a tela para os amigos fechou o auxiliar, por isso ficou desligado. Eles ainda jogam com o controle.",
  "Upvo remote: play away from home stopped the helper when it last started, so it is off. Turn it on again in Upvo remote at home.": "Upvo remote: o jogo fora de casa parou o auxiliar na última inicialização, por isso está desativado. Ative-o de novo no Upvo remote em casa.",
  "Otherwise it opens where you left it, at the same size. <strong>Full screen</strong> in the player bar switches during a stream.": "Caso contrário, ele abre onde você o deixou, no mesmo tamanho. <strong>Tela cheia</strong> na barra do player alterna durante uma transmissão.",
  "PICTURE: {name}": "IMAGEM: {name}",

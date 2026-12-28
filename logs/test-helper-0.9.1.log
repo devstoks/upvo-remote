@@ -1,0 +1,176 @@
+clang -D_GNU_SOURCE -std=c11 -O2 -Wall -Wextra -Werror -DSF_TEST -DSF_PORT=34180 -DSF_LIVE_TTL=2 -DRELAY_LINGER=1 -DROOM_WAIT=3 -DROOM_PAD_KEPT=2 -I../../vpad -Ibuild/generated -pthread payload/main.c payload/preparation.c payload/games.c payload/room.c payload/platform_mock.c payload/link_mock.c payload/relay.c payload/relay_mock.c payload/vpad_mock.c -o build/helper-test-34180
+./build/cache-test
+cache-sync guards, bounded writes, 20 read/write failures, partial writes, rollback and concurrent-change checks passed
+./build/permission-test
+permission-sync getter proof, guards, 12 call failures, ignored sets and restore checks passed
+SF_TEST_PORT=34180 python3 -m unittest discover -s tests -v
+test_a_computer_forgets_only_its_own_key (test_helper.HelperTests.test_a_computer_forgets_only_its_own_key) ... ok
+test_a_game_starts_only_for_the_running_stream_and_only_from_the_list (test_helper.HelperTests.test_a_game_starts_only_for_the_running_stream_and_only_from_the_list) ... ok
+test_a_game_the_console_refuses_is_reported_and_logged (test_helper.HelperTests.test_a_game_the_console_refuses_is_reported_and_logged) ... ok
+test_a_key_that_cannot_be_saved_is_not_handed_out (test_helper.HelperTests.test_a_key_that_cannot_be_saved_is_not_handed_out) ... ok
+test_a_trusted_computer_reads_the_log (test_helper.HelperTests.test_a_trusted_computer_reads_the_log) ... ok
+test_a_trusted_computer_stays_trusted_after_the_helper_restarts (test_helper.HelperTests.test_a_trusted_computer_stays_trusted_after_the_helper_restarts) ... ok
+test_a_trusted_computer_stops_the_helper_for_a_replacement_but_never_mid_stream (test_helper.HelperTests.test_a_trusted_computer_stops_the_helper_for_a_replacement_but_never_mid_stream) ... ok
+test_absent_auto_login_does_not_block_preparation_or_restore (test_helper.HelperTests.test_absent_auto_login_does_not_block_preparation_or_restore) ... ok
+test_absent_legacy_voice_preference_does_not_block_preparation (test_helper.HelperTests.test_absent_legacy_voice_preference_does_not_block_preparation) ... ok
+test_auto_login_read_error_blocks_preparation_without_writes (test_helper.HelperTests.test_auto_login_read_error_blocks_preparation_without_writes) ... ok
+test_away_code_only_from_this_consoles_page (test_helper.HelperTests.test_away_code_only_from_this_consoles_page) ... ok
+test_away_key_opens_the_helper_only_through_orbit_link_and_survives_restarts (test_helper.HelperTests.test_away_key_opens_the_helper_only_through_orbit_link_and_survives_restarts) ... ok
+test_away_keys_need_the_trust_code_not_another_away_key (test_helper.HelperTests.test_away_keys_need_the_trust_code_not_another_away_key) ... ok
+test_beta5_pending_journal_restores_without_resetting_assigned_id (test_helper.HelperTests.test_beta5_pending_journal_restores_without_resetting_assigned_id) ... ok
+test_bruteforce_limited (test_helper.HelperTests.test_bruteforce_limited) ... ok
+test_cancel_during_initialization_never_generates_or_exposes_a_pin (test_helper.HelperTests.test_cancel_during_initialization_never_generates_or_exposes_a_pin) ... ok
+test_cancel_racing_native_rejection_preserves_failure (test_helper.HelperTests.test_cancel_racing_native_rejection_preserves_failure) ... ok
+test_changed_auto_login_after_review_invalidates_confirmation (test_helper.HelperTests.test_changed_auto_login_after_review_invalidates_confirmation) ... ok
+test_confirm_call_error_takes_precedence_over_output_parameters (test_helper.HelperTests.test_confirm_call_error_takes_precedence_over_output_parameters) ... ok
+test_console_assets_are_complete_and_restricted_to_the_console_host (test_helper.HelperTests.test_console_assets_are_complete_and_restricted_to_the_console_host) ... ok
+test_console_code_page_rejects_foreign_host (test_helper.HelperTests.test_console_code_page_rejects_foreign_host) ... ok
+test_console_page_button_turns_on_orbit_link_and_shows_a_code (test_helper.HelperTests.test_console_page_button_turns_on_orbit_link_and_shows_a_code) ... ok
+test_console_page_counts_and_forgets_trusted_computers (test_helper.HelperTests.test_console_page_counts_and_forgets_trusted_computers) ... ok
+test_console_page_offers_an_away_code (test_helper.HelperTests.test_console_page_offers_an_away_code) ... ok
+test_console_page_supports_long_addresses_and_rejects_invalid_address_markup (test_helper.HelperTests.test_console_page_supports_long_addresses_and_rejects_invalid_address_markup) ... ok
+test_crash_after_identity_write_recovers_without_resetting_id (test_helper.HelperTests.test_crash_after_identity_write_recovers_without_resetting_id) ... ok
+test_crash_recovery_at_every_changed_registry_field (test_helper.HelperTests.test_crash_recovery_at_every_changed_registry_field) ... ok
+test_disabled_setup_cannot_write_even_with_forged_review (test_helper.HelperTests.test_disabled_setup_cannot_write_even_with_forged_review) ... ok
+test_duplicate_auth_and_body_framing_rejected (test_helper.HelperTests.test_duplicate_auth_and_body_framing_rejected) ... ok
+test_duplicate_launch_reports_collision_and_preserves_running_helper (test_helper.HelperTests.test_duplicate_launch_reports_collision_and_preserves_running_helper) ... ok
+test_existing_auto_login_and_config_preference_are_preserved (test_helper.HelperTests.test_existing_auto_login_and_config_preference_are_preserved) ... ok
+test_existing_file_bytes_and_permissions_are_restored (test_helper.HelperTests.test_existing_file_bytes_and_permissions_are_restored) ... ok
+test_existing_voice_preference_is_preserved (test_helper.HelperTests.test_existing_voice_preference_is_preserved) ... ok
+test_failed_live_restore_blocks_more_writes (test_helper.HelperTests.test_failed_live_restore_blocks_more_writes) ... ok
+test_forgetting_computers_only_from_this_consoles_page (test_helper.HelperTests.test_forgetting_computers_only_from_this_consoles_page) ... ok
+test_forgetting_computers_stops_a_stream_in_progress (test_helper.HelperTests.test_forgetting_computers_stops_a_stream_in_progress) ... ok
+test_games_list_is_empty_without_app_folders (test_helper.HelperTests.test_games_list_is_empty_without_app_folders) ... ok
+test_games_lists_installed_titles_with_their_names (test_helper.HelperTests.test_games_lists_installed_titles_with_their_names) ... ok
+test_getting_a_code_keeps_the_helper_answering (test_helper.HelperTests.test_getting_a_code_keeps_the_helper_answering) ... ok
+test_health_and_locked_status (test_helper.HelperTests.test_health_and_locked_status) ... ok
+test_home_keys_need_the_trust_code_not_a_saved_key (test_helper.HelperTests.test_home_keys_need_the_trust_code_not_a_saved_key) ... ok
+test_home_keys_never_open_the_helper_through_orbit_link (test_helper.HelperTests.test_home_keys_never_open_the_helper_through_orbit_link) ... ok
+test_ignored_required_write_stops_before_identity_and_blocks_pairing (test_helper.HelperTests.test_ignored_required_write_stops_before_identity_and_blocks_pairing) ... ok
+test_leaving_the_network_ends_every_away_key (test_helper.HelperTests.test_leaving_the_network_ends_every_away_key) ... ok
+test_legacy_restore_merges_profile_activity_and_keeps_identity_in_config (test_helper.HelperTests.test_legacy_restore_merges_profile_activity_and_keeps_identity_in_config) ... ok
+test_link_rejects_unknown_actions_methods_and_long_fields (test_helper.HelperTests.test_link_rejects_unknown_actions_methods_and_long_fields) ... ok
+test_link_routes_require_trust (test_helper.HelperTests.test_link_routes_require_trust) ... ok
+test_link_setup_on_the_public_server_then_invite_and_leave (test_helper.HelperTests.test_link_setup_on_the_public_server_then_invite_and_leave) ... ok
+test_link_setup_passes_own_server_name_and_code (test_helper.HelperTests.test_link_setup_passes_own_server_name_and_code) ... ok
+test_link_starts_at_launch_only_when_set_up (test_helper.HelperTests.test_link_starts_at_launch_only_when_set_up) ... ok
+test_link_unavailable_is_reported (test_helper.HelperTests.test_link_unavailable_is_reported) ... ok
+test_live_repair_failure_stops_pairing_and_playback (test_helper.HelperTests.test_live_repair_failure_stops_pairing_and_playback) ... ok
+test_live_session_continues_while_another_user_plays_in_the_foreground (test_helper.HelperTests.test_live_session_continues_while_another_user_plays_in_the_foreground) ... ok
+test_live_session_requires_identity_review_and_releases_idempotently (test_helper.HelperTests.test_live_session_requires_identity_review_and_releases_idempotently) ... ok
+test_local_console_page_and_notification_show_address (test_helper.HelperTests.test_local_console_page_and_notification_show_address) ... ok
+test_local_console_page_handles_unavailable_address (test_helper.HelperTests.test_local_console_page_handles_unavailable_address) ... ok
+test_log_explains_a_stream_from_start_to_stop_and_survives_a_restart (test_helper.HelperTests.test_log_explains_a_stream_from_start_to_stop_and_survives_a_restart) ... ok
+test_log_is_never_written_through_a_link (test_helper.HelperTests.test_log_is_never_written_through_a_link) ... ok
+test_log_keeps_one_older_file_and_stays_small (test_helper.HelperTests.test_log_keeps_one_older_file_and_stays_small) ... ok
+test_log_marks_settings_left_unrestored_and_live_repair_not_used (test_helper.HelperTests.test_log_marks_settings_left_unrestored_and_live_repair_not_used) ... ok
+test_log_records_pairing_account_setup_and_wrong_codes (test_helper.HelperTests.test_log_records_pairing_account_setup_and_wrong_codes) ... ok
+test_log_records_saved_and_forgotten_computers_without_keys_or_codes (test_helper.HelperTests.test_log_records_saved_and_forgotten_computers_without_keys_or_codes) ... ok
+test_log_says_why_a_stream_ended_or_could_not_start (test_helper.HelperTests.test_log_says_why_a_stream_ended_or_could_not_start) ... ok
+test_logging_out_the_streams_user_restores_the_live_session (test_helper.HelperTests.test_logging_out_the_streams_user_restores_the_live_session) ... ok
+test_missing_heartbeat_restores_without_another_request (test_helper.HelperTests.test_missing_heartbeat_restores_without_another_request) ... ok
+test_native_diagnostics_are_authenticated_and_redacted (test_helper.HelperTests.test_native_diagnostics_are_authenticated_and_redacted) ... ok
+test_native_state_four_failure_is_not_left_waiting_for_120_seconds (test_helper.HelperTests.test_native_state_four_failure_is_not_left_waiting_for_120_seconds) ... ok
+test_new_identity_kept_on_restore (test_helper.HelperTests.test_new_identity_kept_on_restore) ... ok
+test_notifications_follow_the_ps5s_language (test_helper.HelperTests.test_notifications_follow_the_ps5s_language) ... ok
+test_only_the_newest_away_keys_are_kept (test_helper.HelperTests.test_only_the_newest_away_keys_are_kept) ... ok
+test_only_the_newest_home_keys_are_kept (test_helper.HelperTests.test_only_the_newest_home_keys_are_kept) ... ok
+test_origin_rejected_even_with_token (test_helper.HelperTests.test_origin_rejected_even_with_token) ... ok
+test_other_error_on_legacy_key_still_blocks_every_write (test_helper.HelperTests.test_other_error_on_legacy_key_still_blocks_every_write) ... ok
+test_other_firmware_gets_the_remote_play_permission_alone (test_helper.HelperTests.test_other_firmware_gets_the_remote_play_permission_alone) ... ok
+test_pages_are_english_unless_the_browser_asks_for_a_language_there_is (test_helper.HelperTests.test_pages_are_english_unless_the_browser_asks_for_a_language_there_is) ... ok
+test_pages_follow_the_browsers_language (test_helper.HelperTests.test_pages_follow_the_browsers_language) ... ok
+test_pair_data_is_authenticated_and_little_endian (test_helper.HelperTests.test_pair_data_is_authenticated_and_little_endian) ... ok
+test_partial_write_recovery_survives_restart (test_helper.HelperTests.test_partial_write_recovery_survives_restart) ... ok
+test_prepare_preserves_id_and_other_slots_and_requires_review (test_helper.HelperTests.test_prepare_preserves_id_and_other_slots_and_requires_review) ... ok
+test_preserves_notification_friend_and_related_identity (test_helper.HelperTests.test_preserves_notification_friend_and_related_identity) ... ok
+test_primary_new_identity_requires_review_and_preserves_other_users (test_helper.HelperTests.test_primary_new_identity_requires_review_and_preserves_other_users) ... ok
+test_registry_only_activation_preserves_flags_and_all_unrelated_fields (test_helper.HelperTests.test_registry_only_activation_preserves_flags_and_all_unrelated_fields) ... ok
+test_required_account_key_missing_blocks_every_write (test_helper.HelperTests.test_required_account_key_missing_blocks_every_write) ... ok
+test_restore_preserves_later_profile_activity_and_is_restartable (test_helper.HelperTests.test_restore_preserves_later_profile_activity_and_is_restartable) ... ok
+test_restore_refuses_later_changes_and_corrupt_backup (test_helper.HelperTests.test_restore_refuses_later_changes_and_corrupt_backup) ... ok
+test_setup_changes_only_account_fields_in_existing_config (test_helper.HelperTests.test_setup_changes_only_account_fields_in_existing_config) ... ok
+test_setup_never_creates_profile_or_authentication_files (test_helper.HelperTests.test_setup_never_creates_profile_or_authentication_files) ... ok
+test_setup_preserves_age_and_account_restrictions (test_helper.HelperTests.test_setup_preserves_age_and_account_restrictions) ... ok
+test_sigterm_restores_live_session_before_exiting (test_helper.HelperTests.test_sigterm_restores_live_session_before_exiting) ... ok
+test_snapshot_refuses_symlink_and_pairing_blocks_preparation (test_helper.HelperTests.test_snapshot_refuses_symlink_and_pairing_blocks_preparation) ... ok
+test_status_reports_firmware (test_helper.HelperTests.test_status_reports_firmware) ... ok
+test_supported_live_repair_is_reported (test_helper.HelperTests.test_supported_live_repair_is_reported) ... ok
+test_switched_user_and_changed_registry_invalidate_review (test_helper.HelperTests.test_switched_user_and_changed_registry_invalidate_review) ... ok
+test_the_closest_catalogue_is_served (test_helper.HelperTests.test_the_closest_catalogue_is_served) ... ok
+test_the_ps5_turns_off_for_a_trusted_computer_but_never_under_a_stream (test_helper.HelperTests.test_the_ps5_turns_off_for_a_trusted_computer_but_never_under_a_stream) ... ok
+test_trust_code_file_follows_the_running_helper (test_helper.HelperTests.test_trust_code_file_follows_the_running_helper) ... ok
+test_tunnelled_loopback_connections_never_get_the_trust_code (test_helper.HelperTests.test_tunnelled_loopback_connections_never_get_the_trust_code) ... ok
+test_unknown_profile_layout_is_not_interpreted_or_replaced (test_helper.HelperTests.test_unknown_profile_layout_is_not_interpreted_or_replaced) ... ok
+test_unsupported_live_repair_continues_without_owning_state (test_helper.HelperTests.test_unsupported_live_repair_continues_without_owning_state) ... ok
+test_user_change_between_review_and_apply_never_mutates_other_profile (test_helper.HelperTests.test_user_change_between_review_and_apply_never_mutates_other_profile) ... ok
+test_user_switch_during_initialization_cannot_generate_for_the_other_user (test_helper.HelperTests.test_user_switch_during_initialization_cannot_generate_for_the_other_user) ... ok
+test_computer_reaches_the_helper_through_orbit_link (test_link_e2e.AwayFromHomeTests.test_computer_reaches_the_helper_through_orbit_link) ... skipped 'needs make test-link'
+test_a_controller_of_their_own (test_room.RoomTests.test_a_controller_of_their_own) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 36212), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_crash_is_written_down_and_only_the_screen_stays_off (test_room.RoomTests.test_a_crash_is_written_down_and_only_the_screen_stays_off) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 36288), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_friend_opens_nothing_but_the_picture (test_room.RoomTests.test_a_friend_opens_nothing_but_the_picture) ... ok
+test_a_lost_connection_lets_go_and_comes_back (test_room.RoomTests.test_a_lost_connection_lets_go_and_comes_back) ... ok
+test_a_pad_the_ps5_refuses_is_said (test_room.RoomTests.test_a_pad_the_ps5_refuses_is_said) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 36560), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_removed_friend_loses_the_screen (test_room.RoomTests.test_a_removed_friend_loses_the_screen) ... ok
+test_a_request_nobody_waits_for_goes_away (test_room.RoomTests.test_a_request_nobody_waits_for_goes_away) ... ok
+test_a_silent_friend_stops_pressing (test_room.RoomTests.test_a_silent_friend_stops_pressing) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 50136), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_a_slow_viewer_never_holds_the_others (test_room.RoomTests.test_a_slow_viewer_never_holds_the_others) ... ok
+test_an_owners_device_comes_in_by_itself (test_room.RoomTests.test_an_owners_device_comes_in_by_itself) ... ok
+test_everyone_sees_the_screen (test_room.RoomTests.test_everyone_sees_the_screen) ... ok
+test_garbage_ends_the_connection (test_room.RoomTests.test_garbage_ends_the_connection) ... /home/claude/proj/Orbit-play-14.23/source/orbit-play-0.8.1/ps5/tests/test_room.py:212: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 39710), raddr=('127.0.0.1', 34180)>
+  friend = Friend(ticket)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=5, family=2, type=1, proto=6, laddr=('127.0.0.1', 39718), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_leaving (test_room.RoomTests.test_leaving) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 39758), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_names (test_room.RoomTests.test_names) ... ok
+test_only_the_console_page_or_an_owner_answers (test_room.RoomTests.test_only_the_console_page_or_an_owner_answers) ... ok
+test_permissions_are_kept_by_the_ps5 (test_room.RoomTests.test_permissions_are_kept_by_the_ps5) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 48132), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_removal_ends_everything_at_once (test_room.RoomTests.test_removal_ends_everything_at_once) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 48208), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_someone_must_say_yes_on_the_ps5 (test_room.RoomTests.test_someone_must_say_yes_on_the_ps5) ... /home/claude/proj/Orbit-play-14.23/source/orbit-play-0.8.1/ps5/tests/test_room.py:93: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 48362), raddr=('127.0.0.1', 34180)>
+  self.assertNotIn('101', Friend(ticket).head.split('\r\n')[0])
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_the_friend_code_is_always_at_hand (test_room.RoomTests.test_the_friend_code_is_always_at_hand) ... ok
+test_the_open_page_learns_what_changed (test_room.RoomTests.test_the_open_page_learns_what_changed) ... ok
+test_the_owner_turns_the_screen_off (test_room.RoomTests.test_the_owner_turns_the_screen_off) ... ok
+test_the_screen_marker_goes_when_the_screen_ends (test_room.RoomTests.test_the_screen_marker_goes_when_the_screen_ends) ... ok
+test_three_friends_play_at_once (test_room.RoomTests.test_three_friends_play_at_once) ... /usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=6, laddr=('127.0.0.1', 53612), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=5, family=2, type=1, proto=6, laddr=('127.0.0.1', 53582), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/local/lib/python3.13/unittest/case.py:606: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=6, laddr=('127.0.0.1', 48682), raddr=('127.0.0.1', 34180)>
+  if method() is not None:
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_why_there_is_no_picture (test_room.RoomTests.test_why_there_is_no_picture) ... ok
+
+----------------------------------------------------------------------
+Ran 126 tests in 68.861s
+
+OK (skipped=1)

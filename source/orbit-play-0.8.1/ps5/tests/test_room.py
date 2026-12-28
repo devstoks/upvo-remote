@@ -3,6 +3,7 @@ import http.client
 import json
 from pathlib import Path
 import re
+import signal
 import socket
 import struct
 import time
@@ -383,6 +384,34 @@ class RoomTests(unittest.TestCase):
             pictures += self.piece(fast)[0] == b'V'
         self.assertGreater(pictures, 90)
         self.assertEqual(self.picture(slow)[-1][1][:1], b'\1')
+
+    def restart(self):
+        self.process.wait(timeout=5)
+        self.process.stdout.close()
+        self.launch()
+
+    def test_a_crash_is_written_down_and_only_the_screen_stays_off(self):
+        ticket, _ = self.inside()
+        marker, log = Path(self.temp.name) / 'screen-starting', Path(self.temp.name) / 'helper.log'
+        self.assertFalse(marker.exists())
+        marker.touch()                                          # as while the screen starts
+        self.process.send_signal(signal.SIGSEGV)
+        self.restart()
+        self.assertRegex(log.read_text(), r'crashed: signal 11, place -?\d+ from main')
+        self.assertIn('screen left off', log.read_text())
+        self.assertFalse(marker.exists())
+        auth = self.unlock()
+        room = self.request('GET', '/v1/room', auth)[1]
+        self.assertFalse(room['screen'])
+        self.assertEqual(self.request('POST', '/v1/room/screen-1', auth)[0], 200)   # the owner may try again
+        friend = Friend(self.inside('Outro')[0])                # and controllers work meanwhile
+        self.until(lambda: (friend.told() or (0, 0))[1] == 1)
+
+    def test_the_screen_marker_goes_when_the_screen_ends(self):
+        viewer, got = self.watch(self.inside()[0]), [(b'', b'')]
+        while got[-1][0] is not None:
+            got.append(self.piece(viewer))
+        self.until(lambda: not (Path(self.temp.name) / 'screen-starting').exists())
 
     def test_why_there_is_no_picture(self):
         ticket, _ = self.inside()

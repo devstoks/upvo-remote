@@ -32,6 +32,7 @@ void relay_audio(const uint8_t *data, size_t size);
 /* Supplied by the helper. */
 void relay_log(const char *text, int code);
 int  relay_lease(void);                 /* takes Remote Play for the relay: RELAY_OK, or why not */
+void relay_guard(bool on);          /* on while a crash would be the screen's doing */
 bool relay_lease_kept(void);            /* renewed; false once the PS5 or its user ended it */
 void relay_release(void);
 int  relay_pin(uint32_t *pin);          /* opens the PS5's own pairing: RELAY_OK with its PIN */

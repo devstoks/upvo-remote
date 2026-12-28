@@ -1,0 +1,24 @@
+    Finished `release` profile [optimized] target(s) in 0.21s
+total 5520
+-rw-r--r-- 1 root root 5619982 Dec 28 18:52 liblink_ps5.a
+-rw-r--r-- 1 root root     816 Dec 28 18:52 link-flags
+-rw-r--r-- 1 root root    8712 Dec 28 18:52 platform-compat.o
+-rw-r--r-- 1 root root    9376 Dec 28 18:52 platform-syscalls.o
+{
+  "bytes": 4111776,
+  "sha256": "df8d652731649050b5bb5e50ada0bf24d3da7a6fd3ddd5f457f585bd21f86615",
+  "entry": "0x1f18dc",
+  "needed": [
+    "libSceRegMgr.sprx",
+    "libSceUserService.sprx",
+    "libSceRemoteplay.sprx",
+    "libSceNetCtl.sprx",
+    "libSceIpmi.sprx",
+    "libSceAppInstUtil.sprx",
+    "libScePad.sprx",
+    "libkernel_web.sprx",
+    "libSceLibcInternal.sprx",
+    "libSceNet.sprx"
+  ],
+  "execution_verified": false
+}

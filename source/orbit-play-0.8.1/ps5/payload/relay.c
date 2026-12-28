@@ -23,8 +23,8 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct viewer viewers[VIEWERS];
 static struct packet *header, *sound;       /* what a decoder needs before anything else */
 static int state, reason, watching;
-static bool running, want_key, stopping;
-static double last_viewer, last_key;
+static bool running, want_key, stopping, risky;
+static double last_viewer, last_key, live_since;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
 
@@ -79,7 +79,7 @@ static void look(const uint8_t *data, size_t size, bool *set, bool *key) {
 
 void relay_live(void) {
     pthread_mutex_lock(&lock);
-    if (running && state == RELAY_STARTING) { become(RELAY_LIVE, RELAY_OK); relay_log("screen: live", 0); }
+    if (running && state == RELAY_STARTING) { live_since = now(); become(RELAY_LIVE, RELAY_OK); relay_log("screen: live", 0); }
     pthread_mutex_unlock(&lock);
 }
 bool relay_video(const uint8_t *data, size_t size) {
@@ -134,8 +134,10 @@ static void *watch_over(void *unused) {
         pthread_mutex_lock(&lock);
         if (!watching) { pthread_mutex_unlock(&lock); return NULL; }
         if (present()) last_viewer = now();
-        bool leave = stopping || now() - last_viewer > RELAY_LINGER;
+        bool leave = stopping || now() - last_viewer > RELAY_LINGER, proven = risky && state == RELAY_LIVE && now() - live_since > 10;
+        if (proven) risky = false;
         pthread_mutex_unlock(&lock);
+        if (proven) relay_guard(false);
         if (leave || !relay_lease_kept()) source_stop();
     }
 }
@@ -144,11 +146,14 @@ static void *run(void *unused) {
     int why = relay_lease();
     if (why == RELAY_OK) {
         pthread_t keeper;
-        pthread_mutex_lock(&lock); watching = 1; pthread_mutex_unlock(&lock);
+        /* Until it has worked for a while, a helper that ends here starts again with the screen off. */
+        relay_guard(true);
+        pthread_mutex_lock(&lock); watching = 1; risky = true; pthread_mutex_unlock(&lock);
         bool kept = !pthread_create(&keeper, NULL, watch_over, NULL);
         why = kept ? source_run() : RELAY_CONNECTION;
         pthread_mutex_lock(&lock); watching = 0; pthread_mutex_unlock(&lock);
         if (kept) pthread_join(keeper, NULL);
+        relay_guard(false);
         relay_release();
     }
     pthread_mutex_lock(&lock);

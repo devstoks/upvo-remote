@@ -37,6 +37,6 @@ o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos da
 - Os apps de rede de casa usam HTTP sem criptografia; de longe tudo passa cifrado pelo Orbit Link.
 - Contas de dono em vários aparelhos: hoje dono é quem tem o código de confiança do PS5.
 
-## Não testado em PS5 real (0.9.0)
+## Não testado em PS5 real (0.9.1)
 O PS5 aceitar o Uso Remoto vindo dele mesmo, que é a base da tela para todos, e quanto isso pesa no console. Aprovação na página do console, transmissão de um amigo junto com o dono jogando na TV, e o helper mantendo
 credenciais elevadas enquanto há controles virtuais.

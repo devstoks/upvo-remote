@@ -16,6 +16,7 @@
 #include <poll.h>
 #include <pthread.h>
 #include <signal.h>
+#include <ucontext.h>
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -237,6 +238,15 @@ static bool pair_user_matches(void) {
     struct sf_user current;
     return !sf_user(&current) && current.id==pairing.user.id &&
         current.slot==pairing.user.slot && current.account==pairing.user.account;
+}
+/* The PS5's own default stack is small. */
+static int roomy_thread(pthread_t *thread, void *(*work)(void *)) {
+    pthread_attr_t attributes; int e = pthread_attr_init(&attributes);
+    if (e) return e;
+    pthread_attr_setstacksize(&attributes, 1 << 19);
+    e = pthread_create(thread, &attributes, work, NULL);
+    pthread_attr_destroy(&attributes);
+    return e;
 }
 static void *pair_worker(void *unused) {
     (void)unused;
@@ -1213,7 +1223,7 @@ static void handle(int fd, const struct sockaddr_in *peer) {
             else helper_log("pairing started (live repair not used: step %d, code %d)",sf_live_step(),sf_live_error());
             char started[128];snprintf(started,sizeof started,"{\"state\":\"preparing\",%s}",live_fields(repaired));
             pthread_t thread;
-            int e=pthread_create(&thread,NULL,pair_worker,NULL);
+            int e=roomy_thread(&thread,pair_worker);
             if (e) { pairing.running=false; pairing.state=4; pairing.error=e;(void)sf_live_end();helper_log("pairing failed (code %d)",e); }
             else pthread_detach(thread);
             pthread_mutex_unlock(&pair_lock);
@@ -1264,6 +1274,13 @@ int relay_lease(void) {
     pthread_mutex_unlock(&pair_lock);
     return why;
 }
+/* Boot guard, as link_guard's: the marker is there while the screen is being started. */
+static void screen_marker(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-starting", dir); }
+void relay_guard(bool on) {
+    char path[300]; screen_marker(path);
+    if (!on) { unlink(path); return; }
+    int fd = open(path, O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, 0600); if (fd >= 0) close(fd);
+}
 bool relay_lease_kept(void) {
     pthread_mutex_lock(&pair_lock);
     bool kept = relay_pairing || (live_session.active && live_session.guest == RELAY);
@@ -1283,7 +1300,7 @@ int relay_pin(uint32_t *pin) {
     /* The pairing worker gives the live settings back when it ends, so they are its own meanwhile. */
     relay_pairing = true; live_session.active = false;
     pairing.running = true; pairing.cancel = false; pairing.error = 0; pairing.pin = 0; pairing.state = 1; pairing.user = live_session.user; pairing.guest = RELAY;
-    int e = pthread_create(&thread, NULL, pair_worker, NULL);
+    int e = roomy_thread(&thread, pair_worker);
     if (e) { pairing.running = false; pairing.state = 4; } else pthread_detach(thread);
     pthread_mutex_unlock(&pair_lock);
     for (int i = 0; !e && i < 200; i++) {
@@ -1333,6 +1350,29 @@ static void save_trust_code(void) {
 }
 /* How far a start got, for an unofficial build only: the release's log is unchanged. */
 #define START_STEP(...) do { if (*SF_BUILD) helper_log("start: " __VA_ARGS__); } while (0)
+/* A crash is written down before the PS5 ends the helper: the signal, and where in the program. */
+extern int main(void);
+static int crash_log = -1;
+static void crashed(int sig, siginfo_t *info, void *context) {
+    char line[160]; uintptr_t at = 0;
+#if defined(__FreeBSD__) && defined(__x86_64__)
+    at = (uintptr_t)((ucontext_t *)context)->uc_mcontext.mc_rip;
+#else
+    (void)context;
+#endif
+    int n = snprintf(line, sizeof line, "[%ld] crashed: signal %d, place %ld from main, address %s\n", (long)time(NULL), sig,
+                     at ? (long)(at - (uintptr_t)&main) : 0L, !info || !info->si_addr ? "none" : "given");
+    if (crash_log >= 0 && write(crash_log, line, (size_t)n) < 0) {}
+    signal(sig, SIG_DFL); raise(sig);
+}
+static void watch_for_crashes(void) {
+    char path[300], old[304]; log_paths(path, old);
+    crash_log = open(path, O_WRONLY|O_CREAT|O_APPEND|O_NOFOLLOW, 0600);
+    struct sigaction action = {0};
+    action.sa_sigaction = crashed; action.sa_flags = SA_SIGINFO; sigemptyset(&action.sa_mask);
+    const int signals[] = {SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT, SIGSYS};
+    for (size_t i = 0; i < sizeof signals / sizeof *signals; i++) sigaction(signals[i], &action, NULL);
+}
 static int open_listener(void) {
     int server=socket(AF_INET,SOCK_STREAM,0);
     if(server<0)return -1;
@@ -1383,6 +1423,15 @@ int main(void) {
     /* A start with no "stopped" line before it: the helper was ended without a clean exit, as a PS5 restart does. */
     helper_log("started " SF_VERSION SF_BUILD " on firmware %s",firmware);
     sf_notify(message);
+    watch_for_crashes();
+    char screen[300]; screen_marker(screen);
+    bool screen_crashed=!access(screen,F_OK);
+    if(screen_crashed){
+        /* The screen ended the helper, not Orbit Link: only the screen stays off, until the owner turns it on. */
+        char marker[300];link_marker(marker);unlink(marker);unlink(screen);screen_shared=false;
+        helper_log("screen left off: the helper ended while it last started");
+        sf_notify(T("Upvo remote: showing the screen to friends stopped the helper, so it is off. Friends can still play with their controllers."));
+    }
     if(link_saved()){
         char dir[256],marker[300];sf_link_directory(dir);link_marker(marker);
         if(!access(marker,F_OK)){
@@ -1395,7 +1444,12 @@ int main(void) {
         else{
             link_guard_begin();
             if(orbit_link_start(dir)){helper_log("play away from home could not start");sf_notify(T("Upvo remote could not start play away from home."));}
-            else helper_log("play away from home started");
+            else {
+                /* The friend code is ready before anyone looks for it. */
+                char code[32];
+                helper_log("play away from home started");
+                want_code(code);
+            }
         }
     }
     while(!stopping){

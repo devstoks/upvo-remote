@@ -672,6 +672,7 @@
  "Upvo remote {version} is out. It also updates the helper on your PS5.": "Upvo remote {version} is out. It also updates the helper on your PS5.",
  "Upvo remote: device paired locally.": "Upvo remote: device paired locally.",
  "Upvo remote: play away from home stopped the helper when it last started, so it is off. Turn it on again in Upvo remote at home.": "Upvo remote: play away from home stopped the helper when it last started, so it is off. Turn it on again in Upvo remote at home.",
+ "Upvo remote: showing the screen to friends stopped the helper, so it is off. Friends can still play with their controllers.": "Upvo remote: showing the screen to friends stopped the helper, so it is off. Friends can still play with their controllers.",
  "Use a name of up to 40 characters.": "Use a name of up to 40 characters.",
  "Use a name of up to {console_name} characters.": "Use a name of up to {console_name} characters.",
  "Use a private local address. Upvo remote does not connect over the internet.": "Use a private local address. Upvo remote does not connect over the internet.",
