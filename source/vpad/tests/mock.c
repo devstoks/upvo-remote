@@ -44,7 +44,7 @@ void mock_log(void) {
     static int s; int on = 1; pthread_t t;
     struct sockaddr_in at = {.sin_family = AF_INET, .sin_port = htons(3232), .sin_addr.s_addr = htonl(INADDR_LOOPBACK)};
     s = socket(AF_INET, SOCK_STREAM, 0); setsockopt(s, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
-    if (bind(s, (struct sockaddr *)&at, sizeof at) || listen(s, 8)) { perror("3232"); _exit(1); }
+    if (bind(s, (struct sockaddr *)&at, sizeof at) || listen(s, 8)) { perror("3232"); return; }
     pthread_create(&t, NULL, log_server, &s);
 }
 #ifdef PROBE

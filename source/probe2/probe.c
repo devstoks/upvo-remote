@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * Sonda 2 do Upvo remote: cria controles virtuais e deixa testá-los de uma página na rede de casa.
+ * Sonda do Upvo remote: cria controles virtuais e deixa testá-los de uma página na rede de casa.
  * Também vê se o Uso Remoto do PS5 atende de dentro do próprio console. Registro em
  * /data/upvo-sonda2.txt. Ao sair, remove os controles e devolve as credenciais. */
 #include "vpad.h"
@@ -20,7 +20,7 @@
 #include <time.h>
 #include <unistd.h>
 
-#define PORT 34181
+#define PORT 34182
 #define LIFETIME (45 * 60)
 #ifndef LOG_FILE
 #define LOG_FILE "/data/upvo-sonda2.txt"
@@ -35,7 +35,7 @@ static char recent[4096];
 static volatile sig_atomic_t stopping;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER, log_lock = PTHREAD_MUTEX_INITIALIZER;
 static struct { vpad_state state; time_t touched; int32_t user; } pads[2];
-static char code[8];
+static volatile int visited;
 
 static void say(const char *format, ...) {
     char text[400];
@@ -135,7 +135,6 @@ static void reply(int fd, const char *status, const char *type, const char *body
 }
 
 static void serve(int fd) {
-    static const char lost[] = "Abra o endereco com o codigo que apareceu na TV.";
     char request[1024], body[5000];
     struct timeval wait = {2, 0};
     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, sizeof wait);
@@ -145,11 +144,15 @@ static void serve(int fd) {
     request[n] = 0;
     int post = !strncmp(request, "POST /", 6);
     const char *path = request + (post ? 6 : 5);
-    if ((!post && strncmp(request, "GET /", 5)) || strncmp(path, code, strlen(code)) || (path[strlen(code)] != '/' && path[strlen(code)] != ' ')) {
-        reply(fd, "404 Not Found", "text/plain", lost, sizeof lost - 1);
+    if (!post && strncmp(request, "GET /", 5)) return;
+    path--;
+    /* Um site aberto no mesmo navegador não aperta botões aqui: só a própria página. */
+    const char *origin = strstr(request, "\r\nOrigin: http://"), *host = strstr(request, "\r\nHost: ");
+    if (strstr(request, "\r\nOrigin: ") && (!origin || !host || strncmp(origin + 17, host + 8, strcspn(host + 8, "\r") + 1))) {
+        reply(fd, "403 Forbidden", "text/plain", "nao", 3);
         return;
     }
-    path += strlen(code);
+    visited = 1;
     int slot = 0, value = 0;
     unsigned buttons = 0, lx = 128, ly = 128;
     if (!post) {
@@ -177,37 +180,49 @@ static void serve(int fd) {
     reply(fd, "200 OK", "text/plain", "ok", 2);
 }
 
+/* Aberta de novo: a que já estava rodando remove seus controles e dá lugar a esta. */
+static void replace_running(void) {
+    struct sockaddr_in at = {.sin_family = AF_INET, .sin_port = htons(PORT)};
+    const char quit[] = "POST /quit HTTP/1.1\r\n\r\n";
+    char answer[64];
+    at.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (!connect(fd, (struct sockaddr *)&at, sizeof at) && write(fd, quit, sizeof quit - 1) > 0) { (void)!read(fd, answer, sizeof answer); sleep(2); }
+    close(fd);
+}
+
 static void stop(int number) { (void)number; stopping = 1; }
 
 int main(void) {
     char firmware[16] = "", address[16] = "", text[256];
     struct sockaddr_in at = {.sin_family = AF_INET, .sin_port = htons(PORT)};
     int on = 1;
-    unsigned random = 0;
+    signal(SIGPIPE, SIG_IGN);
+    replace_running();
     file = fopen(LOG_FILE, "w");
     probe_firmware(firmware);
-    int source = open("/dev/urandom", O_RDONLY);
-    if (source < 0 || read(source, &random, sizeof random) != sizeof random) random = (unsigned)time(NULL) * 7919u;
-    if (source >= 0) close(source);
-    snprintf(code, sizeof code, "%04u", random % 10000);
-    signal(SIGTERM, stop); signal(SIGINT, stop); signal(SIGPIPE, SIG_IGN);
-    say("sonda 2 do Upvo remote, firmware %s", firmware);
+    signal(SIGTERM, stop); signal(SIGINT, stop);
+    say("sonda do Upvo remote, firmware %s", firmware);
     int server = socket(AF_INET, SOCK_STREAM, 0);
     setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &on, sizeof on);
     if (probe_address(address) || bind(server, (struct sockaddr *)&at, sizeof at) || listen(server, 16)) {
         say("não consegui abrir a página (errno %d)", errno);
-        probe_notify("Sonda 2: o PS5 precisa estar na rede de casa, e a sonda aberta uma vez so.");
+        probe_notify("Sonda: o PS5 precisa estar na rede de casa, e nada mais usando a porta 34182.");
         return 1;
     }
     list_users();
     check_remote_play("127.0.0.1");
     check_remote_play(address);
-    snprintf(text, sizeof text, "Sonda 2 do Upvo remote. Abra no celular ou no Mac:\nhttp://%s:%d/%s", address, PORT, code);
+    snprintf(text, sizeof text, "Sonda do Upvo remote. Abra no celular ou no Mac:\nhttp://%s:%d", address, PORT);
     probe_notify(text);
     pthread_t thread;
+    time_t remind = time(NULL) + 15;
+    int reminders = 0;
     pthread_create(&thread, NULL, feeder, NULL);
     for (time_t end = time(NULL) + LIFETIME; !stopping && time(NULL) < end;) {
         struct pollfd wait = {server, POLLIN, 0};
+        /* O endereço volta à TV a cada 15 s até alguém abrir a página. */
+        if (!visited && reminders < 20 && time(NULL) >= remind) { probe_notify(text); remind = time(NULL) + 15; reminders++; }
         if (poll(&wait, 1, 500) != 1) continue;
         int fd = accept(server, NULL, NULL);
         if (fd < 0) continue;
@@ -219,7 +234,7 @@ int main(void) {
     vpad_stop();
     close(server);
     say("fim: controles removidos");
-    probe_notify("Sonda 2: encerrada, controles removidos.");
+    probe_notify("Sonda: encerrada, controles removidos.");
     if (file) fclose(file);
     return 0;
 }

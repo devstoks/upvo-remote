@@ -15,7 +15,7 @@ também tem uma chave secreta própria, e é ela que o PS5 confere. Assim ningu�
 As permissões são conferidas no PS5, nunca só no app de quem entrou.
 
 ## Etapas
-1. **Controles virtuais no 14.23** (`releases/upvo-sonda-2.elf`): sem isso não há sala.
+1. **Controles virtuais no 14.23** (`releases/upvo-sonda-3.elf`): sem isso não há sala.
 2. **Sala no helper**: nomes, papéis, pedidos, permissões, expulsar.
 3. **Telas**: conta, pedido de entrada, ícones das pessoas com permissões, no Mac, Windows e Android.
 4. **Entrada dos amigos**: controle, teclado e mouse de cada um viram um controle próprio.
