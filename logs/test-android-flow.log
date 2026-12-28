@@ -1,0 +1,26 @@
+ok  endereço da internet -> address
+ok  código errado -> code
+ok  confiança: ativado=true uso remoto=true
+ok  jogar antes de parear -> not_paired
+ok  pareamento: PIN recebido do helper
+ok  rota em casa
+ok  sessão aberta e encerrada em casa
+ok  jogar fora de casa ativado
+ok  ativar de novo não quebra
+ok  rota fora de casa pelo Orbit Link
+ok  sessão renovada pelo túnel
+ok  outro perfil no PS5 -> user_changed
+ok  cancelar a busca -> cancelled
+ok  fora de casa desativado -> unreachable
+TUDO OK
+--- log do helper
+[1798473352] started 0.8.1 on firmware 14.23
+[1798473354] trust code: a wrong code was refused
+[1798473354] trust code: a computer was trusted
+[1798473354] trusted computers: a computer was saved
+[1798473354] pairing started (live repair on)
+[1798473355] pairing cancelled (code 0)
+[1798473355] stream started (live repair on, 0 ms)
+[1798473355] stream ended by the computer after 0 s
+[1798473356] stream started (live repair on, 0 ms)
+[1798473367] stream ended by the computer after 11 s

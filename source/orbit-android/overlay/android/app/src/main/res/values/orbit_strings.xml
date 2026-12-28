@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textos do Orbit Mobile, só em português -->
+<resources>
+    <string name="orbit_title" translatable="false">Orbit Mobile</string>
+    <string name="orbit_intro" translatable="false">No PS5, deixe o helper do Orbit Play aberto e o perfil certo logado. Conecte o celular ao mesmo Wi-Fi e digite o que aparece no aviso do PS5.</string>
+    <string name="orbit_host" translatable="false">IP do PS5, como 192.168.0.42</string>
+    <string name="orbit_code" translatable="false">Código de 6 dígitos</string>
+    <string name="orbit_pair" translatable="false">Conectar e parear</string>
+    <string name="orbit_paired" translatable="false">Pareado com o PS5 em %1$s.</string>
+    <string name="orbit_away_on" translatable="false">Jogar fora de casa: ligado.</string>
+    <string name="orbit_away_off" translatable="false">Jogar fora de casa: desligado. Ligue estando no Wi-Fi de casa.</string>
+    <string name="orbit_play" translatable="false">Jogar</string>
+    <string name="orbit_away_enable" translatable="false">Ligar jogar fora de casa</string>
+    <string name="orbit_away_disable" translatable="false">Desligar jogar fora de casa</string>
+    <string name="orbit_settings" translatable="false">Imagem, controles e áudio</string>
+    <string name="orbit_again" translatable="false">Parear de novo</string>
+    <string name="orbit_cancel" translatable="false">Cancelar</string>
+    <string name="orbit_away_done" translatable="false">Pronto. Fora de casa, deixe o PS5 ligado (não em repouso) com o helper aberto e toque em Jogar.</string>
+
+    <string name="orbit_step_finding" translatable="false">Procurando o PS5…</string>
+    <string name="orbit_step_trusting" translatable="false">Confirmando o código…</string>
+    <string name="orbit_step_preparing" translatable="false">Preparando o pareamento no PS5…</string>
+    <string name="orbit_step_registering" translatable="false">Pareando…</string>
+    <string name="orbit_step_link_ps5" translatable="false">Configurando o PS5 para jogar fora de casa…</string>
+    <string name="orbit_step_link_phone" translatable="false">Adicionando este celular…</string>
+    <string name="orbit_step_away_searching" translatable="false">Fora do Wi-Fi de casa. Procurando o PS5 pela internet…</string>
+    <string name="orbit_step_away_connecting" translatable="false">PS5 encontrado. Abrindo a conexão direta. No 4G/5G pode levar até um minuto…</string>
+
+    <string name="orbit_error_unreachable" translatable="false">O PS5 não respondeu. Confira se ele está ligado, com o helper aberto, e se o celular está no mesmo Wi-Fi.</string>
+    <string name="orbit_error_protocol" translatable="false">O que respondeu nesse endereço não é um helper compatível do Orbit Play.</string>
+    <string name="orbit_error_address" translatable="false">Digite o IP local do PS5, como 192.168.0.42.</string>
+    <string name="orbit_error_code" translatable="false">Código incorreto. Use os 6 dígitos que o PS5 mostra agora.</string>
+    <string name="orbit_error_rate_limit" translatable="false">Muitas tentativas. Espere um minuto.</string>
+    <string name="orbit_error_locked" translatable="false">O PS5 não reconhece mais este celular. Pareie de novo.</string>
+    <string name="orbit_error_inactive" translatable="false">Entre no seu perfil no PS5 e tente de novo.</string>
+    <string name="orbit_error_account" translatable="false">Este perfil ainda não tem o Uso Remoto configurado. Configure pelo app do Mac primeiro.</string>
+    <string name="orbit_error_user_changed" translatable="false">O perfil aberto no PS5 não é o que foi pareado. Troque de perfil no PS5 ou pareie de novo.</string>
+    <string name="orbit_error_busy" translatable="false">O PS5 está pareando ou transmitindo para outro aparelho. Pare lá e tente de novo.</string>
+    <string name="orbit_error_register" translatable="false">O PS5 recusou o pareamento. Confira Configurações → Sistema → Uso Remoto e mantenha o perfil aberto.</string>
+    <string name="orbit_error_timeout" translatable="false">O pareamento demorou demais. Tente de novo; se repetir, reinicie o helper.</string>
+    <string name="orbit_error_link_setup" translatable="false">Não deu para configurar o jogo fora de casa. Confira a internet do PS5 e do celular.</string>
+    <string name="orbit_error_link_removed" translatable="false">Este celular não está mais na rede do PS5. Em casa, ligue de novo o jogo fora de casa.</string>
+    <string name="orbit_error_away_offline" translatable="false">O PS5 está fora do ar. Ele precisa estar ligado, com internet e com o helper aberto.</string>
+    <string name="orbit_error_away_blocked" translatable="false">O PS5 está no ar, mas esta rede ou o roteador de casa bloqueia a conexão direta. Tente outra rede.</string>
+    <string name="orbit_error_away_unreachable" translatable="false">Sem acesso ao servidor do Orbit Link. Confira a internet do celular.</string>
+    <string name="orbit_error_link_ports" translatable="false">Outro app do celular está usando uma porta do Uso Remoto. Feche-o e tente de novo.</string>
+    <string name="orbit_error_link_failed" translatable="false">O Orbit Link não iniciou neste celular.</string>
+    <string name="orbit_error_other" translatable="false">Não deu certo (erro: %1$s).</string>
+</resources>

@@ -1,0 +1,188 @@
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 266363ea..cd1a1e1d 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -26,11 +26,12 @@ android {
+     compileSdk 36
+     ndkVersion '26.1.10909125'
+     defaultConfig {
+-        applicationId "io.github.yazanj082.momiji"
++        applicationId "io.github.devstoks.orbitmobile"
++        ndk { abiFilters "arm64-v8a" }
+         minSdk 24
+         targetSdk 36
+-        versionCode 33
+-        versionName "1.2.1"
++        versionCode 1
++        versionName "0.1.0-exp1"
+         externalNativeBuild {
+             cmake {
+                 // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),
+diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
+index 76217e83..8d86a50e 100644
+--- a/android/app/src/main/AndroidManifest.xml
++++ b/android/app/src/main/AndroidManifest.xml
+@@ -56,11 +56,21 @@
+             android:exported="true">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+-                <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+             </intent-filter>
+         </activity>
+ 
++        <!-- The app's start: pairing and playing through the Orbit Play helper -->
++        <activity android:name=".orbit.OrbitActivity"
++            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|screenLayout"
++            android:windowSoftInputMode="adjustResize"
++            android:exported="true">
++            <intent-filter>
++                <action android:name="android.intent.action.MAIN" />
++                <category android:name="android.intent.category.LAUNCHER" />
++            </intent-filter>
++        </activity>
++
+         <!-- Enabled in the settings to make Chiaki the home screen, so a TV box starts into it -->
+         <activity-alias
+             android:name=".main.HomeActivity"
+diff --git a/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt b/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt
+index f489f490..65135bc5 100644
+--- a/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt
++++ b/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt
+@@ -73,7 +73,9 @@ data class ConnectInfo(
+ 	/** Makes the console send adaptive trigger effects and haptics for a DualSense */
+ 	val enableDualSense: Boolean = false,
+ 	/** Connects through PSN to the console with this id instead of to host, see [HolepunchDevice.uid] */
+-	val psnConsoleUid: ByteArray? = null
++	val psnConsoleUid: ByteArray? = null,
++	/** Paired through the Orbit Play helper, which has to hold a lease while streaming */
++	val orbit: Boolean = false
+ ): Parcelable
+ 
+ private class ChiakiNative
+diff --git a/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt b/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt
+index 1e155fc2..40145aa3 100644
+--- a/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt
++++ b/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt
+@@ -14,7 +14,11 @@ import com.metallic.chiaki.common.LogManager
+ import com.metallic.chiaki.common.PsnAccount
+ import com.metallic.chiaki.lib.*
+ import com.metallic.chiaki.regist.PsnAuth
++import com.metallic.chiaki.orbit.OrbitException
++import com.metallic.chiaki.orbit.OrbitFlow
++import com.metallic.chiaki.orbit.OrbitPreferences
+ import java.io.IOException
++import java.util.concurrent.Executors
+ import kotlin.concurrent.thread
+ 
+ sealed class StreamState
+@@ -86,6 +90,14 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 
+ 	private val audioRouting = AudioRouting(input.context, input.preferences.controllerHeadphones) { session?.let { applyAudioRouting(it) } }
+ 
++	private val orbitPreferences = if(connectInfo.orbit) OrbitPreferences(input.context.applicationContext) else null
++	private val orbitLease = orbitPreferences?.lease(connectInfo.host)
++	/** Opens and closes the lease in order, as both wait for the console */
++	private val orbitExecutor = if(connectInfo.orbit) Executors.newSingleThreadExecutor() else null
++	/** Counts the starts, so that one that was superseded stops (main thread only) */
++	private var orbitAttempt = 0
++	private var orbitConnecting = false
++
+ 	private var surfaceTexture: SurfaceTexture? = null
+ 	private var surface: Surface? = null
+ 
+@@ -119,6 +131,8 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 			psnConnection = null
+ 		}
+ 		psnConnecting = false
++		orbitAttempt++
++		orbitConnecting = false
+ 		resumeWhenStopped = false
+ 		session?.let {
+ 			if(inBackground)
+@@ -153,6 +167,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 			}
+ 		}
+ 		session = null
++		orbitExecutor?.execute { orbitLease?.close() }
+ 		_state.value = StreamStateIdle
+ 		dualSenseFeedback?.reset()
+ 		controllerLights?.close()
+@@ -169,6 +184,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 	fun release()
+ 	{
+ 		shutdown()
++		orbitExecutor?.shutdown()
+ 		dualSenseFeedback?.close()
+ 		audioRouting.close()
+ 	}
+@@ -211,7 +227,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 
+ 	fun resume()
+ 	{
+-		if(session != null || psnConnecting)
++		if(session != null || psnConnecting || orbitConnecting)
+ 			return
+ 		if(stoppingInBackground > 0)
+ 		{
+@@ -226,6 +242,14 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 			connectPsn(psnConsoleUid)
+ 			return
+ 		}
++		if(connectInfo.orbit)
++			connectOrbit()
++		else
++			startNewSession()
++	}
++
++	private fun startNewSession()
++	{
+ 		try
+ 		{
+ 			startSession(Session(connectInfo, logManager.createNewFile().file.absolutePath, logVerbose))
+@@ -236,6 +260,34 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 		}
+ 	}
+ 
++	private fun connectOrbit()
++	{
++		val attempt = ++orbitAttempt
++		orbitConnecting = true
++		_state.value = StreamStateConnecting
++		orbitExecutor?.execute {
++			try
++			{
++				// Runs already, unless Android ended the app's process behind the stream
++				if(connectInfo.host == OrbitFlow.LOOPBACK)
++					orbitPreferences?.engine()
++				orbitLease?.open()
++			}
++			catch(e: OrbitException)
++			{
++				// The console may stream without it; if not, the session says why
++				Log.w(TAG, "No lease from the Orbit Play helper: ${e.code}")
++			}
++			mainHandler.post {
++				if(attempt == orbitAttempt)
++				{
++					orbitConnecting = false
++					startNewSession()
++				}
++			}
++		}
++	}
++
+ 	private fun startSession(session: Session)
+ 	{
+ 		_state.value = StreamStateConnecting
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+index 833f1531..7cc0629f 100644
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+-    <string name="app_name" translatable="false">Momiji</string>
++    <string name="app_name" translatable="false">Orbit Mobile</string>
+     <string name="title_settings">Settings</string>
+     <string name="alert_message_standby_wakeup">The console is in rest mode. Wake it up and connect as soon as it\'s ready, instead of connecting right away?</string>
+     <string name="alert_message_session_create_error">Failed to create Session: %s</string>

@@ -1,0 +1,15 @@
+[package]
+name = "link-android"
+description = "Orbit Link inside the Orbit Play Android app"
+license = "GPL-3.0-or-later"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "orbit_link"
+crate-type = ["cdylib"]
+
+[dependencies]
+link-core.workspace = true
+jni = { version = "0.21", default-features = false }

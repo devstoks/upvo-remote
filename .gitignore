@@ -5,3 +5,5 @@ source/orbit-play-0.8.1/ps5/build/
 source/orbit-play-0.8.1/link/target/
 __pycache__/
 /logs/console/
+source/orbit-android/.work/
+*.jks

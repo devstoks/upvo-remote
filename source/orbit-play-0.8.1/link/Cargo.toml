@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/link-proto", "crates/link-core", "crates/link-node", "crates/link-server", "crates/link-ps5"]
+members = ["crates/link-proto", "crates/link-core", "crates/link-node", "crates/link-server", "crates/link-ps5", "crates/link-android"]
 
 [workspace.package]
 version = "0.8.1"
