@@ -803,7 +803,7 @@ class ServiceTests(unittest.TestCase):
 
     def test_the_shortcut_options_only_go_with_play(self):
         for arguments in (['--game', 'PPSA02222'], ['--power-off']):
-            result = subprocess.run([sys.executable, '-m', 'orbit_play', '--headless', '--no-open', *arguments],
+            result = subprocess.run([sys.executable, '-m', 'orbit_play', *arguments],
                                     cwd=Path(__file__).resolve().parent.parent, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 2)
             self.assertIn('go with --play', result.stderr)

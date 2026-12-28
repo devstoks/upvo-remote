@@ -1,0 +1,10 @@
+Upvo remote para Mac (Apple Silicon, macOS 15 ou mais novo)
+
+1. Dê dois cliques no zip e arraste "Upvo remote.app" para Aplicativos.
+2. Abra o app. Ele não tem assinatura paga da Apple; se o Mac bloquear, vá em
+   Ajustes do Sistema > Privacidade e Segurança e clique em "Abrir Mesmo Assim".
+3. Permita o acesso à rede local quando o Mac pedir. Sem isso ele não acha o PS5.
+
+CONECTAR AO PS5
+Configuração do console > IP do PS5 > Iniciar auxiliar no PS5 > código da TV > Parear > Jogar.
+Este app é separado do Orbit Play: pareie uma vez.

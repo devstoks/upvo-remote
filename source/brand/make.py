@@ -58,3 +58,20 @@ if __name__=='__main__':
     a,x=text('Upvo',600,64,196,202,'#F6F2FC'); b,x2=text('remote',300,64,x+13,202,'#CDB4FF')
     png('banner.png',svg(640,360,f'<rect width="640" height="360" fill="url(#t)"/><g transform="translate({(640-x2-100)/2} 0)"><g transform="translate(100 140) scale(.82)">{mark()}</g>{a}{b}</g>'),640)
     landscape(1586,992).save('bitpress-background.png'); landscape(900,1950,11).resize((720,1560)).save('background-phone.webp',quality=82)
+    # Peças do app nativo: a fonte em pesos fixos (o Qt não escolhe peso em fonte variável em todo sistema) e os ícones de linha.
+    import os
+    os.makedirs('fonts',exist_ok=True); os.makedirs('icons',exist_ok=True)
+    for name,wght in (('Light',300),('Regular',400),('SemiBold',600)):
+        f=instantiateVariableFont(TTFont('Outfit.ttf'),{'wght':wght}); family='Outfit' if name=='Regular' else 'Outfit '+name
+        for r in list(f['name'].names):
+            if r.nameID in (16,17,21,22,25): f['name'].removeNames(nameID=r.nameID)
+        for i,v in ((1,family),(2,'Regular'),(3,f'Upvo;{family}'),(4,family),(6,'Outfit-'+name)): f['name'].setName(v,i,3,1,0x409); f['name'].setName(v,i,1,0,0)
+        f['OS/2'].usWeightClass=wght if name!='SemiBold' else 600; f.save(f'fonts/Outfit-{name}.ttf')
+    LINE={'home':'<path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+     'console':'<rect x="3" y="5" width="18" height="11" rx="2.5"/><path d="M8 20h8M12 16v4"/>',
+     'playback':'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+     'controls':'<path d="M7 7h10a5 5 0 0 1 4.900 6l-.6 3a2.600 2.600 0 0 1-4.600 1L15 15H9l-1.700 2a2.600 2.600 0 0 1-4.600-1l-.6-3A5 5 0 0 1 7 7z"/><path d="M8 9.500v3M6.500 11h3M15.500 10v.01M17.500 12v.01"/>',
+     'settings':'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+     'arrow':'<path d="M9 6l6 6-6 6"/>','down':'<path d="M6 9l6 6 6-6"/>','up':'<path d="M6 15l6-6 6 6"/>','globe':'<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17c-5-5-5-12 0-17"/>'}
+    for name,body in LINE.items():
+        png(f'icons/{name}.png',f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#F8F5FF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">{body}</svg>',96)

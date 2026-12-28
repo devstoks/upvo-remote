@@ -67,7 +67,6 @@ def main():
                 raise RuntimeError('The patched native engine is missing; run make setup.')
             from chiaki_py.gui import StreamDisplay
             from dualsense_py.backends import SDL3Backend
-            from PyQt6.QtWebEngineWidgets import QWebEngineView
             import miniaudio
             import sdl3
             from .settings import native, defaults

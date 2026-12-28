@@ -1,4 +1,4 @@
-"""Bit Press surfaces shared by the native player and its controls guide."""
+"""Surfaces shared by the native player and its controls guide."""
 import sys
 
 from PyQt6.QtCore import Qt
@@ -20,18 +20,19 @@ _font_family = None
 def pixel_font(size, bold=False):
     global _font_family
     if _font_family is None:
-        font_id = QFontDatabase.addApplicationFont(str(ROOT / 'web/fonts/Outfit.ttf'))
-        families = QFontDatabase.applicationFontFamilies(font_id)
-        _font_family = families[0] if families else 'monospace'
-    font = QFont(_font_family)
+        families = []
+        for name in ('Regular', 'SemiBold'):
+            number = QFontDatabase.addApplicationFont(str(ROOT / f'assets/fonts/Outfit-{name}.ttf'))
+            families += QFontDatabase.applicationFontFamilies(number)
+        _font_family = families if len(families) == 2 else ['sans-serif'] * 2
+    font = QFont(_font_family[bool(bold)])
     font.setPixelSize(size)
-    font.setBold(bold)
     return font
 
 
 def logo(size, parent=None):
     label = QLabel(parent)
-    label.setPixmap(QPixmap(str(ROOT / 'web/brand/orbit-mark.png')).scaled(
+    label.setPixmap(QPixmap(str(ROOT / 'assets/brand/orbit-mark.png')).scaled(
         size, size, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
     label.setFixedSize(size, size)
     return label
@@ -39,12 +40,12 @@ def logo(size, parent=None):
 
 BUTTON_STYLE = f'''
     QPushButton {{ color: {CREAM}; background: transparent; border: 1px solid #3B2F4C;
-        padding: 8px 14px; }}
+        padding: 8px 14px; border-radius: 11px; }}
     QPushButton:hover, QPushButton:checked {{ color: {YELLOW}; border-color: {YELLOW}; }}
     QPushButton:focus {{ border: 1px solid {CREAM}; background: #100A19; }}
-    QPushButton#resume {{ background: {YELLOW}; color: {INK}; border: 2px solid {YELLOW}; }}
+    QPushButton#resume {{ background: #873BFF; color: white; border: 2px solid #873BFF; }}
     QPushButton#resume:focus {{ border: 2px solid {CREAM}; }}
-    QPushButton#resume:hover {{ background: {CREAM}; }}
+    QPushButton#resume:hover {{ background: #7A2FF0; }}
 '''
 
 
@@ -89,11 +90,11 @@ class ControlsGuide(QDialog):
         super().__init__(parent)
         keymap = keymap or default_keymap()
         self.setWindowTitle('Upvo remote · ' + tr('Controls'))
-        self.setWindowIcon(QIcon(str(ROOT / 'web/brand/icon.png')))
+        self.setWindowIcon(QIcon(str(ROOT / 'assets/brand/icon.png')))
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
         self.setStyleSheet(f'QDialog {{ background: {INK}; }} QLabel {{ color: {CREAM}; }}' + BUTTON_STYLE)
-        self.texture = QPixmap(str(ROOT / 'web/brand/bitpress-background.png'))
+        self.texture = QPixmap(str(ROOT / 'assets/brand/bitpress-background.png'))
         self.setFont(pixel_font(19))
         layout = QVBoxLayout(self)
         layout.setContentsMargins(54, 30, 54, 30)
@@ -122,7 +123,7 @@ class ControlsGuide(QDialog):
             for row, (key, action) in enumerate(rows):
                 key_label = QLabel(key)
                 key_label.setObjectName('key')
-                key_label.setStyleSheet('background: #100A19; padding: 6px 8px;')
+                key_label.setStyleSheet('background: rgba(255,255,255,30); border-radius: 9px; padding: 6px 10px;')
                 grid.addWidget(key_label, row, 0)
                 action_label = QLabel(action)
                 action_label.setStyleSheet(f'color: {MUTED};')

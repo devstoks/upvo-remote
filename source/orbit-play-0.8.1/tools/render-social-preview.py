@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # The rendered card belongs to the public repository next to this one.
 PUBLIC = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT.parent / 'orbit-play'
 app = QGuiApplication([])
-QFontDatabase.addApplicationFont(str(ROOT / 'app/web/fonts/Outfit.ttf'))
+QFontDatabase.addApplicationFont(str(ROOT / 'assets/fonts/Outfit.ttf'))
 renderer = QSvgRenderer(str(ROOT / 'assets/social-preview.svg'))
 if not renderer.isValid():
     raise SystemExit('Invalid social preview SVG')

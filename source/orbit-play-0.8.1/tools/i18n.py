@@ -3,9 +3,6 @@
 
 The English text is the key (see app/orbit_play/i18n.py). Phrases come from:
 
-  app/web/index.html    elements marked data-i18n (their inner HTML, as one line) and the
-                        aria-label, placeholder, title and alt of any element
-  app/web/app.js        t('…') and N('…')
   app/orbit_play/*.py   tr('…') and N_('…')
   ps5/web/*.html        elements marked data-i18n
   ps5/payload/main.c    T("…") and N_("…")
@@ -101,8 +98,6 @@ def python_phrases(path):
 
 def collect():
     phrases = []
-    phrases += page_phrases(ROOT / 'app/web/index.html')
-    phrases += script_phrases(ROOT / 'app/web/app.js', ('t', 'N'))
     for path in sorted((ROOT / 'app/orbit_play').glob('*.py')):
         phrases += python_phrases(path)
     for path in sorted((ROOT / 'ps5/web').glob('*.html')):

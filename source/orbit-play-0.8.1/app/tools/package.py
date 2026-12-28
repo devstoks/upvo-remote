@@ -58,9 +58,9 @@ def collect_notices(notices):
     notices.mkdir(parents=True)
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(ROOT / name, notices / name)
-    font_notices = notices / "third_party/pixelify-sans"
+    font_notices = notices / "third_party/outfit"
     font_notices.mkdir(parents=True)
-    shutil.copy2(ROOT / "web/fonts/OFL.txt", font_notices / "OFL.txt")
+    shutil.copy2(ROOT / "assets/fonts/OFL.txt", font_notices / "OFL.txt")
     helper_notices = notices / "third_party/orbit-play-ps5"
     helper_notices.mkdir(parents=True)
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
@@ -71,10 +71,10 @@ def collect_notices(notices):
     for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
         shutil.copy2(REPOSITORY / "link" / name, link_notices / name)
     # The Qt wheels carry only Qt's LGPL text; tools/qt-notices.py collects the
-    # notices of the code inside Qt and Qt WebEngine's Chromium for this Qt version.
+    # notices of the code inside Qt for this Qt version.
     qt = metadata.version("PyQt6-Qt6")
     qt_notices = ROOT / "licenses" / f"qt-{qt}-notices.txt"
-    if metadata.version("PyQt6-WebEngine-Qt6") != qt or not qt_notices.is_file():
+    if not qt_notices.is_file():
         raise SystemExit(f"No third-party notices for Qt {qt}: run tools/qt-notices.py and commit the result")
     (notices / "third_party/qt").mkdir(parents=True)
     shutil.copy2(qt_notices, notices / "third_party/qt" / qt_notices.name)

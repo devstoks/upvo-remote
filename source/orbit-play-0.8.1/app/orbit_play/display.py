@@ -591,7 +591,7 @@ class Display(StreamDisplay):
         # A copy started with --state-dir names its folder, so each PS5's window can be told apart.
         name = copy_name(state_dir)
         self.window.setWindowTitle('Upvo remote Player' + (f' · {name}' if name else ''))
-        self.window.setWindowIcon(QIcon(str(ROOT / 'web/brand/icon.png')))
+        self.window.setWindowIcon(QIcon(str(ROOT / 'assets/brand/icon.png')))
         self.window.setStyleSheet('''
             QStatusBar { background: #050407; color: #F6F2FC; }
             QStatusBar::item { border: none; }

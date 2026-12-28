@@ -1,6 +1,6 @@
 """Keyboard and mouse layout for the player: PS5 actions, key names and validation.
 
-Key names are shared with the interface (web/app.js) and mapped to Qt keys in
+Key names are shared with the interface (window.py) and mapped to Qt keys in
 inputs.py. Each action takes at most three keys or mouse buttons, and a key or
 button belongs to one action at most. F1 always opens the controls guide and
 F2 always switches mouse aiming, so neither can be assigned.

@@ -19,7 +19,11 @@ Avisos completos de terceiros: `source/orbit-play-0.8.1/**/THIRD_PARTY_NOTICES.m
 ## O que esta versão muda
 - Helper compatível com o firmware 14.23, com registro das etapas de partida.
 - App Android com pareamento pelo helper e jogo fora de casa sem PSN.
+- Interface nativa própria no computador (Qt), no lugar da página web, sem Qt WebEngine.
 - Nome, ícone, cores e fonte próprios.
+
+Os apps de Mac e Windows usam, sem alteração, o motor de vídeo, o SDL, o Python, o Qt e o Orbit Link compilados
+nas versões oficiais do Orbit Play 0.8.1; o código-fonte deles está em `orbit-play-0.8.1-third-party-source.tar`, na página dessa versão.
 
 Esta versão segue as mesmas licenças: o código-fonte completo acompanha toda distribuição.
 

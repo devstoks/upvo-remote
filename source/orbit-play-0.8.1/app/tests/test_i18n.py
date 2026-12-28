@@ -1,18 +1,15 @@
 """The interface language: catalogues keyed by the English text, as in Orbit Store."""
 import ast
-import http.client
 import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
-import threading
 import unittest
 from unittest.mock import patch
 
 from orbit_play import i18n
 from orbit_play.helper import FlowError
-from orbit_play.server import Server
 from orbit_play.service import Service
 from orbit_play.storage import Store
 
@@ -97,32 +94,6 @@ class CatalogueTests(unittest.TestCase):
             finally:
                 service.close()
 
-    def test_the_pages_get_their_catalogue_and_translated_names(self):
-        with tempfile.TemporaryDirectory() as folder:
-            service = Service(Store(folder))
-            server = Server(service, 0)
-            thread = threading.Thread(target=server.serve_forever, daemon=True)
-            thread.start()
-            try:
-                service.follow_system(['de'])
-                def get(path, token=server.token):
-                    connection = http.client.HTTPConnection('127.0.0.1', server.server_port, timeout=5)
-                    connection.request('GET', path, headers={'Authorization': 'Bearer ' + token})
-                    response = connection.getresponse()
-                    body = response.read()
-                    connection.close()
-                    return response.status, json.loads(body)
-                self.assertEqual(get('/api/i18n', 'wrong')[0], 401)
-                status, answer = get('/api/i18n')
-                self.assertEqual((status, answer['language'], answer['catalogue']['Stop']), (200, 'de', 'Stopp'))
-                controls = get('/api/controls')[1]
-                self.assertEqual(dict(controls['pad_actions'])[''], 'Nichts')
-                # Identifiers never change with the language.
-                self.assertEqual(controls['pad_buttons'][0][0], 'south')
-                self.assertEqual(controls['actions'][0][0], 'up')
-            finally:
-                server.shutdown(); server.server_close(); thread.join(); service.close()
-
 
 class SourceTests(unittest.TestCase):
     """Every message the interface can show goes through the catalogue."""
@@ -166,13 +137,8 @@ class SourceTests(unittest.TestCase):
     def test_every_listed_language_has_a_catalogue_once_translated(self):
         present = {path.stem for path in (APP.parent / 'i18n').glob('*.json')}
         self.assertLessEqual(present, set(i18n.CODES))
-        # The page marks its phrases; the script translates through t() and the language list is on the page.
-        page = (APP / 'web/index.html').read_text(encoding='utf-8')
-        script = (APP / 'web/app.js').read_text(encoding='utf-8')
-        self.assertGreater(page.count('data-i18n'), 100)
-        self.assertIn('id="language"', page)
-        self.assertIn('function translatePage()', script)
-        self.assertIn("api('i18n')", script)
+        # The window's own text goes through tr().
+        self.assertGreater((APP / 'orbit_play/window.py').read_text(encoding='utf-8').count('tr('), 150)
 
 
 if __name__ == '__main__':

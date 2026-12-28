@@ -17,7 +17,7 @@ def main():
     # Reads the committed icon; tools/export-brand.py re-renders it only when the brand
     # changes. Rendering here would rewrite source per platform (Qt's PNG output varies),
     # so builds would no longer match the released source.
-    source = QImage(str(ROOT / 'web/brand/icon.png'))
+    source = QImage(str(ROOT / 'assets/brand/icon.png'))
     if source.isNull():
         raise RuntimeError('Invalid Upvo remote icon PNG')
     iconset = BUILD / 'UPVORemote.iconset'

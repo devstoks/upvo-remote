@@ -17,7 +17,7 @@ version = (root.parent / "VERSION").read_text().strip()
 base_version = version.split("-")[0]
 machine = {"amd64": "x86_64", "aarch64": "arm64"}.get(platform.machine().lower(), platform.machine().lower())
 datas = [(str(root.parent / "VERSION"), "."),
-         (str(root / "web"), "web"),
+         (str(root / "assets"), "assets"),
          (str(root.parent / "i18n"), "i18n"),
          (str(build / "package-resources"), "resources"),
          (str(build / "notices"), "notices")]
@@ -51,7 +51,7 @@ binaries += [(str(path), "link") for path in sorted((build / "link").glob("orbit
 hiddenimports = collect_submodules("sdl3") + ["orbit_play.engine", "orbit_play.selftest", "orbit_play.controller_check", "_cffi_backend"]
 a = Analysis([str(root / "tools/entry.py")], pathex=[str(root)],
              binaries=binaries, datas=datas, hiddenimports=hiddenimports,
-             excludes=["chiaki_py.psn", "chiaki_py.gui.stream.views.cuda_view", "tkinter"],
+             excludes=["PyQt6.QtWebEngineCore", "PyQt6.QtWebEngineWidgets", "chiaki_py.psn", "chiaki_py.gui.stream.views.cuda_view", "tkinter"],
              noarchive=False, optimize=1)
 pyz = PYZ(a.pure)
 icon = {"darwin": str(build / "UPVORemote.icns"), "win32": str(build / "UPVORemote.ico")}.get(sys.platform)

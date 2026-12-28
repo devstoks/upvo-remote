@@ -3,7 +3,9 @@ Jogue no seu PS5 desbloqueado pelo Mac ou pelo Android, em casa ou fora, sem PSN
 
 **Status: beta.** Testado em um PS5 14.23 (ElNino), um MacBook Air M1 e um celular Android.
 
-- `releases/`: helper do PS5 (`.elf`) e app Android (`.apk`)
+- `releases/`: helper do PS5 (`.elf`), app Android (`.apk`) e apps de Mac e Windows (`.zip`)
+- `source/orbit-play-0.8.1/app/orbit_play/window.py` e `widgets.py`: interface nativa do computador (Qt, sem navegador)
+- `source/orbit-play-0.8.1/app/tools/repack.py`: monta os apps de Mac e Windows a partir das versões oficiais do Orbit Play 0.8.1
 - `source/orbit-play-0.8.1/`: app de computador, helper e Orbit Link (tag Git `original-0.8.1` = original intacto)
 - `source/orbit-android/`: app Android; `./source/orbit-android/build-apk.sh` gera o APK
 - `source/brand/make.py`: gera a marca e os ícones

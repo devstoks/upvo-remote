@@ -7,3 +7,5 @@ __pycache__/
 /logs/console/
 source/orbit-android/.work/
 *.jks
+releases/*.zip
+releases/*.apk

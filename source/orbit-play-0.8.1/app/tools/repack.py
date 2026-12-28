@@ -1,0 +1,317 @@
+#!/usr/bin/env python3.14
+"""Build Upvo remote for Windows, macOS or Linux from the matching official Orbit Play build.
+
+Orbit Play's releases carry the parts that take a machine of each kind to build: the
+stream engine (chiaki-py), SDL, Python, Qt and the Orbit Link node. This keeps those
+files as they are and replaces what is ours, on any computer:
+
+  * the app's Python code inside the executables (the interface, orbit_play/*)
+  * its images, fonts and translations, and the PS5 helper it sends
+  * the name, icon and identifiers
+  * Qt WebEngine and Qt Quick, which only the old interface used, are taken out
+
+    python3.14 tools/repack.py windows  ORBIT_PLAY_FOLDER   HELPER.elf OUT
+    python3.14 tools/repack.py macos    "Orbit Play.app"    HELPER.elf OUT --bootloader RUNW
+    python3.14 tools/repack.py linux    APPDIR              HELPER.elf OUT
+
+Needs Python 3.14, as in the bundles, with pyinstaller 6.22.3, macholib, Pillow and pefile. A Mac app has to be signed afterwards (rcodesign or codesign).
+"""
+import argparse
+import hashlib
+import importlib.util
+import io
+import json
+import marshal
+import os
+from pathlib import Path
+import plistlib
+import re
+import shutil
+import struct
+import types
+import zlib
+
+from PyInstaller.archive.readers import CArchiveReader
+
+ROOT = Path(__file__).resolve().parent.parent
+REPOSITORY = ROOT.parent
+# The Qt the player and the window use, with what those libraries load themselves.
+QT_MODULES = {'QtCore', 'QtGui', 'QtWidgets', 'QtDBus', 'QtNetwork', 'QtOpenGL'}
+QT_LIBRARIES = QT_MODULES | {'QtSvg', 'QtXcbQpa', 'QtWaylandClient', 'QtWlShellIntegration', 'QtEglFSDeviceIntegration', 'QtConcurrent'}
+PLUGINS_OUT = {'position', 'printsupport', 'generic'}
+MODULES_OUT = ('orbit_play', 'http.server', 'socketserver')
+COOKIE = struct.Struct('!8sIIII64s')
+ENTRY = struct.Struct('!IIIIBc')
+
+
+def compiled(folder, package):
+    for path in sorted((folder / package).glob('*.py')):
+        name = package if path.stem == '__init__' else f'{package}.{path.stem}'
+        source = path.read_bytes()
+        yield name, path.stem == '__init__', compile(source, f'{package}/{path.name}', 'exec', dont_inherit=True, optimize=1)
+
+
+def new_pyz(old):
+    """The bundle's module archive with this folder's app in place of the one it has."""
+    toc, body = [], bytearray()
+    start = 4 + 4 + 4
+    with open(old._filename, 'rb') as source:
+        for name, (kind, position, length) in old.toc.items():
+            if name in MODULES_OUT or name.startswith('orbit_play.'):
+                continue
+            source.seek(old._start_offset + position)
+            toc.append((name, (kind, start + len(body), length)))
+            body += source.read(length)
+    for name, package, code in compiled(ROOT, 'orbit_play'):
+        data = zlib.compress(marshal.dumps(code), 6)
+        toc.append((name, (1 if package else 0, start + len(body), len(data))))
+        body += data
+    return b'PYZ\0' + importlib.util.MAGIC_NUMBER + struct.pack('!i', start + len(body)) + bytes(body) + marshal.dumps(toc)
+
+
+def new_archive(executable):
+    """The archive PyInstaller's launcher reads: the start scripts as they were, and the new modules."""
+    reader = CArchiveReader(str(executable))
+    if reader.toc['PYZ.pyz'][-1] != 'z':
+        raise SystemExit('Unexpected executable: ' + str(executable))
+    raw = executable.read_bytes()
+    pyz = new_pyz(reader.open_embedded_archive('PYZ.pyz'))
+    magic, _, toc_offset, toc_length, python, library = COOKIE.unpack(raw[reader._end_offset - COOKIE.size:reader._end_offset])
+    archive = raw[reader._start_offset:reader._end_offset]
+    old_toc, body, toc, at = archive[toc_offset:toc_offset + toc_length], bytearray(), bytearray(), 0
+    while at < len(old_toc):
+        size, offset, length, full, packed, kind = ENTRY.unpack_from(old_toc, at)
+        name = old_toc[at + ENTRY.size:at + size]
+        data = archive[offset:offset + length]
+        if kind == b'z':
+            data, length, full, packed = pyz, len(pyz), len(pyz), 0
+        toc += ENTRY.pack(size, len(body), length, full, packed, kind) + name
+        body += data
+        at += size
+    total = len(body) + len(toc) + COOKIE.size
+    return bytes(body) + bytes(toc) + COOKIE.pack(magic, total, len(body), len(toc), python, library), reader._start_offset
+
+
+def qt_name(path):
+    """QtWidgets for Qt6Widgets.dll, libQt6Widgets.so.6, QtWidgets.framework, QtWidgets.pyd and the like."""
+    found = re.match(r'(?:lib)?Qt6?([A-Z]\w*)', path.name)
+    return 'Qt' + found[1] if found else None
+
+
+def remove(path):
+    shutil.rmtree(path) if path.is_dir() and not path.is_symlink() else path.unlink()
+
+
+def without_web(folder):
+    """Take out the Qt that only the old interface used."""
+    qt = folder / 'PyQt6'
+    for path in list(qt.iterdir()):
+        if path.is_file() and qt_name(path) and qt_name(path) not in QT_MODULES:
+            remove(path)
+    base = qt / 'Qt6'
+    for name in ('qml', 'resources', 'libexec', 'translations'):
+        if (base / name).exists() or (base / name).is_symlink():
+            remove(base / name)
+    for place in [folder] + [base / name for name in ('bin', 'lib') if (base / name).is_dir()]:
+        for path in list(place.iterdir()):
+            if qt_name(path) and qt_name(path) not in QT_LIBRARIES:
+                remove(path)
+    if (base / 'plugins').is_dir():
+        for name in PLUGINS_OUT:
+            if (base / 'plugins' / name).exists():
+                remove(base / 'plugins' / name)
+        for path in list((base / 'plugins').rglob('*')):
+            if path.is_file() and re.search(r'qpdf|virtualkeyboard|webview', path.name):
+                path.unlink()
+    for path in list(folder.glob('pyqt6_webengine*')):
+        remove(path)
+
+
+def new_files(folder, helper, version):
+    """Our images, fonts, translations and helper, in the folder the app reads them from."""
+    if (folder / 'web').exists():
+        remove(folder / 'web')
+    for name in ('assets', 'i18n'):
+        if (folder / name).exists():
+            remove(folder / name)
+    shutil.copytree(ROOT / 'assets', folder / 'assets')
+    shutil.copytree(REPOSITORY / 'i18n', folder / 'i18n')
+    resources = folder / 'resources'
+    shutil.copy2(helper, resources / 'orbit-play.elf')
+    digest = hashlib.sha256(helper.read_bytes()).hexdigest()
+    (resources / 'helper.json').write_text(json.dumps({'sha256': digest, 'version': version, 'hardware_verified': False}, indent=2) + '\n')
+    icon = resources / 'orbit-play.png'
+    if icon.exists():
+        shutil.copy2(ROOT / 'assets/brand/icon.png', icon)
+    notices = folder / 'notices'
+    for name in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
+        shutil.copy2(ROOT / name, notices / name)
+    shutil.copy2(REPOSITORY.parent.parent / 'CREDITS.md', notices / 'CREDITS.md')
+
+
+def with_icon(launcher):
+    """A Windows launcher with our icon in place of the one it has, size by size, so nothing in it moves."""
+    import pefile
+    from PIL import Image
+    source = Image.open(ROOT / 'assets/brand/icon.png').convert('RGBA')
+    source = source.crop(source.getbbox())
+    data, image = bytearray(launcher), pefile.PE(data=launcher)
+    kinds = {entry.id: entry.directory.entries for entry in image.DIRECTORY_ENTRY_RESOURCE.entries}
+    places = {entry.id: entry.directory.entries[0].data.struct for entry in kinds[3]}
+    group = image.get_offset_from_rva(kinds[14][0].directory.entries[0].data.struct.OffsetToData)
+    for index in range(struct.unpack_from('<H', data, group + 4)[0]):
+        at = group + 6 + 14 * index
+        size, number = data[at] or 256, struct.unpack_from('<H', data, at + 12)[0]
+        place, picture = places[number], source.resize((size, size), Image.LANCZOS)
+        room = place.Size
+        for colours in (None, 256, 128, 64, 32, 16):
+            out = io.BytesIO()
+            (picture if colours is None else picture.quantize(colours, Image.Quantize.FASTOCTREE)).save(out, 'PNG', optimize=True)
+            if len(out.getvalue()) <= room:
+                break
+        else:
+            raise SystemExit(f'The {size}-pixel icon does not fit')
+        start = image.get_offset_from_rva(place.OffsetToData)
+        data[start:start + room] = out.getvalue().ljust(room, b'\0')
+        struct.pack_into('<I', data, place.get_file_offset() + 4, len(out.getvalue()))
+        struct.pack_into('<I', data, at + 8, len(out.getvalue()))
+    return bytes(data)
+
+
+def icns():
+    kinds = {16: b'icp4', 32: b'icp5', 64: b'icp6', 128: b'ic07', 256: b'ic08', 512: b'ic09', 1024: b'ic10'}
+    from PIL import Image
+    body = b''
+    source = Image.open(ROOT / 'assets/brand/icon.png').convert('RGBA')  # with the margin Mac icons have
+    for size, kind in kinds.items():
+        out = io.BytesIO()
+        source.resize((size, size), Image.LANCZOS).save(out, 'PNG')
+        body += kind + struct.pack('>I', len(out.getvalue()) + 8) + out.getvalue()
+    return b'icns' + struct.pack('>I', len(body) + 8) + body
+
+
+def windows(source, helper, out, version):
+    folder = out / 'Upvo remote'
+    shutil.copytree(source, folder)
+    executable = folder / 'OrbitPlay.exe'
+    archive, start = new_archive(executable)
+    (folder / 'UPVORemote.exe').write_bytes(with_icon(executable.read_bytes()[:start]) + archive)
+    executable.unlink()
+    inner = folder / '_internal'
+    without_web(inner)
+    new_files(inner, helper, version)
+    (folder / 'READ ME.txt').write_text((ROOT / 'packaging/INSTALL-windows.txt').read_text(encoding='utf-8').format(version=version), encoding='utf-8')
+    return folder
+
+
+def linux(source, helper, out, version):
+    folder = out / 'Upvo remote'
+    shutil.copytree(source, folder, symlinks=True)
+    executable = folder / 'OrbitPlay'
+    archive, start = new_archive(executable)
+    raw = executable.read_bytes()
+    # The launcher keeps its archive in an ELF section when it was added with objcopy; here it is appended.
+    (folder / 'UPVORemote').write_bytes(raw[:start] + archive)
+    (folder / 'UPVORemote').chmod(0o755)
+    executable.unlink()
+    without_web(folder / '_internal')
+    new_files(folder / '_internal', helper, version)
+    return folder
+
+
+def thin(data, cpu=0x100000c):
+    """The arm64 part of PyInstaller's universal launcher."""
+    if data[:4] != b'\xca\xfe\xba\xbe':
+        return data
+    for index in range(struct.unpack_from('>I', data, 4)[0]):
+        kind, _, offset, size, _ = struct.unpack_from('>IIIII', data, 8 + 20 * index)
+        if kind == cpu:
+            return data[offset:offset + size]
+    raise SystemExit('The launcher has no arm64 part')
+
+
+def unsigned(data):
+    """A thin Mach-O without its signature, ending where its symbol names end."""
+    data = bytearray(data)
+    count, size = struct.unpack_from('<II', data, 16)
+    at, kept, end = 32, bytearray(), None
+    for _ in range(count):
+        command, length = struct.unpack_from('<II', data, at)
+        if command == 0x1d:  # LC_CODE_SIGNATURE
+            end = struct.unpack_from('<I', data, at + 8)[0]
+        else:
+            kept += data[at:at + length]
+        at += length
+    if end is None:
+        return bytes(data)
+    struct.pack_into('<II', data, 16, count - 1, len(kept))
+    data[32:32 + size] = kept + bytes(size - len(kept))
+    return bytes(data[:end])
+
+
+def macos(source, helper, out, version, bootloader):
+    from PyInstaller.utils.osx import fix_exe_for_code_signing
+    app = out / 'Upvo remote.app'
+    shutil.copytree(source, app, symlinks=True, ignore=lambda folder, names: [name for name in names
+                    if ':' in name or (name == '_CodeSignature' and Path(folder).name == 'Contents')])
+    contents = app / 'Contents'
+    archive, _ = new_archive(contents / 'MacOS/OrbitPlay')
+    player = contents / 'Helpers/Upvo remote Player.app/Contents'
+    (contents / 'Helpers/Orbit Play Player.app').rename(player.parent)
+    (contents / 'Frameworks').unlink()
+    (contents / 'Frameworks').symlink_to('Helpers/Upvo remote Player.app/Contents/Frameworks')
+    launcher = unsigned(thin(Path(bootloader).read_bytes()))
+    for old, new in ((contents / 'MacOS/OrbitPlay', contents / 'MacOS/UPVORemote'),
+                     (player / 'MacOS/OrbitPlayPlayer', player / 'MacOS/UPVORemotePlayer')):
+        old.unlink()
+        # The archive becomes part of the symbol names, as PyInstaller does, so that a signature can follow it.
+        padding = bytes(-len(launcher) % 16)
+        new.write_bytes(launcher + padding + archive)
+        new.chmod(0o755)
+        fix_exe_for_code_signing(str(new))
+    for place, name, suffix in ((contents, 'UPVORemote', ''), (player, 'UPVORemotePlayer', '.player')):
+        info = plistlib.loads((place / 'Info.plist').read_bytes())
+        title = 'Upvo remote' + (' Player' if suffix else '')
+        info.update(CFBundleName=title, CFBundleDisplayName=title, CFBundleExecutable=name, CFBundleIconFile='UPVORemote.icns',
+                    CFBundleIdentifier='io.github.devstoks.upvoremote' + suffix)
+        (place / 'Info.plist').write_bytes(plistlib.dumps(info))
+        (place / 'Resources/OrbitPlay.icns').unlink()
+        (place / 'Resources/UPVORemote.icns').write_bytes(icns())
+    # Files are in Resources with links to them in Frameworks, or the other way round for code.
+    resources, frameworks = player / 'Resources', player / 'Frameworks'
+    without_web(frameworks)
+    for name in ('PyQt6',):
+        without_web(resources) if (resources / name).is_dir() and not (resources / name).is_symlink() else None
+    for name in ('web', 'assets', 'i18n'):
+        for place in (frameworks, resources):
+            if (place / name).is_symlink() or (place / name).exists():
+                remove(place / name)
+    new_files(resources, helper, version)
+    (frameworks / 'assets').symlink_to('../Resources/assets')
+    if not (frameworks / 'i18n').exists():
+        (frameworks / 'i18n').symlink_to('../Resources/i18n')
+    # Links whose file was taken out, and folders left empty.
+    for _ in range(4):
+        for path in sorted(player.rglob('*'), reverse=True):
+            if (path.is_symlink() and not path.exists()) or (path.is_dir() and not path.is_symlink() and not any(path.iterdir())):
+                path.rmdir() if path.is_dir() and not path.is_symlink() else path.unlink()
+    return app
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    parser.add_argument('system', choices=('windows', 'macos', 'linux'))
+    parser.add_argument('source', type=Path)
+    parser.add_argument('helper', type=Path)
+    parser.add_argument('out', type=Path)
+    parser.add_argument('--bootloader', help="macOS: PyInstaller 6.22.3's PyInstaller/bootloader/Darwin-64bit/runw")
+    args = parser.parse_args()
+    version = (REPOSITORY / 'VERSION').read_text().strip()
+    args.out.mkdir(parents=True, exist_ok=True)
+    build = {'windows': windows, 'linux': linux}.get(args.system)
+    made = build(args.source, args.helper, args.out, version) if build else macos(args.source, args.helper, args.out, version, args.bootloader)
+    print(made)
+
+
+if __name__ == '__main__':
+    main()
