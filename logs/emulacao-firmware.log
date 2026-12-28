@@ -1,0 +1,13 @@
+OFICIAL 0.8.1
+13.60: aceito, segue a inicialização   (syscalls [649, 20])
+14.22: RECUSADO antes do main(), código -78   (syscalls [649])
+14.23: RECUSADO antes do main(), código -78   (syscalls [649])
+14.42: RECUSADO antes do main(), código -78   (syscalls [649])
+15.00: RECUSADO antes do main(), código -78   (syscalls [649])
+
+fw14-exp1
+13.60: aceito, segue a inicialização   (syscalls [649, 20])
+14.22: aceito, segue a inicialização   (syscalls [649, 20])
+14.23: aceito, segue a inicialização   (syscalls [649, 20])
+14.42: aceito, segue a inicialização   (syscalls [649, 20])
+15.00: RECUSADO antes do main(), código -78   (syscalls [649])

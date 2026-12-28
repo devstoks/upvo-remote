@@ -105,6 +105,11 @@ static void helper_folder(char dir[256]) {
 #ifndef SF_LOG_LIMIT
 #define SF_LOG_LIMIT 32768
 #endif
+/* Names an unofficial build in the log and notifications only. SF_VERSION stays the
+ * release's: the computer app refuses a helper whose version is not its own. */
+#ifndef SF_BUILD
+#define SF_BUILD ""
+#endif
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
 static void log_paths(char path[300], char old[304]) {
     char dir[256]; helper_folder(dir);
@@ -1023,6 +1028,8 @@ static void save_trust_code(void) {
         helper_log("trust code file not saved (errno %d)", error);
     }
 }
+/* How far a start got, for an unofficial build only: the release's log is unchanged. */
+#define START_STEP(...) do { if (*SF_BUILD) helper_log("start: " __VA_ARGS__); } while (0)
 static int open_listener(void) {
     int server=socket(AF_INET,SOCK_STREAM,0);
     if(server<0)return -1;
@@ -1037,10 +1044,20 @@ static int open_listener(void) {
 int main(void) {
     signal(SIGPIPE,SIG_IGN);
     signal(SIGTERM,stop_signal);signal(SIGINT,stop_signal);
+    char firmware[8];sf_firmware(firmware);
+    /* An unofficial build says so before anything that depends on the console: a start
+     * that stops later then shows how far it got, in the log and on the screen. */
+    if(*SF_BUILD){
+        char starting[128];snprintf(starting,sizeof starting,"Orbit Play " SF_VERSION SF_BUILD ": starting on firmware %s",firmware);
+        sf_notify(starting);
+        int state=sf_backup_directory();if(state>=0)close(state);
+        START_STEP("firmware %s",firmware);
+    }
     int lang=notify_lang=language_index(sf_language());
-    int server=open_listener();
+    START_STEP("language read");
+    int server=open_listener(),error=server<0?errno:0;
+    START_STEP("listener %s (errno %d)",server<0?"failed":"open",error);
     if(server<0){
-        int error=errno;
         char failed[1024];
         fill(failed,sizeof failed,error==EADDRINUSE
             ? T("Orbit Play {version} did not start: its port is already in use. Stop the running Orbit Play helper or fully restart the PS5, reload the jailbreak, then run this helper. Reinstalling does not stop the old helper.")
@@ -1052,15 +1069,16 @@ int main(void) {
     new_code();
     char message[768],trust_line[256],local_address[16];
     int address_ok=!sf_local_address(local_address);
+    START_STEP("local address %s",address_ok?"read":"not available");
     fill(trust_line,sizeof trust_line,T("Trust this computer with code {code}"),"{code}",trust_code);
-    snprintf(message,sizeof message,"Orbit Play " SF_VERSION "\n%s\nPS5 IP: %s\n%s",trust_line,
+    snprintf(message,sizeof message,"Orbit Play " SF_VERSION SF_BUILD "\n%s\nPS5 IP: %s\n%s",trust_line,
              address_ok?local_address:T("check PS5 network settings"),T("Open Orbit Play on your computer to connect."));
     /* The launcher's setup may move an old state folder into place first; the code file goes in it. */
     sf_install_launcher();
+    START_STEP("launcher step done");
     save_trust_code();
-    char firmware[8];sf_firmware(firmware);
     /* A start with no "stopped" line before it: the helper was ended without a clean exit, as a PS5 restart does. */
-    helper_log("started " SF_VERSION " on firmware %s",firmware);
+    helper_log("started " SF_VERSION SF_BUILD " on firmware %s",firmware);
     sf_notify(message);
     if(link_saved()){
         char dir[256],marker[300];sf_link_directory(dir);link_marker(marker);

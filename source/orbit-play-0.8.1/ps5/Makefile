@@ -1,5 +1,6 @@
 .DEFAULT_GOAL := help
-SDK_IMAGE ?= orbit-play-sdk:0.5
+SDK_IMAGE ?= orbit-play-sdk:fw14
+export SF_BUILD ?= fw14-exp1
 PYTHON ?= python3
 CC := clang
 TEST_PORT ?= 34180
@@ -24,7 +25,7 @@ sdk-image:
 payload: build/generated/launcher.h build/generated/version.h build/generated/web.h
 	docker run --rm --entrypoint /bin/bash -v "$(abspath ..):/work" -w /work/ps5 \
 		-v orbit-play-cargo:/usr/local/cargo/registry -v orbit-play-link-target:/link-target \
-		-e CARGO_TARGET_DIR=/link-target -e ORBIT_LINK_PUBLIC_SERVER $(SDK_IMAGE) tools/build-payload.sh
+		-e CARGO_TARGET_DIR=/link-target -e ORBIT_LINK_PUBLIC_SERVER -e SF_BUILD $(SDK_IMAGE) tools/build-payload.sh
 build/generated/launcher.h: tools/embed-launcher.py launcher/sce_sys/param.json launcher/sce_sys/icon0.png
 	$(PYTHON) tools/embed-launcher.py
 build/generated/version.h: ../VERSION ../tools/version-header.py
