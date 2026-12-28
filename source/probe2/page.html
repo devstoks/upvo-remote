@@ -1,0 +1,17 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Upvo remote · sonda 2</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:16px;background:#160c2b;color:#f8f5ff;font:16px/1.4 system-ui;-webkit-user-select:none;user-select:none}h1{font-size:20px;margin:0 0 12px}.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}section{background:#ffffff14;border:1px solid #ffffff2e;border-radius:22px;padding:16px}h2{margin:0 0 10px;font-size:18px}h2 i{font-style:normal;font-size:13px;color:#cdb4ff;margin-left:8px}button{font:inherit;color:inherit;border:1px solid #ffffff2e;background:#ffffff1f;border-radius:13px;padding:11px 12px;touch-action:none}button:active,.on{background:#873bff}.c{display:grid;gap:8px}.p{display:grid;grid-template-columns:repeat(3,1fr) 14px repeat(3,1fr);gap:7px;margin-top:12px}.p b{visibility:hidden}.p button{padding:14px 2px}pre{white-space:pre-wrap;word-break:break-word;font:12px/1.5 ui-monospace,monospace;background:#0b0616;border-radius:14px;padding:12px;-webkit-user-select:text;user-select:text}</style>
+<h1>Upvo remote · sonda 2</h1><div class="g" id="g"></div><p><button id="copy">Copiar registro</button> <button id="quit">Encerrar sonda</button></p><pre id="log"></pre>
+<script>
+const base='/'+location.pathname.split('/')[1],B={'L1':0x400,'▲':0x10,'R1':0x800,'△':0x1000,'◀':0x80,'PS':0x10000,'▶':0x20,'□':0x8000,'Opt':0x8,'○':0x2000,'▼':0x40,'✕':0x4000};
+const post=p=>fetch(base+p,{method:'POST'}).catch(()=>{});
+const down=[new Set(),new Set()],send=s=>post(`/p/${s}/${[...down[s]].reduce((a,n)=>a|B[n],0).toString(16)}/128/128`);
+for(let s=0;s<2;s++){const e=document.createElement('section');e.innerHTML=`<h2>Controle ${s+1}<i id="st${s}"></i></h2><div class="c"></div><div class="p"></div>`;
+ for(const [t,p] of [['Criar no meu perfil (o da tela)',`/add/${s}/0`],['Criar no outro perfil logado',`/add/${s}/1`],['Criar e deixar o PS5 perguntar',`/add/${s}/2`],['Remover',`/rm/${s}`]]){const b=document.createElement('button');b.textContent=t;b.onclick=async()=>{b.disabled=true;await post(p);b.disabled=false;poll()};e.querySelector('.c').append(b)}
+ for(const n of ['L1','▲','','|','','△','R1','◀','PS','▶','|','□','Opt','○','','▼','','|','','✕','']){const b=document.createElement(n&&n!='|'?'button':'b');if(n&&n!='|'){b.textContent=n;const up=()=>{if(down[s].delete(n)){b.classList.remove('on');send(s)}};b.onpointerdown=v=>{v.preventDefault();b.setPointerCapture(v.pointerId);down[s].add(n);b.classList.add('on');send(s)};b.onpointerup=b.onpointercancel=up;b.oncontextmenu=v=>v.preventDefault()}e.querySelector('.p').append(b)}
+ document.getElementById('g').append(e)}
+setInterval(()=>{for(let s=0;s<2;s++)if(down[s].size)send(s)},700);
+async function poll(){try{const t=await(await fetch(base+'/s')).text();for(let s=0;s<2;s++)document.getElementById('st'+s).textContent=t[s]=='1'?'ligado':'desligado';document.getElementById('log').textContent=t.slice(3)}catch(e){document.getElementById('log').textContent+='\n(sem resposta da sonda)'}}
+poll();setInterval(poll,2500);
+document.getElementById('quit').onclick=()=>post('/quit');
+document.getElementById('copy').onclick=()=>{const a=document.createElement('textarea');a.value=document.getElementById('log').textContent;document.body.append(a);a.select();document.execCommand('copy');a.remove()};
+</script></html>

@@ -12,6 +12,7 @@ Nenhum dos autores abaixo endossa esta versão.
 | [chiaki-ng-android-extended](https://github.com/SalamiTheMan/chiaki-ng-android-extended) | SalamiTheMan | Versão Android do chiaki-ng | AGPL-3.0 |
 | [chiaki-py](https://github.com/Rothen/chiaki-py) | Rothen | Motor de vídeo no computador | ver o projeto |
 | [PS5 Payload SDK](https://github.com/ps5-payload-dev/sdk) | John Törnblom e colaboradores | Compilação do helper; suporte ao 14.23 por EchoStretch | GPL-3.0-or-later |
+| [ps5-wireless-pads](https://github.com/AngelLopezTorres/ps5-wireless-pads), do PadBridge PS5 e do AnyPad-PS5 | AngelLopezTorres, X-F1REBALL-X e sinfiltros | Base dos controles virtuais (`source/vpad`) | GPL-3.0-or-later |
 | [Outfit](https://github.com/Outfitio/Outfit-Fonts) | The Outfit Project Authors | Fonte | OFL-1.1 |
 
 Avisos completos de terceiros: `source/orbit-play-0.8.1/**/THIRD_PARTY_NOTICES.md` e `LICENSE`.
