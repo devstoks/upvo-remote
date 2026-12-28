@@ -14,7 +14,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /** Shows a [RoomScreen] on a surface and plays its sound, with the phone's own decoders */
-class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface, private val onLive: () -> Unit): RoomScreen.Listener
+class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface, private val onLive: (Boolean) -> Unit): RoomScreen.Listener
 {
 	companion object
 	{
@@ -23,6 +23,9 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 	}
 
 	private var header: ByteArray? = null
+	private var fresh = false
+	/** The decoder whose pictures are shown now */
+	@Volatile private var shown: MediaCodec? = null
 	private var video: MediaCodec? = null
 	private var videoOutput: Thread? = null
 	private var audio: MediaCodec? = null
@@ -53,15 +56,25 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 		screen.stop()
 	}
 
+	private fun endVideo()
+	{
+		shown = null
+		videoOutput?.join(1000)
+		video?.let {
+			try { it.stop() } catch(e: IllegalStateException) { }
+			it.release()
+		}
+		video = null
+	}
+
 	private fun release()
 	{
 		playing = false
-		videoOutput?.join(1000)
-		listOfNotNull(video, audio).forEach { codec ->
+		endVideo()
+		listOfNotNull(audio).forEach { codec ->
 			try { codec.stop() } catch(e: IllegalStateException) { }
 			codec.release()
 		}
-		video = null
 		audio = null
 		track?.let {
 			try { it.pause(); it.flush() } catch(e: IllegalStateException) { }
@@ -70,11 +83,14 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 		track = null
 	}
 
-	override fun live() = onLive()
+	override fun live() = onLive(true)
+	override fun waiting() = onLive(false)
 
 	override fun header(data: ByteArray)
 	{
 		header = data
+		// Another stream: its first whole picture gets a decoder of its own
+		fresh = true
 	}
 
 	private fun start(): MediaCodec
@@ -85,14 +101,18 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 			format.setInteger("low-latency", 1)
 		val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
 		video = codec
+		fresh = false
 		codec.configure(format, surface, null, 0)
 		codec.start()
+		shown = codec
 		videoOutput = Thread({ show(codec) }, "Upvo picture").apply { start() }
 		return codec
 	}
 
 	override fun picture(data: ByteArray, whole: Boolean)
 	{
+		if(fresh && whole)
+			endVideo()
 		val codec = video ?: if(whole) start() else return
 		time += 16667
 		// Every picture counts for the next ones: wait for room rather than leave one out
@@ -120,7 +140,7 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 		val info = MediaCodec.BufferInfo()
 		try
 		{
-			while(playing)
+			while(playing && shown === codec)
 			{
 				val index = codec.dequeueOutputBuffer(info, INPUT_WAIT_US)
 				if(index >= 0)
@@ -129,7 +149,7 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 		}
 		catch(e: IllegalStateException)
 		{
-			if(playing)
+			if(playing && shown === codec)
 			{
 				Log.e(TAG, "The picture stopped", e)
 				screen.stop()

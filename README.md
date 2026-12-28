@@ -13,7 +13,7 @@
 
 > [!WARNING]
 > **Versão beta, para PS5 já desbloqueado.** O projeto não inclui jailbreak nem jogos.
-> A tela para todos os amigos passou nos testes simulados, mas ainda não foi confirmada em um PS5 real.
+> A tela para vários amigos já funcionou em um PS5 14.23. Quatro jogadores ao mesmo tempo ainda falta confirmar.
 
 ## Índice
 - [Objetivo](#objetivo)
@@ -132,6 +132,13 @@ O PS5 precisa ficar **ligado, com internet e com o auxiliar aberto**. No modo re
 3. Depois de aprovado, escolha **Ver a tela** ou **Só o controle**. Dá para trocar depois.
 4. Aperte o botão **PS** e escolha quem você é: um perfil diferente do dono, ou convidado.
 
+> [!IMPORTANT]
+> **Quem joga na TV usa um perfil diferente do perfil da tela.** O Uso Remoto do PS5 joga com um perfil; se alguém na TV
+> entrar com o mesmo, os dois disputam e a tela pode cair. O nome dele aparece no PS5, em **Amigos**. Para trocar,
+> entre na TV com o perfil que vai ficar para a tela, abra **Amigos** e escolha **Usar na tela**. Ele precisa ter o Uso Remoto configurado.
+
+O PS5 aceita quatro controles: por exemplo, uma pessoa na TV e três a distância.
+
 > [!TIP]
 > Se o dono também for jogar a distância, deixe os amigos entrarem **antes** de clicar em Começar a jogar. O PS5 só
 > atende um player direto por vez: se o dono abrir primeiro, os amigos veem o aviso de tela ocupada até ele fechar e abrir de novo.
@@ -207,6 +214,10 @@ Abra o ícone **Upvo remote** na tela inicial do console, com o auxiliar já em 
 | ![Ver a tela ou só o controle](docs/imagens/android-pergunta.png) | ![Controle na tela do celular](docs/imagens/android-controle.png) |
 | Escolha se quer ver o jogo no celular ou só controlar | Todos os botões do controle. Um controle ligado ao celular também funciona. Com a tela aberta, o jogo aparece atrás dos botões |
 
+**Hub.** Toque no símbolo do Upvo, no topo, ou volte com o gesto do Android. Ali ficam a tela, os botões, a transparência e a saída.
+
+![Hub do Android](docs/imagens/android-hub.png)
+
 ## Teclado e mouse
 Estas são as teclas de fábrica no computador. Mude em **Controles**.
 
@@ -232,6 +243,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | De longe, o PS5 aparece mas não conecta | Alguma das redes bloqueia conexão direta, o que é comum em CGNAT e redes de empresa. Tente outra rede |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
 | A tela do amigo não abre | O controle continua funcionando. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
+| A tela cai quando alguém entra na TV | Essa pessoa entrou com o perfil da tela. Use outro perfil na TV, ou troque o perfil da tela em **Amigos**, no PS5 |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
 | A imagem trava ou perde qualidade | Diminua a taxa de bits em Reprodução, ou use cabo ou Wi-Fi de 5 GHz |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |
@@ -279,8 +291,8 @@ Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [p
 | --- | --- |
 | Jogar do Mac e do Android, em casa e fora | Funcionou em um PS5 14.23 com ElNino, em versões anteriores |
 | Controles virtuais dos amigos na mesma rede | Funcionou no mesmo PS5, com um programa de teste |
-| Amigos entrando pelo app e por código, de outra internet | Testes simulados; falta confirmar no console |
-| Tela para todos | Testes simulados; falta confirmar no console |
+| Amigos entrando pelo app, com a tela para todos | Funcionou no mesmo PS5 com um Mac e celulares, na 0.9.1 |
+| Quatro jogadores e a volta automática da tela | Testes simulados; falta confirmar no console |
 | Windows | O app abre em um ambiente compatível; falta testar em um PC real |
 | Outros firmwares | Não testados por este projeto |
 

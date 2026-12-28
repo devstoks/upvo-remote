@@ -7,6 +7,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+void source_pad(const vpad_state *s) {
+    char path[1024], temporary[1040]; static vpad_state last; static bool any;
+    if (any && !memcmp(&last, s, sizeof last)) return;
+    last = *s; any = true;
+    snprintf(path, sizeof path, "%s/pad-remote", getenv("SF_TEST_ROOT")); snprintf(temporary, sizeof temporary, "%s.new", path);
+    FILE *f = fopen(temporary, "w"); if (!f) return;
+    fprintf(f, "%x %d %d %d %d %d %d", s->buttons, s->lx, s->ly, s->rx, s->ry, s->l2, s->r2);
+    fclose(f); rename(temporary, path);
+}
 static _Atomic bool stop;
 void source_stop(void) { stop = true; }
 int source_run(void) {
@@ -17,7 +26,9 @@ int source_run(void) {
     FILE *file = fopen(path, "rb");
     if (!file) return RELAY_CONNECTION;
     static uint8_t data[1 << 20]; bool began = false;
+    char cut[1040]; snprintf(cut, sizeof cut, "%s-cut", path);
     while (!stop) {
+        if (!access(cut, F_OK)) { unlink(cut); break; }          /* as when the PS5 ends it */
         int type = fgetc(file); uint8_t length[4];
         if (type == EOF) { rewind(file); if (!began) break; continue; }
         if (fread(length, 1, 4, file) != 4) break;

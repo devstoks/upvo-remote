@@ -6,6 +6,8 @@ struct sf_user { int id, slot, enabled; uint64_t account; char name[65]; };
 int sf_user(struct sf_user *user);
 /* The user with this id while they stay logged in, in the foreground or not. */
 int sf_logged_in_user(int id, struct sf_user *user);
+/* The user with this id, logged in or not. */
+int sf_known_user(int id, struct sf_user *user);
 int sf_pair_init(void);
 int sf_pair_generate(uint32_t *pin);
 int sf_pair_confirm(int *state, int *error);

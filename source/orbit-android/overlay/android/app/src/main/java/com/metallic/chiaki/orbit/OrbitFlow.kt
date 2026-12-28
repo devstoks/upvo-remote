@@ -285,7 +285,7 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 				throw OrbitException("away_offline")
 			if(waited >= if(online) AWAY_ONLINE_TIMEOUT_MS else AWAY_TIMEOUT_MS)
 				throw OrbitException(if(online) "away_blocked" else "away_unreachable")
-			pause(500)
+			pause(200)
 		}
 		forward(key)
 	}
@@ -293,7 +293,7 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 	private fun answering(action: () -> Unit)
 	{
 		// The tunnel can take a moment to carry its first connection
-		for(attempt in 0..11)
+		for(attempt in 0..23)
 		{
 			try
 			{
@@ -302,10 +302,10 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 			}
 			catch(e: OrbitException)
 			{
-				if(e.code != "unreachable" || attempt == 11)
+				if(e.code != "unreachable" || attempt == 23)
 					throw e
 			}
-			pause(1000)
+			pause(300)
 		}
 		throw OrbitException("unreachable")
 	}
@@ -381,7 +381,7 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 					if(e.code != "unreachable" || ++misses > 5)
 						throw e
 				}
-				pause(1000)
+				pause(400)
 			}
 		}
 		catch(e: OrbitException)

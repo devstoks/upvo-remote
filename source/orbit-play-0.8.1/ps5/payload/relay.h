@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include "vpad.h"
 enum { RELAY_OFF, RELAY_STARTING, RELAY_LIVE, RELAY_FAILED };
 /* Why it failed, as the apps are told. */
 enum { RELAY_OK, RELAY_BUSY, RELAY_SETUP, RELAY_PASSCODE, RELAY_PAIRING, RELAY_CONNECTION, RELAY_ENDED };
@@ -18,11 +19,20 @@ int  relay_viewers(void);
 bool relay_watching(int id);
 void relay_status(int *state, int *reason);
 void relay_stop(void);
+/* Starts the stream before anybody watches, so the screen is there when they do. */
+void relay_warm(void);
+/* Remote Play brings a controller of its own, one of the PS5's four: this plays with it. False
+ * when there is no stream to carry it. */
+bool relay_pad(const vpad_state *state);
+bool relay_carries(bool *starting);
+/* Ends this stream and begins another, as after a change of profile. */
+void relay_again(void);
 
 /* What relay_chiaki.c (or a test's stand-in) does: runs the stream until it ends or source_stop
  * is called, giving what arrives to the functions below. Returns why it ended. */
 int  source_run(void);
 void source_stop(void);
+void source_pad(const vpad_state *state);
 void relay_live(void);
 /* The next picture asks the PS5 for a whole one. Returned by relay_video for the source to act on. */
 bool relay_video(const uint8_t *data, size_t size);
@@ -35,9 +45,12 @@ int  relay_lease(void);                 /* takes Remote Play for the relay: RELA
 void relay_guard(bool on);          /* on while a crash would be the screen's doing */
 bool relay_lease_kept(void);            /* renewed; false once the PS5 or its user ended it */
 void relay_release(void);
+void relay_dropped(void);              /* the PS5 ended a stream that was working */
 int  relay_pin(uint32_t *pin);          /* opens the PS5's own pairing: RELAY_OK with its PIN */
 void relay_pin_done(void);
 void relay_user(char identity[65], uint8_t account[8]);
 void relay_keys_path(char path[300]);
+void relay_way_path(char path[300]);
+void relay_worked(void);               /* the stream opened */
 void relay_address(char address[16]);
 #endif

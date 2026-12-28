@@ -26,6 +26,9 @@ o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos da
 - `POST /v1/room/watch` com o ticket devolve registros: 1 byte de tipo, 4 de tamanho, dados. `S` estado, `H` cabeçalho,
   `V` imagem, `I` formato do som, `A` som. Quem entra começa sempre numa imagem inteira.
 - `POST /v1/room/screen-0|1` (dono) desliga ou liga. Ligada por padrão.
+- A tela fica com um perfil (`/data/orbit-play/screen-profile`), o primeiro usado ou o escolhido em Amigos, e não com o que está na frente na TV.
+- O Uso Remoto traz um controle próprio, um dos quatro do PS5. Quem o usa é o aparelho do dono ou, sem ele, o primeiro amigo; os demais têm controles virtuais.
+- Se o PS5 encerra a transmissão, o helper abre outra até 4 vezes seguidas; quem assiste recebe o estado 1 e depois 2, com um cabeçalho novo.
 - Se o PS5 não aceitar a conexão dele mesmo, o app cai para a imagem direta, que é uma pessoa por vez.
 
 ## Limites
@@ -37,6 +40,6 @@ o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos da
 - Os apps de rede de casa usam HTTP sem criptografia; de longe tudo passa cifrado pelo Orbit Link.
 - Contas de dono em vários aparelhos: hoje dono é quem tem o código de confiança do PS5.
 
-## Não testado em PS5 real (0.9.1)
-O PS5 aceitar o Uso Remoto vindo dele mesmo, que é a base da tela para todos, e quanto isso pesa no console. Aprovação na página do console, transmissão de um amigo junto com o dono jogando na TV, e o helper mantendo
+## Não testado em PS5 real (0.9.2)
+Quatro jogadores ao mesmo tempo, a tela com um perfil que não está na frente na TV e a volta automática. Aprovação na página do console, transmissão de um amigo junto com o dono jogando na TV, e o helper mantendo
 credenciais elevadas enquanto há controles virtuais.

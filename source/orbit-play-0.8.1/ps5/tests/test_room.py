@@ -385,6 +385,72 @@ class RoomTests(unittest.TestCase):
         self.assertGreater(pictures, 90)
         self.assertEqual(self.picture(slow)[-1][1][:1], b'\1')
 
+    def test_the_screen_comes_back_and_its_viewers_stay(self):
+        self.screen()
+        viewer = self.watch(self.inside()[0])
+        self.picture(viewer)
+        (Path(self.temp.name) / 'screen-cut').touch()           # the PS5 ends the stream
+        got = [(b'', b'')]
+        while (b'S', bytes([1, 0])) not in got:
+            got.append(self.piece(viewer))
+            self.assertIsNotNone(got[-1][0])
+        after = self.picture(viewer)
+        self.assertIn((b'S', bytes([2, 0])), after)
+        self.assertIn((b'H', self.HEADER), after)               # a decoder starts anew
+        self.assertEqual(after[-1][1], b'\1' + self.KEY)
+
+    def test_a_silent_connection_holds_nobody(self):
+        silent = [socket.create_connection(('127.0.0.1', PORT)) for _ in range(5)]
+        start = time.monotonic()
+        self.assertEqual(self.request('GET', '/v1/health')[0], 200)
+        self.assertLess(time.monotonic() - start, 1)
+        for made in silent:
+            made.close()
+
+    def remote(self):
+        path = Path(self.temp.name) / 'pad-remote'
+        return path.read_text().split() if path.exists() else None
+
+    def relaunch(self, **extra):
+        self.process.terminate()
+        self.restart_with(extra)
+
+    def restart_with(self, extra):
+        self.process.wait(timeout=5)
+        self.process.stdout.close()
+        self.launch(**extra)
+
+    def test_the_first_plays_with_the_controller_the_screen_brings(self):
+        self.screen()
+        self.relaunch(SF_TEST_WARM='1')
+        friends = [Friend(self.inside(name)[0]) for name in ('A', 'B', 'C')]
+        for friend in friends:
+            self.until(lambda: (friend.told() or (0, 0))[1] == 1)
+        friends[0].send(CROSS)
+        self.until(lambda: (self.remote() or [''])[0] == '4000')
+        # Three friends, and only two of the PS5's places beside the screen's own.
+        self.assertEqual([self.pad(slot) is not None for slot in range(3)], [True, True, False])
+        friends[1].send(CIRCLE)
+        self.until(lambda: self.pad(0)[1] == '2000')
+        self.assertEqual(self.remote()[0], '4000')
+        # Without a screen any more, a controller of the other kind takes over.
+        (Path(self.temp.name) / 'screen').unlink()
+        (Path(self.temp.name) / 'screen-cut').touch()
+        self.until(lambda: self.pad(2) and self.pad(2)[1] == '4000', 15)
+
+    def test_the_screen_keeps_its_profile(self):
+        self.screen()
+        viewer = self.watch(self.inside()[0])
+        self.picture(viewer)
+        self.assertIn('Local player', self.live()[1])
+        (Path(self.temp.name) / 'switch-user').touch()          # somebody else logs in at the TV
+        self.assertIn('/friends/screen-here', self.live()[1])
+        end = time.monotonic() + 2.5
+        while time.monotonic() < end:
+            self.assertNotIn(self.piece(viewer)[0], (None, b'S'))
+        self.live('/screen-here', 'POST')
+        self.assertIn('Second', self.live()[1])
+
     def restart(self):
         self.process.wait(timeout=5)
         self.process.stdout.close()

@@ -55,6 +55,7 @@ int sf_logged_in_user(int id,struct sf_user *u) {
     if(getenv("SF_TEST_INACTIVE")||!logged_in){memset(u,0,sizeof *u);return -ENOENT;}
     int e=sf_user(u);u->id=id;return e;
 }
+int sf_known_user(int id,struct sf_user *u) { if(id!=42&&id!=43){memset(u,0,sizeof *u);return -1;}int e=sf_user(u);u->id=id;if(id==43)strcpy(u->name,"Second");return e; }
 int sf_home_directory(int user) {
     char path[1024];snprintf(path,sizeof path,"%s/home-%x",root(),user);
     mkdir(path,0700);return open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW);

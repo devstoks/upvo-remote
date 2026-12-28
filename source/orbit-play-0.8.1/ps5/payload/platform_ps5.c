@@ -95,6 +95,11 @@ int sf_logged_in_user(int id, struct sf_user *u) {
         if (list[i] == id && id > 0) { u->id = id; return user_record(u); }
     return -ENOENT;
 }
+int sf_known_user(int id, struct sf_user *u) {
+    memset(u, 0, sizeof(*u));
+    u->id = id;
+    return id > 0 ? user_record(u) : -1;
+}
 int sf_pair_init(void) {
     static int ready;
     if (ready) return 0;

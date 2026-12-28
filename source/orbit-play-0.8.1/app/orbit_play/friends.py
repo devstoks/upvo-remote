@@ -493,7 +493,7 @@ class Visit:
                     misses += 1
                     if failure.code != 'unreachable' or misses > 5:
                         raise
-                self.cancel.wait(1)
+                self.cancel.wait(.4)
             self._play(guest)
         except FlowError as failure:
             message, error = str(failure), failure.code != 'cancelled'
@@ -539,7 +539,7 @@ class Visit:
         guest.helper.via, guest.route = ('127.0.0.1', PORT), 'away'
 
     def _health(self, guest):
-        for attempt in range(12 if guest.route == 'away' else 1):
+        for attempt in range(24 if guest.route == 'away' else 1):
             self.check()
             try:
                 return guest.check_helper_version()
@@ -548,7 +548,7 @@ class Visit:
                     raise
                 if guest.route == 'home':
                     raise FlowError('unreachable', tr('No PS5 with Upvo remote answered at this address. Check the address on the TV and that you are both on the same network.')) from None
-            self.cancel.wait(1)
+            self.cancel.wait(.3)
         raise FlowError('unreachable', tr('Your friend’s PS5 is online but did not answer. Try again in a moment.'))
 
     @staticmethod

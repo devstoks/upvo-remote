@@ -8,7 +8,7 @@ sdk=/opt/ps5-payload-sdk
 export ORBIT_LINK_PUBLIC_SERVER=${ORBIT_LINK_PUBLIC_SERVER-https://link.orbitplay.dev}
 bash ../link/ps5/build.sh build/link
 bash ../../chiaki/build.sh build/screen "$sdk/bin/prospero-clang" "$sdk/bin/prospero-ar" -DMBEDTLS_NO_PLATFORM_ENTROPY -DMBEDTLS_ENTROPY_HARDWARE_ALT
-"$sdk/bin/prospero-clang" -std=c11 -O2 -Wall -Wextra -DCHIAKI_LIB_ENABLE_MBEDTLS -I../../chiaki/include -I../../chiaki/third-party/mbedtls/include -c payload/relay_chiaki.c -o build/relay_chiaki.o
+"$sdk/bin/prospero-clang" -std=c11 -O2 -Wall -Wextra -DCHIAKI_LIB_ENABLE_MBEDTLS -Ipayload -I../../vpad -I../../chiaki/include -I../../chiaki/third-party/mbedtls/include -c payload/relay_chiaki.c -o build/relay_chiaki.o
 mapfile -t link_flags < build/link/link-flags
 # The Orbit Link adapters' syscall trampolines (build/link/platform-syscalls.o)
 # also cover the *at calls the helper wraps, so every caller shares one set.

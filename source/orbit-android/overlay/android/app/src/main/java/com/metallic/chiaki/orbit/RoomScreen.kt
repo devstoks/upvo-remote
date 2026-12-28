@@ -16,6 +16,8 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 	interface Listener
 	{
 		fun live()
+		/** The PS5 ended the stream and its helper is opening it again: [live] follows */
+		fun waiting()
 		/** What the decoder needs before the first picture */
 		fun header(data: ByteArray)
 		fun picture(data: ByteArray, whole: Boolean)
@@ -71,7 +73,8 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 					{
 						'S' -> when(data.getOrNull(0)?.toInt())
 						{
-							2 -> if(!live) { live = true; socket.soTimeout = 12000; listener.live() }
+							2 -> { live = true; listener.live() }
+							1 -> if(live) listener.waiting()
 							3 -> return if(stopped) null else REASONS.getOrElse(data.getOrNull(1)?.toInt() ?: 5) { "connection" }
 							else -> if(live) return if(stopped) null else "ended"
 						}

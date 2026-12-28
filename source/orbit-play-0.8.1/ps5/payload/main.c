@@ -286,7 +286,7 @@ static void *pair_worker(void *unused) {
             if (!result && (state == 3 || state == 4)) result = code ? code : -EIO;
         }
         if (result) break;
-        sleep(1);
+        usleep(200000);
     }
     if(generated)sf_pair_cancel();
     pthread_mutex_lock(&pair_lock);
@@ -322,8 +322,15 @@ static void live_tick(void) {
         live_session.check_at=now+1;
         struct sf_user user;
         bool silent=now>=live_session.until,removed=live_session.guest>0&&!room_inside(live_session.guest);
-        if(silent||removed||sf_logged_in_user(live_session.user.id,&user)||
-           !same_identity(&user,&live_session.user)||!user.enabled) {
+        /* The screen for everyone stays with its own profile, whoever is in front on the TV; the
+         * stream itself says when the PS5 ends it. */
+        if(live_session.guest==RELAY) {
+            static int front;
+            struct sf_user seen;
+            if(!sf_user(&seen)&&seen.slot!=front){front=seen.slot;helper_log("screen: profile %d is in front on the PS5, the screen uses profile %d",front,live_session.user.slot);}
+        }
+        if(silent||removed||(live_session.guest!=RELAY&&(sf_logged_in_user(live_session.user.id,&user)||
+           !same_identity(&user,&live_session.user)||!user.enabled))) {
             live_session.active=false;live_session.until=0;
             int e=sf_live_end();
             helper_log("stream ended after %d s: %s%s",(int)(now-live_session.started),
@@ -663,6 +670,14 @@ static bool watching(int id) {
 }
 /* Whether friends may see the screen, as the owner chose; each friend may still prefer the controller alone. */
 static volatile bool screen_shared = true;
+static void warm_screen(void) {
+#ifdef SF_TEST
+    if (!getenv("SF_TEST_WARM")) return;
+#endif
+    if (screen_shared) relay_warm();
+}
+bool room_carrier(bool *starting) { return relay_carries(starting); }
+bool room_carry(const void *state) { return relay_pad(state); }
 /* The code a friend somewhere else types. It is always at hand while someone looks at the friends
  * page or the app: made when wanted, and again once used or about to run out. */
 static struct { char code[32]; double until, retry; bool working, failed; } friend_code;
@@ -705,6 +720,7 @@ static bool want_code(char out[32]) {
     return !failed;
 }
 static void spend_code(void) { pthread_mutex_lock(&link_lock); friend_code.code[0] = 0; friend_code.until = friend_code.retry = 0; pthread_mutex_unlock(&link_lock); }
+static bool screen_profile(struct sf_user *user);
 static bool friends_parts(int lang, char *list, size_t room, char *invite, size_t invite_cap) {
     struct room_person people[ROOM_PEOPLE];
     int count = room_list(people); bool asking = false;
@@ -737,10 +753,20 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
     used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s <b>%s</b></p>", T("Without internet, on the same network:"), known ? address : "-");
     snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-%d'><button class='%s' type='submit'>%s</button></form>",
              !on, on ? "quiet" : "", on ? T("Stop showing the screen to friends") : T("Show the screen to friends"));
+    struct sf_user uses, open_now;
+    if (on && screen_profile(&uses)) {
+        char name[400]; used += (int)strlen(invite + used);
+        html_text(uses.name, name, sizeof name);
+        used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s <b>%s</b>. %s</p>", T("The screen plays as"), name, T("On the TV, use another profile."));
+        if (!sf_user(&open_now) && !same_identity(&open_now, &uses) && open_now.account && open_now.enabled) {
+            html_text(open_now.name, name, sizeof name);
+            snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-here'><button class='quiet' type='submit'>%s %s</button></form>", T("Use for the screen:"), name);
+        }
+    }
     return asking;
 }
 static void friends_page(int fd, int lang) {
-    size_t cap = SF_PAGE_MAX + 12288; char *body = malloc(cap), *list = malloc(8192), invite[3072];
+    size_t cap = SF_PAGE_MAX + 14336; char *body = malloc(cap), *list = malloc(8192), invite[4608];
     if (!body || !list) { free(body); free(list); error_response(fd,500,"page"); return; }
     friends_parts(lang, list, 8192, invite, sizeof invite);
     int written = snprintf(body, cap, sf_friends_pages[lang], list, invite, SF_VERSION);
@@ -750,15 +776,16 @@ static void friends_page(int fd, int lang) {
 }
 /* What live.js puts in the open page: the people, the invitation and whether somebody asks. */
 static void friends_live(int fd, int lang) {
-    char *list = malloc(8192), *body = malloc(12288), invite[3072];
+    char *list = malloc(8192), *body = malloc(14336), invite[4608];
     if (list && body) {
         bool asking = friends_parts(lang, list, 8192, invite, sizeof invite);
-        int size = snprintf(body, 12288, "%s\x1e%s\x1e%d", list, invite, asking);
+        int size = snprintf(body, 14336, "%s\x1e%s\x1e%d", list, invite, asking);
         response_data(fd,200,"text/plain; charset=utf-8",body,(size_t)size);
     } else error_response(fd,500,"page");
     free(body); free(list);
 }
 /* "<id>/allow", "<id>/remove" or "<id>/permit-<0 to 7>", from the console page or a trusted computer. */
+static int screen_here(void);
 static int room_order(const char *order) {
     if (!strncmp(order, "screen-", 7) && (order[7] == '0' || order[7] == '1') && !order[8]) {
         screen_shared = order[7] == '1';
@@ -766,9 +793,10 @@ static int room_order(const char *order) {
         for (int i = 0; !screen_shared && i < count; i++) relay_drop(people[i].id);
         return 0;
     }
+    if (!strcmp(order, "screen-here")) return screen_here();
     char *end; long id = strtol(order, &end, 10);
     if (end == order || *end != '/' || id < 1 || id > 0x7fffffff) return -1;
-    if (!strcmp(end, "/allow")) { int e = room_allow((int)id); if (!e) helper_log("friends: number %d was let in", (int)id); return e; }
+    if (!strcmp(end, "/allow")) { int e = room_allow((int)id); if (!e) { helper_log("friends: number %d was let in", (int)id); warm_screen(); } return e; }
     if (!strcmp(end, "/remove")) { int e = room_remove((int)id); relay_drop((int)id); if (!e) helper_log("friends: number %d was refused or removed", (int)id); return e; }
     if (!strncmp(end, "/permit-", 8) && end[8] >= '0' && end[8] <= '7' && !end[9]) return room_permit((int)id, end[8] - '0');
     return -1;
@@ -788,15 +816,16 @@ static void room_route(int fd, const struct request *r, bool trusted, bool tunne
     if (!strcmp(r->path,"/v1/room/ask")) {
         static double last;
         if (strcmp(r->method,"POST")) { error_response(fd,405,"method"); return; }
-        if (monotonic_seconds() - last < .5) { error_response(fd,429,"room_wait"); return; }
+        if (monotonic_seconds() - last < .2) { error_response(fd,429,"room_wait"); return; }
         last = monotonic_seconds();
         int id = room_ask(r->guest_name, ticket, &who);
         if (id <= 0) { error_response(fd, id ? 429 : 400, !id ? "room_name" : id == -2 ? "room_wait" : "room_full"); return; }
-        if (tunnel && !trusted) spend_code();
+        if (tunnel && !trusted) { char next[32]; spend_code(); want_code(next); }     /* the next friend's code, already on its way */
         /* An owner's own device plays along without asking. */
         if (trusted) {
             helper_log("friends: number %d is an owner's device", id);
             if (room_allow(id)) { room_remove(id); error_response(fd,409,"room_order"); return; }
+            room_own(id); warm_screen();
             snprintf(body, sizeof body, "{\"ticket\":\"%s\"}", ticket);
             response(fd,200,"application/json",body); return;
         }
@@ -1266,9 +1295,45 @@ static int relay_take(const struct sf_user *user) {
     live_session.started = now; live_session.until = now + SF_LIVE_TTL; live_session.check_at = now + 1; live_session.proof[0] = 0;
     return RELAY_OK;
 }
+/* The profile the screen for everyone plays as. It stays the same whoever is in front on the TV:
+ * the one the owner chose, or else the first one used. */
+static void screen_profile_path(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-profile", dir); }
+static bool screen_profile(struct sf_user *user) {
+    char path[300]; int id = 0; unsigned long long account = 0;
+    screen_profile_path(path);
+    FILE *file = fopen(path, "r");
+    if (!file) return false;
+    bool read = fscanf(file, "%d %llx", &id, &account) == 2;
+    fclose(file);
+    return read && !sf_known_user(id, user) && user->account == account && account;
+}
+static bool set_screen_profile(const struct sf_user *user) {
+    char path[300]; screen_profile_path(path);
+    int fd = open(path, O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, 0600);
+    FILE *file = fd >= 0 ? fdopen(fd, "w") : NULL;
+    if (!file) { if (fd >= 0) close(fd); return false; }
+    fprintf(file, "%d %llx\n", user->id, (unsigned long long)user->account);
+    return !fclose(file);
+}
+/* The profile open on the TV becomes the screen's. */
+static int screen_here(void) {
+    struct sf_user user;
+    if (sf_user(&user) || !user.account || !user.enabled || !set_screen_profile(&user)) return -1;
+    helper_log("screen: it uses profile %d now", user.slot);
+    relay_again(); warm_screen();
+    return 0;
+}
+void relay_way_path(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-way", dir); }
+void relay_dropped(void) {
+    char words[512]; int lang = notify_lang; struct sf_user user;
+    if (!screen_profile(&user)) return;
+    fill(words, sizeof words, T("The friends' screen plays as {name}. Use another profile on the TV so it does not stop."), "{name}", user.name);
+    sf_notify(words);
+}
 int relay_lease(void) {
     struct sf_user user;
-    if (sf_user(&user) || !user.account || !user.enabled || sf_preparation_pending(&user)) return RELAY_SETUP;
+    bool chosen = screen_profile(&user);
+    if ((!chosen && sf_user(&user)) || !user.account || !user.enabled || sf_preparation_pending(&user)) return RELAY_SETUP;
     pthread_mutex_lock(&pair_lock);
     int why = pairing.running || live_session.active || sf_live_pending() ? RELAY_BUSY : relay_take(&user);
     pthread_mutex_unlock(&pair_lock);
@@ -1280,6 +1345,11 @@ void relay_guard(bool on) {
     char path[300]; screen_marker(path);
     if (!on) { unlink(path); return; }
     int fd = open(path, O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW, 0600); if (fd >= 0) close(fd);
+}
+void relay_worked(void) {
+    struct sf_user chosen;
+    pthread_mutex_lock(&pair_lock); struct sf_user user = live_session.user; pthread_mutex_unlock(&pair_lock);
+    if (!screen_profile(&chosen)) set_screen_profile(&user);
 }
 bool relay_lease_kept(void) {
     pthread_mutex_lock(&pair_lock);
@@ -1351,7 +1421,7 @@ static void save_trust_code(void) {
 /* How far a start got, for an unofficial build only: the release's log is unchanged. */
 #define START_STEP(...) do { if (*SF_BUILD) helper_log("start: " __VA_ARGS__); } while (0)
 /* A crash is written down before the PS5 ends the helper: the signal, and where in the program. */
-extern int main(void);
+int main(void);
 static int crash_log = -1;
 static void crashed(int sig, siginfo_t *info, void *context) {
     char line[160]; uintptr_t at = 0;
@@ -1384,6 +1454,10 @@ static int open_listener(void) {
     if(bind(server,(struct sockaddr *)&address,sizeof address) || listen(server,8)){int error=errno;close(server);errno=error;return -1;}
     return server;
 }
+/* Connections whose request has not come yet. */
+#define WAITING_MAX 24
+static struct { int fd; struct sockaddr_in peer; double since; } waiting[WAITING_MAX];
+static int waiting_count;
 int main(void) {
     signal(SIGPIPE,SIG_IGN);
     signal(SIGTERM,stop_signal);signal(SIGINT,stop_signal);
@@ -1456,10 +1530,20 @@ int main(void) {
         live_tick();
         room_tick();
         link_guard_tick();
-        struct pollfd listener={.fd=server,.events=POLLIN};
-        int ready=poll(&listener,1,250);
+        /* A connection waits here until its request begins to arrive, so a slow one, as over a
+         * phone's network, never holds the others. */
+        struct pollfd ready_fds[1+WAITING_MAX]={{.fd=server,.events=POLLIN}};
+        for(int i=0;i<waiting_count;i++)ready_fds[1+i]=(struct pollfd){.fd=waiting[i].fd,.events=POLLIN};
+        int polled=waiting_count,ready=poll(ready_fds,1+(nfds_t)polled,250);
         if(ready<0&&errno==EINTR)continue;
-        if(!ready)continue;
+        double moment=monotonic_seconds();int kept=0;
+        for(int i=0;i<polled;i++) {
+            if(ready>0&&ready_fds[1+i].revents) {handle(waiting[i].fd,&waiting[i].peer);close(waiting[i].fd);}
+            else if(moment-waiting[i].since>5)close(waiting[i].fd);
+            else waiting[kept++]=waiting[i];
+        }
+        waiting_count=kept;
+        if(!ready||(ready>0&&!ready_fds[0].revents)||waiting_count==WAITING_MAX)continue;
         struct sockaddr_in peer; socklen_t len=sizeof peer;
         int fd=ready>0?accept(server,(struct sockaddr *)&peer,&len):-1;
         if(fd<0&&ready>0&&(errno==EINTR||errno==EAGAIN||errno==EWOULDBLOCK||errno==ECONNABORTED))continue;
@@ -1473,9 +1557,9 @@ int main(void) {
         }
         struct timeval timeout={.tv_sec=4};
         setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof timeout);
-        handle(fd,&peer);
-        close(fd);
+        waiting[waiting_count].fd=fd;waiting[waiting_count].peer=peer;waiting[waiting_count++].since=monotonic_seconds();
     }
+    for(int i=0;i<waiting_count;i++)close(waiting[i].fd);
     relay_stop();
     room_stop();
     pthread_mutex_lock(&pair_lock);pairing.cancel=true;pthread_mutex_unlock(&pair_lock);

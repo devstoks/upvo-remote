@@ -26,6 +26,9 @@ const TRUST_DIRECT: Duration = Duration::from_millis(6500);
 const PING_DIRECT: Duration = Duration::from_secs(5);
 /// Pings while searching for a path, right after something changed.
 const PING_SEARCH: Duration = Duration::from_secs(2);
+/// And right after a search begins, when both sides are most likely to be trying.
+const PING_FIRST: Duration = Duration::from_millis(400);
+const FIRST_TIME: Duration = Duration::from_secs(5);
 const SEARCH_TIME: Duration = Duration::from_secs(20);
 /// Pings between searches while no direct path works.
 const PING_IDLE: Duration = Duration::from_secs(20);
@@ -34,7 +37,7 @@ const SEARCH_AGAIN: Duration = Duration::from_secs(60);
 const MAX_CANDIDATES: usize = 12;
 const CANDIDATE_IDLE: Duration = Duration::from_secs(120);
 const PENDING_LIFETIME: Duration = Duration::from_secs(10);
-const MAX_PENDING: usize = 64;
+const MAX_PENDING: usize = 256;
 /// Strict routers (mobile carriers, many hotels) give a device a different port
 /// for each destination, so the port the server sees is not the one the device
 /// uses toward us, and our pings to it go nowhere. Such routers usually hand out
@@ -257,6 +260,8 @@ impl Peer {
         }
         let interval = if self.direct.is_some() {
             PING_DIRECT
+        } else if self.searching(now) && self.last_search.is_some_and(|t| now - t < FIRST_TIME) {
+            PING_FIRST
         } else if self.searching(now) {
             PING_SEARCH
         } else {

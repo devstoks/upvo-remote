@@ -24,5 +24,5 @@ SF_TEST_ROOT=$W/ps5 SF_TEST_ACCOUNT_SETUP=1 SF_TEST_FIRMWARE=14.23 ip netns exec
     ip netns exec op-ps5 curl -s -o /dev/null -X POST -d '' http://127.0.0.1:34179/friends/$id/$o || true; done; done ) &
 ip netns exec op-ps5 python3 -c $'import socket\ns=socket.create_server(("0.0.0.0",9295))\nwhile 1:\n c=s.accept()[0]; c.sendall(b"x"); c.close()' &
 sleep 2; CODE=$(grep -oE '\b[0-9]{6}\b' "$W/helper.out" | head -1)
-ip netns exec op-fone java -Djava.library.path="$BIN" -cp "$W/t.jar:$JSON" FlowTestKt 192.168.50.2 "$CODE" "$W/fone" http://192.168.50.2:8080 || { cat "$W/helper.out"; find "$W" -name "*.log" -exec tail -n 8 {} \;; exit 1; }
+ip netns exec op-fone java -Dps5="$W/ps5" -Djava.library.path="$BIN" -cp "$W/t.jar:$JSON" FlowTestKt 192.168.50.2 "$CODE" "$W/fone" http://192.168.50.2:8080 || { cat "$W/helper.out"; find "$W" -name "*.log" -exec tail -n 8 {} \;; exit 1; }
 echo "--- log do helper"; find "$W/ps5" -name helper.log -exec cat {} +

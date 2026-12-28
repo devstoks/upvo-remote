@@ -26,12 +26,18 @@ int room_allow(int id);
 int room_remove(int id);
 void room_leave(const char *ticket);
 int room_permit(int id, int allowed);
+/* An owner's own device: first in line for the controller Remote Play brings. */
+void room_own(int id);
 /* Takes over a copy of fd: the friend's controller, until they leave. */
 int room_play(int fd, const char *ticket);
 /* Four times a second: forgets who went away. */
 void room_tick(void);
 /* Removes every controller. */
 void room_stop(void);
+/* Supplied by the helper: the controller Remote Play brings with the screen, one of the PS5's four.
+ * False when there is none now; starting says one may come. */
+bool room_carrier(bool *starting);
+bool room_carry(const void *state);
 /* Supplied by the helper: a line for its log, without names. */
 void room_log(const char *what, int id, int step, int code);
 #endif

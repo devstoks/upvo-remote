@@ -172,7 +172,7 @@ def watch(request):
     app = QApplication.instance() or QApplication(['Upvo remote'])
 
     class Bridge(QObject):
-        shown, ended = pyqtSignal(), pyqtSignal(str)
+        shown, ended, again = pyqtSignal(), pyqtSignal(str), pyqtSignal(bool)
 
     class Screen(QWidget):
         def __init__(self):
@@ -194,9 +194,13 @@ def watch(request):
                 across = down = (max if preferences['picture'] == 'fill' else min)(across, down)
             size = self.frame.width() * across, self.frame.height() * down
             painter.drawImage(QRectF((width - size[0]) / 2, (height - size[1]) / 2, *size), self.frame)
+            if self.words:
+                painter.fillRect(self.rect(), QColor(0, 0, 0, 150))
+                painter.setPen(QColor('#F8F5FF'))
+                painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.words)
 
     window, screen, bridge, speaker = QMainWindow(), Screen(), Bridge(), Speaker()
-    screen.words = tr('Opening the screen…')
+    opening = screen.words = tr('Opening the screen…')
     window.video = screen
     window.setCentralWidget(screen)
     window.setWindowTitle('Upvo remote Player')
@@ -219,6 +223,8 @@ def watch(request):
     def show():
         with lock:
             screen.frame, newest[1] = newest[0], False
+        if screen.words == opening:
+            screen.words = ''
         screen.update()
 
     def receive():
@@ -230,13 +236,17 @@ def watch(request):
                 if kind == b'S' and len(data) == 2:
                     if data[0] == LIVE and not said:
                         said = True
-                        connection[0].settimeout(12)
+                        connection[0].settimeout(40)
                         print('ORBIT_PLAY_CONNECTED', flush=True)
                     elif data[0] == FAILED:
                         why = REASONS[data[1]] if data[1] < len(REASONS) else why
                         break
-                    elif said:
+                    elif said and data[0] == 0:
                         why = 'ended'
+                    elif said and data[0] == LIVE:
+                        bridge.again.emit(False)
+                    elif said:
+                        bridge.again.emit(True)     # the PS5 ended it; its helper is opening it again
                 else:
                     decoder.feed(kind, data)
             else:
@@ -250,6 +260,10 @@ def watch(request):
             print('UPVO_SCREEN_ERROR:' + type(error).__name__, file=sys.stderr, flush=True)
         if not stopping.is_set():
             bridge.ended.emit(why)
+
+    def again(waiting):
+        screen.words = tr('The screen is coming back…') if waiting else ''
+        screen.update()
 
     def ended(why):
         print('UPVO_SCREEN:' + why, flush=True)
@@ -266,6 +280,7 @@ def watch(request):
     connection = [None]
     bridge.shown.connect(show)
     bridge.ended.connect(ended)
+    bridge.again.connect(again)
     channel = Channel(friend['address'], friend['port'], friend['ticket'], lambda: bridge.ended.emit('ended')).start()
     session = FriendSession(SimpleNamespace(cp_session=Silent(), is_active=True), channel)
     ControllerPoller.preferences = preferences

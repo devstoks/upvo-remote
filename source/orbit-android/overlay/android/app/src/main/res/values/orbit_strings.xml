@@ -85,7 +85,7 @@
     <string name="friend_picture_opening" translatable="false">Abrindo a tela…</string>
     <string name="friend_leave" translatable="false">Sair</string>
     <string name="friend_pad_making" translatable="false">Conectando seu controle…</string>
-    <string name="friend_pad_live" translatable="false">Conectado. Toque em PS e escolha quem você é na TV.</string>
+    <string name="friend_pad_live" translatable="false">Conectado. Se o PS5 perguntar quem é você, toque em PS e escolha.</string>
     <string name="friend_pad_playing" translatable="false">Seu controle está funcionando</string>
     <string name="friend_pad_failed" translatable="false">O PS5 não aceitou seu controle. Saia e peça para entrar de novo.</string>
     <string name="friend_pad_paused" translatable="false">Seu amigo pausou seus controles</string>
@@ -113,4 +113,18 @@
     <string name="update_downloading" translatable="false">Baixando… %1$d%%</string>
     <string name="update_failed" translatable="false">Não deu para buscar a atualização. Confira sua internet e tente de novo.</string>
     <string name="update_refused" translatable="false">A atualização não foi instalada. Se o Android pedir, permita instalar apps pelo Upvo remote.</string>
+    <string name="hub_open" translatable="false">Abrir o hub</string>
+    <string name="hub_screen" translatable="false">Tela</string>
+    <string name="hub_buttons" translatable="false">Botões</string>
+    <string name="hub_strength" translatable="false">Transparência</string>
+    <string name="hub_back" translatable="false">Voltar ao jogo</string>
+    <string name="hub_leave" translatable="false">Sair do PS5</string>
+    <string name="hub_on" translatable="false">Aberta</string>
+    <string name="hub_off" translatable="false">Fechada</string>
+    <string name="hub_hidden" translatable="false">Escondidos</string>
+    <string name="hub_visible" translatable="false">Na tela</string>
+    <string name="hub_light" translatable="false">Leves</string>
+    <string name="hub_medium" translatable="false">Médios</string>
+    <string name="hub_strong" translatable="false">Fortes</string>
+    <string name="friend_screen_again" translatable="false">A tela já volta…</string>
 </resources>

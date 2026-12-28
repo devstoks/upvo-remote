@@ -6,7 +6,11 @@
 #include <netinet/in.h>
 #include <chiaki/regist.h>
 #include <chiaki/session.h>
+#include <arpa/inet.h>
+#include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
+#include <sys/socket.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,7 +25,7 @@
 struct keys { char regist[16]; uint8_t morning[16]; };
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static ChiakiSession *session;
-static bool cancelled, connected, quit, passcode;
+static bool cancelled, connected, quit, passcode, fresh_pad;
 static ChiakiQuitReason quit_reason;
 static int registered;      /* 0 waiting, 1 done, -1 refused */
 static struct keys fresh;
@@ -115,7 +119,7 @@ static int pair(const char *host, const char *identity, const uint8_t account[8]
 
 static void on_event(ChiakiEvent *event, void *user) {
     (void)user;
-    if (event->type == CHIAKI_EVENT_CONNECTED) { pthread_mutex_lock(&lock); connected = true; pthread_mutex_unlock(&lock); relay_live(); }
+    if (event->type == CHIAKI_EVENT_CONNECTED) { pthread_mutex_lock(&lock); connected = fresh_pad = true; pthread_mutex_unlock(&lock); relay_live(); }
     if (event->type == CHIAKI_EVENT_LOGIN_PIN_REQUEST) { pthread_mutex_lock(&lock); passcode = true; pthread_mutex_unlock(&lock); }
     if (event->type == CHIAKI_EVENT_QUIT) { pthread_mutex_lock(&lock); quit_reason = event->quit.reason; quit = true; pthread_mutex_unlock(&lock); }
 }
@@ -157,7 +161,57 @@ static int stream(const char *host, const struct keys *keys, bool *began) {
     return why;
 }
 
+static int16_t stick(uint8_t value) { int v = (value - 128) * 32767 / 127; return (int16_t)(v < -32767 ? -32767 : v); }
+/* The controller that Remote Play itself is on the PS5. */
+void source_pad(const vpad_state *pad) {
+    static const uint32_t bits[][2] = {
+        {VPAD_CROSS, CHIAKI_CONTROLLER_BUTTON_CROSS}, {VPAD_CIRCLE, CHIAKI_CONTROLLER_BUTTON_MOON}, {VPAD_SQUARE, CHIAKI_CONTROLLER_BUTTON_BOX},
+        {VPAD_TRIANGLE, CHIAKI_CONTROLLER_BUTTON_PYRAMID}, {VPAD_LEFT, CHIAKI_CONTROLLER_BUTTON_DPAD_LEFT}, {VPAD_RIGHT, CHIAKI_CONTROLLER_BUTTON_DPAD_RIGHT},
+        {VPAD_UP, CHIAKI_CONTROLLER_BUTTON_DPAD_UP}, {VPAD_DOWN, CHIAKI_CONTROLLER_BUTTON_DPAD_DOWN}, {VPAD_L1, CHIAKI_CONTROLLER_BUTTON_L1},
+        {VPAD_R1, CHIAKI_CONTROLLER_BUTTON_R1}, {VPAD_L3, CHIAKI_CONTROLLER_BUTTON_L3}, {VPAD_R3, CHIAKI_CONTROLLER_BUTTON_R3},
+        {VPAD_OPTIONS, CHIAKI_CONTROLLER_BUTTON_OPTIONS}, {VPAD_CREATE, CHIAKI_CONTROLLER_BUTTON_SHARE},
+        {VPAD_TOUCHPAD, CHIAKI_CONTROLLER_BUTTON_TOUCHPAD}, {VPAD_PS, CHIAKI_CONTROLLER_BUTTON_PS}};
+    static vpad_state sent;
+    ChiakiControllerState state;
+    pthread_mutex_lock(&lock);
+    if (session && connected && !quit && (fresh_pad || memcmp(&sent, pad, sizeof sent))) {
+        chiaki_controller_state_set_idle(&state);
+        for (size_t i = 0; i < sizeof bits / sizeof *bits; i++) if (pad->buttons & bits[i][0]) state.buttons |= bits[i][1];
+        state.l2_state = pad->l2; state.r2_state = pad->r2;
+        state.left_x = stick(pad->lx); state.left_y = stick(pad->ly);
+        state.right_x = stick(pad->rx); state.right_y = stick(pad->ry);
+        chiaki_session_set_controller_state(session, &state);
+        sent = *pad; fresh_pad = false;
+    }
+    pthread_mutex_unlock(&lock);
+}
+
 void source_stop(void) { pthread_mutex_lock(&lock); cancelled = true; pthread_mutex_unlock(&lock); }
+
+/* Whether Remote Play listens on this address, without waiting long for it. */
+static bool answers(const char *host) {
+    struct sockaddr_in at = {.sin_family = AF_INET, .sin_port = htons(9295)};
+    int fd = socket(AF_INET, SOCK_STREAM, 0), error = 0; socklen_t size = sizeof error;
+    if (fd < 0 || inet_pton(AF_INET, host, &at.sin_addr) != 1) { if (fd >= 0) close(fd); return false; }
+    fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
+    bool yes = !connect(fd, (struct sockaddr *)&at, sizeof at);
+    if (!yes && errno == EINPROGRESS) {
+        struct pollfd p = {fd, POLLOUT, 0};
+        yes = poll(&p, 1, 800) == 1 && !getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &size) && !error;
+    }
+    close(fd);
+    return yes;
+}
+/* Which address worked last, so the next time begins there. */
+static int way(int worked) {
+    char path[300]; int last = -1;
+    relay_way_path(path);
+    FILE *file = fopen(path, worked < 0 ? "r" : "w");
+    if (!file) return -1;
+    if (worked < 0) { if (fscanf(file, "%d", &last) != 1 || last < 0 || last > 1) last = -1; } else fprintf(file, "%d\n", worked);
+    fclose(file);
+    return last;
+}
 
 int source_run(void) {
     char identity[65], outside[16]; uint8_t account[8]; struct keys keys; bool began = false;
@@ -168,20 +222,31 @@ int source_run(void) {
     relay_address(outside);
     /* The console answers itself on one of these; which one is what a real PS5 decides. */
     const char *const hosts[] = {"127.0.0.1", outside};
-    int why = RELAY_CONNECTION;
-    for (int i = 0; i < 2 && !began; i++) {
-        if (!hosts[i][0] || cancelled) continue;
+    int last = way(-1), first = last;
+    if (first < 0) first = !answers(hosts[0]) && outside[0] && answers(outside) ? 1 : 0;
+    int why = RELAY_CONNECTION, reason = CHIAKI_QUIT_REASON_NONE;
+    bool known = load(identity, &keys);
+    /* With a pairing: the address that worked, then the other. The pairing is only given up when
+     * the PS5 answered and would not take it. */
+    for (int n = 0; known && n < 2 && !began && !cancelled; n++) {
+        int i = n ? !first : first;
+        if (!hosts[i][0]) continue;
         relay_log("screen: trying address", i + 1);
-        bool known = load(identity, &keys);
-        if (!known && (why = pair(hosts[i], identity, account, &keys)) != RELAY_OK) { if (why == RELAY_BUSY || why == RELAY_SETUP) return why; continue; }
         why = stream(hosts[i], &keys, &began);
-        if (began || cancelled || why == RELAY_PASSCODE || why == RELAY_BUSY) break;
-        /* An older pairing the PS5 may have forgotten: once more, with a new one. */
-        if (known && quit_reason != CHIAKI_QUIT_REASON_NONE) {
-            store(identity, NULL);
-            if ((why = pair(hosts[i], identity, account, &keys)) == RELAY_OK) why = stream(hosts[i], &keys, &began);
-            if (why == RELAY_PASSCODE || why == RELAY_BUSY) break;
-        }
+        if (quit_reason != CHIAKI_QUIT_REASON_NONE) reason = quit_reason;
+        if (began && i != last) way(i);
+        if (began || why == RELAY_PASSCODE || why == RELAY_BUSY) return cancelled && !began ? RELAY_ENDED : why;
+    }
+    if (known && reason != CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN && reason != CHIAKI_QUIT_REASON_CTRL_UNKNOWN && reason != CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_VERSION_MISMATCH)
+        return cancelled ? RELAY_ENDED : why;
+    for (int n = 0; n < 2 && !began && !cancelled; n++) {
+        int i = n ? !first : first;
+        if (!hosts[i][0]) continue;
+        relay_log("screen: pairing on address", i + 1);
+        if ((why = pair(hosts[i], identity, account, &keys)) != RELAY_OK) { if (why == RELAY_BUSY || why == RELAY_SETUP) return why; continue; }
+        why = stream(hosts[i], &keys, &began);
+        if (began && i != last) way(i);
+        if (why == RELAY_PASSCODE || why == RELAY_BUSY) break;
     }
     return cancelled && !began ? RELAY_ENDED : why;
 }

@@ -21,11 +21,15 @@
 #ifndef ROOM_KEPT
 #define ROOM_KEPT 600       /* and the permission to come back, this long */
 #endif
+#ifndef ROOM_CARRY_WAIT
+#define ROOM_CARRY_WAIT 12  /* seconds the first controller waits for the screen to start */
+#endif
 #define REFUSED_FOR 30
 #define SOURCES 3           /* controller, keyboard, mouse */
 
 struct person {
     int id, state, allowed, pad, step, fd;
+    bool own;
     unsigned connection;    /* counts them: a newer connection replaces the older one */
     double seen;
     char name[ROOM_NAME * 4 + 1], ticket[65];
@@ -40,6 +44,7 @@ static int next_id = 1, next_refused, threads;
 static bool feeding, closing;
 _Static_assert(ROOM_GUESTS <= VPAD_MAX, "a slot for each guest");
 static int pad_owner[ROOM_GUESTS];  /* the person each pad belongs to, 0 for none */
+static int carried;                 /* who plays with Remote Play's own controller, 0 for nobody */
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
 static vpad_state neutral(void) { return (vpad_state){0, 128, 128, 128, 128, 0, 0}; }
@@ -154,6 +159,11 @@ int room_allow(int id) {
     pthread_mutex_unlock(&people_lock);
     return allowed ? 0 : -1;
 }
+void room_own(int id) {
+    pthread_mutex_lock(&people_lock);
+    struct person *p = by_id(id); if (p) p->own = true;
+    pthread_mutex_unlock(&people_lock);
+}
 int room_remove(int id) {
     pthread_mutex_lock(&people_lock);
     struct person *p = by_id(id);
@@ -201,6 +211,7 @@ static vpad_state together(const struct person *p) {
 
 static int slot_of(int id) { for (int i = 0; i < ROOM_GUESTS; i++) if (pad_owner[i] == id) return i; return -1; }
 
+static void *another_pad(void *id);
 /* 125 times a second, as a controller reports: every pad gets its person's state. */
 static void *feed(void *unused) {
     (void)unused;
@@ -223,14 +234,59 @@ static void *feed(void *unused) {
             room_log(code ? "the PS5 stopped taking a friend's controller" : "a friend's controller was removed", pad_owner[slot], 0, code);
             pad_owner[slot] = 0;
         }
+        int moved = 0;
+        if (carried) {
+            pthread_mutex_lock(&people_lock);
+            struct person *p = by_id(carried);
+            bool keep = p && p->state == ROOM_IN && (p->fd >= 0 || now() - p->seen < ROOM_PAD_KEPT), here = keep && p->fd >= 0;
+            vpad_state state = keep ? together(p) : neutral();
+            pthread_mutex_unlock(&people_lock);
+            if (!room_carry(&state) && here) moved = carried;       /* the screen ended: a controller of the other kind */
+            if (!keep || moved) carried = 0;
+        }
         pthread_mutex_unlock(&pads_lock);
+        if (moved) { pthread_t thread; if (!pthread_create(&thread, NULL, another_pad, (void *)(intptr_t)moved)) pthread_detach(thread); }
         usleep(8000);
     }
 }
 
-static void make_pad(int id) {
+/* Whether the controller Remote Play brings is for this person: an owner's device before a friend. */
+static bool may_carry(int id) {
+    bool own_waits = false, own = false;
+    pthread_mutex_lock(&people_lock);
+    for (int i = 0; i < ROOM_PEOPLE; i++) if (people[i].state == ROOM_IN && people[i].own) { if (people[i].id == id) own = true; else if (people[i].fd >= 0 && people[i].pad == ROOM_MAKING) own_waits = true; }
+    pthread_mutex_unlock(&people_lock);
+    return own || !own_waits;
+}
+static void start_feeding(void) {
+    pthread_t thread;
+    if (!feeding && !pthread_create(&thread, NULL, feed, NULL)) { pthread_detach(thread); feeding = true; }
+}
+/* The screen's stream already takes one of the PS5's four controllers, so somebody plays with it. */
+static bool carry(int id) {
+    for (int i = 0; i < 10 * ROOM_CARRY_WAIT; i++) {
+        bool starting, live = room_carrier(&starting);
+        pthread_mutex_lock(&pads_lock);
+        bool already = carried == id, mine = already || (live && !carried && slot_of(id) < 0 && !closing && may_carry(id));
+        bool taken = (carried && !already) || slot_of(id) >= 0 || closing;
+        if (mine) { carried = id; start_feeding(); }
+        pthread_mutex_unlock(&pads_lock);
+        if (mine) {
+            pthread_mutex_lock(&people_lock);
+            struct person *p = by_id(id); if (p) { p->pad = ROOM_LIVE; p->step = 0; }
+            pthread_mutex_unlock(&people_lock);
+            if (!already) room_log("plays with the screen's own controller", id, 0, 0);
+            return true;
+        }
+        if (taken || (!live && !starting)) return false;
+        usleep(100000);
+    }
+    return false;
+}
+static void make_pad(int id, bool may) {
     vpad_result result;
     int failed = -1;
+    if (may && carry(id)) return;
     pthread_mutex_lock(&pads_lock);
     int slot = slot_of(id) >= 0 ? slot_of(id) : slot_of(0);
     if (closing || slot < 0) { pthread_mutex_unlock(&pads_lock); return; }
@@ -240,8 +296,7 @@ static void make_pad(int id) {
         failed = vpad_start(&result) || vpad_add(slot, VPAD_NO_USER, &result);
         room_log(failed ? "a friend's controller could not be made" : "a friend's controller is ready", id, result.step, result.code);
         if (!failed) pad_owner[slot] = id;
-        pthread_t thread;
-        if (!failed && !feeding && !pthread_create(&thread, NULL, feed, NULL)) { pthread_detach(thread); feeding = true; }
+        if (!failed) start_feeding();
     }
     pthread_mutex_lock(&people_lock);
     struct person *p = by_id(id);
@@ -249,6 +304,8 @@ static void make_pad(int id) {
     pthread_mutex_unlock(&people_lock);
     pthread_mutex_unlock(&pads_lock);
 }
+
+static void *another_pad(void *id) { make_pad((int)(intptr_t)id, false); return NULL; }
 
 struct joined { int fd, id; unsigned connection; };
 
@@ -261,7 +318,7 @@ static void *play(void *argument) {
     unsigned char frame[12]; size_t have = 0;
     unsigned char last[4] = {0};
     double heard = now(), told = 0;
-    make_pad(me.id);
+    make_pad(me.id, true);
     for (;;) {
         struct pollfd wait = {me.fd, POLLIN, 0};
         int ready = poll(&wait, 1, 100);

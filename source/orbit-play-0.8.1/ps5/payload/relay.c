@@ -9,9 +9,10 @@
 #include <time.h>
 #include <unistd.h>
 #ifndef RELAY_LINGER
-#define RELAY_LINGER 12     /* seconds the picture stays ready after the last viewer left */
+#define RELAY_LINGER 45     /* seconds the picture stays ready after the last viewer left */
 #endif
 #define VIEWERS 6
+#define AGAIN 4                 /* times in a row a stream the PS5 ended is opened again */
 #define BEHIND (1200 * 1024)    /* a viewer this far behind skips to a whole picture */
 
 /* One piece of the stream, shared by every viewer's queue. */
@@ -23,8 +24,8 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct viewer viewers[VIEWERS];
 static struct packet *header, *sound;       /* what a decoder needs before anything else */
 static int state, reason, watching;
-static bool running, want_key, stopping, risky;
-static double last_viewer, last_key, live_since;
+static bool running, want_key, stopping, risky, leaving, again;
+static double last_viewer, last_key, live_since, last_pad;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
 
@@ -81,6 +82,7 @@ void relay_live(void) {
     pthread_mutex_lock(&lock);
     if (running && state == RELAY_STARTING) { live_since = now(); become(RELAY_LIVE, RELAY_OK); relay_log("screen: live", 0); }
     pthread_mutex_unlock(&lock);
+    relay_worked();
 }
 bool relay_video(const uint8_t *data, size_t size) {
     bool set, key;
@@ -133,12 +135,14 @@ static void *watch_over(void *unused) {
         usleep(200000);
         pthread_mutex_lock(&lock);
         if (!watching) { pthread_mutex_unlock(&lock); return NULL; }
-        if (present()) last_viewer = now();
+        if (present() || now() - last_pad < 1) last_viewer = now();
         bool leave = stopping || now() - last_viewer > RELAY_LINGER, proven = risky && state == RELAY_LIVE && now() - live_since > 10;
         if (proven) risky = false;
+        if (leave) leaving = true;
+        bool renew = again; again = false;
         pthread_mutex_unlock(&lock);
         if (proven) relay_guard(false);
-        if (leave || !relay_lease_kept()) source_stop();
+        if (leave || renew || !relay_lease_kept()) source_stop();
     }
 }
 static void *run(void *unused) {
@@ -150,7 +154,28 @@ static void *run(void *unused) {
         relay_guard(true);
         pthread_mutex_lock(&lock); watching = 1; risky = true; pthread_mutex_unlock(&lock);
         bool kept = !pthread_create(&keeper, NULL, watch_over, NULL);
-        why = kept ? source_run() : RELAY_CONNECTION;
+        why = RELAY_CONNECTION;
+        for (int tries = 0; kept;) {
+            pthread_mutex_lock(&lock); double before = live_since; pthread_mutex_unlock(&lock);
+            why = source_run();
+            /* The PS5 ends the stream when, for one, somebody at the TV takes its profile. Whoever
+             * watches stays, and the picture comes back to them. */
+            pthread_mutex_lock(&lock);
+            bool worked = live_since != before, first = !tries;
+            if (worked && now() - live_since > 60) tries = 0;
+            bool back = why == RELAY_ENDED && worked && !leaving && !stopping && ++tries <= AGAIN;
+            if (back) {
+                drop(header); drop(sound); header = sound = NULL;
+                for (int i = 0; i < VIEWERS; i++) if (viewers[i].used) { clear(&viewers[i]); viewers[i].waiting_key = true; }
+                become(RELAY_STARTING, RELAY_OK);
+            }
+            pthread_mutex_unlock(&lock);
+            if (!back) break;
+            relay_log("screen: opening it again", tries);
+            if (first) relay_dropped();
+            for (int i = 0; i < 5 * tries && !stopping; i++) usleep(100000);
+            if (!relay_lease_kept()) { relay_release(); if ((why = relay_lease()) != RELAY_OK) break; }
+        }
         pthread_mutex_lock(&lock); watching = 0; pthread_mutex_unlock(&lock);
         if (kept) pthread_join(keeper, NULL);
         relay_guard(false);
@@ -206,6 +231,34 @@ static void *serve(void *argument) {
     return NULL;
 }
 
+/* With the lock held. */
+static bool begin(void) {
+    pthread_attr_t attributes; pthread_t thread;
+    if (running || stopping) return running;
+    running = true; leaving = again = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
+    last_viewer = now();
+    pthread_attr_init(&attributes);
+    pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&attributes, 1 << 20);
+    if (pthread_create(&thread, &attributes, run, NULL)) { running = false; state = RELAY_FAILED; reason = RELAY_CONNECTION; }
+    pthread_attr_destroy(&attributes);
+    return running;
+}
+void relay_warm(void) { pthread_mutex_lock(&lock); begin(); last_viewer = now(); pthread_mutex_unlock(&lock); }
+void relay_again(void) { pthread_mutex_lock(&lock); again = running; pthread_mutex_unlock(&lock); }
+bool relay_carries(bool *starting) {
+    pthread_mutex_lock(&lock); *starting = running && state == RELAY_STARTING; bool live = running && state == RELAY_LIVE; pthread_mutex_unlock(&lock);
+    return live;
+}
+bool relay_pad(const vpad_state *pad) {
+    pthread_mutex_lock(&lock);
+    bool carried = running && !leaving && (state == RELAY_LIVE || state == RELAY_STARTING), live = state == RELAY_LIVE;
+    if (carried) last_pad = now();
+    pthread_mutex_unlock(&lock);
+    if (carried && live) source_pad(pad);
+    return carried;
+}
+
 int relay_watch(int fd, int id) {
     pthread_attr_t attributes; pthread_t thread;
     int failed = -1;
@@ -225,11 +278,7 @@ int relay_watch(int fd, int id) {
         *v = (struct viewer){.used = true, .waiting_key = true, .fd = copy, .id = id};
         pthread_cond_init(&v->wake, NULL);
         last_viewer = now();
-        if (!running) {
-            running = true; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
-            pthread_attr_setstacksize(&attributes, 1 << 20);
-            if (pthread_create(&thread, &attributes, run, NULL)) { running = false; state = RELAY_FAILED; reason = RELAY_CONNECTION; }
-        }
+        begin();
         say_state(v);
         if (header) push(v, header);
         if (sound) push(v, sound);
