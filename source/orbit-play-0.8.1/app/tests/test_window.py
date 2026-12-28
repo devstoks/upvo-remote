@@ -245,8 +245,84 @@ class WindowTests(unittest.TestCase):
         self.click(self.window.sheet.confirm)
         self.assertEqual(self.sent[-1][0], 'replace')
 
+    ROOM = {'available': True, 'people': [], 'invite': {}}
+    BATATA = {'id': 7, 'name': 'Batata', 'waiting': False, 'here': True, 'allowed': 7, 'watching': False, 'pad': 'live'}
+
+    def test_a_friend_is_joined_by_name_and_address(self):
+        self.click(self.window.pages['home'].visit)
+        page = self.window.pages['friends']
+        self.assertEqual(self.window.screen, 'friends')
+        self.click(page.ask)
+        self.assertTrue(page.name.fault.isVisible())
+        QTest.keyClicks(page.name, 'Batata')
+        QTest.keyClicks(page.target, '192.168.0.15')
+        self.click(page.ask)
+        self.assertEqual(self.sent[-1], ('friend_join', {'name': 'Batata', 'target': '192.168.0.15', 'again': False}))
+
+    def test_a_request_opens_a_question_that_closes_once_answered(self):
+        waiting = {**self.BATATA, 'waiting': True}
+        self.window.open('playback')
+        self.state(room={**self.ROOM, 'people': [waiting]})
+        self.assertIsNotNone(self.window.sheet)
+        self.click(self.named(self.window.sheet, 'Allow'))
+        self.assertIn(('room', {'id': 7, 'do': 'allow'}), self.sent)
+        self.window.refresh()
+        self.assertIsNone(self.window.sheet)            # asked once
+        self.state(room={**self.ROOM, 'people': [{**waiting, 'id': 8}]})
+        self.assertIsNotNone(self.window.sheet)
+        self.state(room=self.ROOM)                      # answered on the PS5
+        self.assertIsNone(self.window.sheet)
+
+    def test_each_permission_and_removal_from_a_friend(self):
+        self.state(stage='ready', user='Ana', room={**self.ROOM, 'people': [self.BATATA]})
+        home = self.window.pages['home']
+        by_name = {b.accessibleName() or b.text(): b for b in home.people.findChildren(QPushButton)}
+        self.click(by_name['Take the controller from Batata'])
+        self.assertEqual(self.sent[-1], ('room', {'id': 7, 'do': 'permit-6'}))
+        self.click(by_name['Take the mouse from Batata'])
+        self.assertEqual(self.sent[-1], ('room', {'id': 7, 'do': 'permit-3'}))
+        self.click(by_name['Remove'])
+        self.assertEqual(self.sent[-1], ('room', {'id': 7, 'do': 'remove'}))
+        self.state(stage='ready', user='Ana', room={**self.ROOM, 'people': [{**self.BATATA, 'allowed': 6}]})
+        self.assertTrue(any(b.accessibleName() == 'Give Batata the controller' for b in home.people.findChildren(QPushButton)))
+
+    def test_the_keyboard_plays_there_only_while_this_window_is_in_front(self):
+        class Pressed(list):
+            def __getattr__(self, name):
+                return lambda *values: self.append((name, *values))
+        pressed = self.service.visit.keys = Pressed()
+        friend = {**self.service.snapshot()['friend'], 'stage': 'in', 'connected': True, 'pad': 'live'}
+        self.window.open('friends')
+        self.state(friend=friend)
+        page = self.window.pages['friends']
+        QTest.keyPress(self.window, Qt.Key.Key_Return)
+        self.assertEqual(pressed[-1], ('press_cross',))
+        QTest.keyRelease(self.window, Qt.Key.Key_Return)
+        self.assertEqual(pressed[-1], ('release_cross',))
+        QTest.keyClick(self.window, Qt.Key.Key_Escape)  # a button there, not a way out of here
+        self.assertEqual(self.window.screen, 'friends')
+        self.assertIn(('press_circle',), pressed)
+        QTest.keyPress(self.window, Qt.Key.Key_Return)
+        self.window.open('home')
+        self.assertEqual(pressed[-1], ('release_cross',))
+        self.assertIsNone(page.typing)
+
+    def test_an_older_helper_is_replaced_from_here(self):
+        self.state(stage='ready', user='Ana', host='192.168.0.42', room={**self.ROOM, 'available': False})
+        self.click(self.named(self.window.pages['home'].people, 'Replace helper on PS5'))
+        self.click(self.window.sheet.confirm)
+        self.assertEqual(self.sent[-1], ('replace', {'host': '192.168.0.42'}))
+
+    def test_an_invitation_shows_both_ways_in(self):
+        self.state(stage='ready', user='Ana', host='192.168.0.42', room=self.ROOM)
+        self.click(self.window.pages['home'].invite)
+        self.click(self.window.invite_make)
+        self.assertEqual(self.sent[-1][0], 'room_invite')
+        self.state(stage='ready', host='192.168.0.42', room={**self.ROOM, 'invite': {'code': 'ABCD-EFGH', 'minutes': 30}})
+        self.assertEqual(self.window.invite_code.text(), 'ABCD-EFGH')
+
     def test_the_language_changes_the_open_window(self):
-        for code, words in (('pt-BR', 'Começar a jogar'), ('ar', None), ('en', 'Start playing')):
+        for code, words in (('pt-BR', 'Conectar meu PS5'), ('ar', None), ('en', 'Connect my PS5')):
             self.window.open('settings')
             self.window.set_language(code)
             self.window.open('home')

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#050407">
+  <meta http-equiv="refresh" content="{{REFRESH}};url=/friends">
+  <title data-i18n>Friends · Upvo remote</title>
+  <link rel="icon" href="/assets/orbit-mark.png" type="image/png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="wordmark"><img src="/assets/orbit-play-wordmark.png" alt="Upvo remote" width="2172" height="724"></div>
+  </header>
+  <main>
+    <section class="connection friends" aria-labelledby="title">
+      <h1 id="title" data-i18n>Friends</h1>
+      <p class="intro" data-i18n>You decide who joins this PS5.</p>
+      {{PEOPLE}}
+    </section>
+    <aside class="scene">
+      <img class="logo" src="/assets/orbit-mark.png" alt="" width="1024" height="1024">
+      <div class="instructions">{{INVITE}}</div>
+    </aside>
+  </main>
+  <footer><span><a href="/" data-i18n>Trust code page</a><span class="here" data-i18n>Friends</span></span><span class="version">Upvo remote {{VERSION}}</span></footer>
+</body>
+</html>

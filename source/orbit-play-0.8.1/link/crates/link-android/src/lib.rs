@@ -4,7 +4,7 @@
 //! other apps on the phone cannot use it.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 
 use jni::objects::{JClass, JObjectArray, JString};
 use jni::sys::{jboolean, jstring, JNI_FALSE, JNI_TRUE};
@@ -35,10 +35,12 @@ impl Platform for Phone {
     }
 }
 
-static LINK: OnceLock<Embedded> = OnceLock::new();
-static STARTING: Mutex<()> = Mutex::new(());
+/// An engine for each folder: the phone's own PS5, and the friends it visits. `call` goes to
+/// the one started last. Engines are never freed, as threads of theirs may still run.
+static ENGINES: Mutex<Vec<(String, &'static Embedded)>> = Mutex::new(Vec::new());
+static CURRENT: Mutex<Option<&'static Embedded>> = Mutex::new(None);
 
-/// Starts the engine with its files in `dir`; also true when it already runs.
+/// Starts the engine with its files in `dir`, or goes back to it when it already runs.
 #[no_mangle]
 pub extern "system" fn Java_com_metallic_chiaki_orbit_NativeLink_start(
     mut env: JNIEnv,
@@ -46,19 +48,23 @@ pub extern "system" fn Java_com_metallic_chiaki_orbit_NativeLink_start(
     dir: JString,
     name: JString,
 ) -> jboolean {
-    let Ok(_starting) = STARTING.lock() else { return JNI_FALSE };
-    if LINK.get().is_some() {
-        return JNI_TRUE;
-    }
     let (Ok(dir), Ok(name)) = (env.get_string(&dir), env.get_string(&name)) else { return JNI_FALSE };
-    let phone = Phone { dir: PathBuf::from(String::from(dir)), name: name.into() };
-    match Embedded::open(Arc::new(phone)) {
-        Ok(link) => {
-            let _ = LINK.set(link);
-            JNI_TRUE
-        }
-        Err(_) => JNI_FALSE,
-    }
+    let (dir, name) = (String::from(dir), String::from(name));
+    let (Ok(mut engines), Ok(mut current)) = (ENGINES.lock(), CURRENT.lock()) else { return JNI_FALSE };
+    let known = engines.iter().find(|(known, _)| *known == dir).map(|(_, link)| *link);
+    let link = match known {
+        Some(link) => link,
+        None => match Embedded::open(Arc::new(Phone { dir: PathBuf::from(&dir), name })) {
+            Ok(link) => {
+                let link: &'static Embedded = Box::leak(Box::new(link));
+                engines.push((dir, link));
+                link
+            }
+            Err(_) => return JNI_FALSE,
+        },
+    };
+    *current = Some(link);
+    JNI_TRUE
 }
 
 /// Runs an action with `fields` (name, value, name, value, ...) and returns its
@@ -71,7 +77,7 @@ pub extern "system" fn Java_com_metallic_chiaki_orbit_NativeLink_call(
     fields: JObjectArray,
 ) -> jstring {
     let null = std::ptr::null_mut();
-    let Some(link) = LINK.get() else { return null };
+    let Some(link) = CURRENT.lock().ok().and_then(|current| *current) else { return null };
     let Ok(action) = env.get_string(&action).map(String::from) else { return null };
     let mut values = Vec::new();
     for index in 0..env.get_array_length(&fields).unwrap_or(0) {

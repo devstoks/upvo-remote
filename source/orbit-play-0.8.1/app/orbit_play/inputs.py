@@ -313,7 +313,8 @@ class PointerHider(QObject):
 
 
 class PlayerInputs(QObject):
-    def __init__(self, window, video, session, keymap=None, command=None, mouse_aim=False, sensitivity=5):
+    def __init__(self, window, video, session, keymap=None, command=None, mouse_aim=False, sensitivity=5,
+                 mouse_session=None):
         super().__init__(window)
         self.window, self.video = window, video
         self.keymap = keymap or default_keymap()
@@ -323,7 +324,9 @@ class PlayerInputs(QObject):
         self.physical = {}
         self.command = command or (lambda action: None)
         self.state = InputState(session)
-        self.aim = MouseAim(video, self.state, sensitivity) if mouse_aim else None
+        # Apart from the keys when each is allowed on its own, as on a friend's PS5.
+        self.mouse_state = InputState(mouse_session) if mouse_session is not None else self.state
+        self.aim = MouseAim(video, self.mouse_state, sensitivity) if mouse_aim else None
         self.closed = False
         self.dialog = None
         # The box for text the PS5 asks for (text_entry.TextEntry), when the stream offers it.
@@ -337,6 +340,7 @@ class PlayerInputs(QObject):
         if self.aim:
             self.aim.release()
         self.state.reset()
+        self.mouse_state.reset()
 
     def show_controls(self):
         self.reset()
@@ -444,9 +448,9 @@ class PlayerInputs(QObject):
                     if action in COMMANDS:
                         self.command(action)
                     else:
-                        self.state.press(source, action)
+                        self.mouse_state.press(source, action)
                 else:
-                    self.state.release(source)
+                    self.mouse_state.release(source)
                 return True
         return False
 

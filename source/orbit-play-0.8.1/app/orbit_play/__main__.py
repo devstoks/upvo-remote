@@ -48,6 +48,7 @@ def main():
     threading.Thread(target=service.watch_updates, daemon=True).start()
     threading.Thread(target=service.start_link, daemon=True).start()
     threading.Thread(target=service.watch_local, daemon=True).start()
+    threading.Thread(target=service.room.watch, daemon=True).start()
     # An installed update restarts the app: quit from the service's thread.
     service.quit_app = lambda: QMetaObject.invokeMethod(app, "quit", Qt.ConnectionType.QueuedConnection)
     try:

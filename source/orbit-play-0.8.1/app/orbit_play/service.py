@@ -14,6 +14,7 @@ import webbrowser
 from . import __version__
 from . import i18n, link, loader, updater, updates
 from .controller_check import Probe
+from .friends import Room, Visit
 from .helper import PORT as HELPER_PORT, FlowError, Helper, lan_address
 from .i18n import N_, tr
 from .runtime import ROOT, check_command, engine_command
@@ -181,6 +182,8 @@ class Service:
         self.local_replies = deque(maxlen=8)
         # The controller check, running only while the Controls screen shows it.
         self.probe = Probe(check_command)
+        # Friends: on this PS5, and this person on a friend's.
+        self.room, self.visit = Room(self), Visit(self)
 
     def _save(self):
         with self.save_lock:
@@ -198,7 +201,8 @@ class Service:
                         update=self.update_available(), link=self.link_snapshot(),
                         self_update=self.update_target is not None and updater.package_tag() is not None,
                         local=self.local_snapshot(), consoles=self.consoles_snapshot(), autostart=self._autostart_state(),
-                        games=list(self.games or []), game=self._chosen_game(), language=i18n.language())
+                        games=list(self.games or []), game=self._chosen_game(), language=i18n.language(),
+                        room=self.room.snapshot(), friend=self.visit.snapshot())
 
     def record(self, operation, result, native=None, key=None, step=None, code=None):
         # Callers supply fixed identifiers, never exception text or connection data.
@@ -270,6 +274,14 @@ class Service:
             # These answer or configure the running app, so they never wait for it.
             getattr(self, action)(values)
             return
+        if action.startswith('friend_'):
+            self.visit.act(action, values)
+            return
+        if action.startswith('room'):
+            self.room.act(action, values)
+            return
+        if action in ('play', 'pair', 'shortcut') and self.visit.active():
+            raise FlowError('busy', tr('Leave your friend’s PS5 first.'))
         with self.lock:
             if action == 'stop':
                 if self.snapshot()['cancellable']:
@@ -1371,6 +1383,10 @@ class Service:
                 process.kill()
                 process.wait()
 
+    def _stream_request(self, registration):
+        return {'action': 'stream', 'registration': registration, 'settings': self.preferences,
+                'state_dir': str(Path(self.store.path).resolve()), 'language': i18n.language()}
+
     def _stream(self):
         self.check_cancel()
         process = subprocess.Popen(engine_command(), cwd=ROOT, stdin=subprocess.PIPE,
@@ -1403,9 +1419,7 @@ class Service:
                 # Orbit Link forwards the PS5's Remote Play ports to this computer.
                 registration = dict(registration, host='127.0.0.1')
             # The player keeps its control socket in this copy's own folder (see --state-dir).
-            process.stdin.write(json.dumps({'action': 'stream', 'registration': registration, 'settings': self.preferences,
-                                            'state_dir': str(Path(self.store.path).resolve()),
-                                            'language': i18n.language()}) + '\n')
+            process.stdin.write(json.dumps(self._stream_request(registration)) + '\n')
             process.stdin.flush()
             reader.start()
             connected, reason, application_reason = False, None, None
@@ -1856,6 +1870,7 @@ class Service:
             self._forget_on_console(host, self._saved_token(host))
         self._link_leave(self._any_link() is not None)
         kept = {'language': self.saved['language']} if self.saved.get('language') in i18n.CODES else {}
+        kept.update({key: self.saved[key] for key in ('player', 'friend') if key in self.saved})
         self.saved = {'settings': dict(self.preferences), 'updates': self.saved.get('updates'), **kept}
         self._save()
         self.change(values)
@@ -1875,6 +1890,8 @@ class Service:
     def close(self):
         self.cancel.set()
         self.updates_stop.set()
+        self.room.wake.set()
+        self.visit.close()
         self.probe.stop()
         with self.lock:
             player = self.player

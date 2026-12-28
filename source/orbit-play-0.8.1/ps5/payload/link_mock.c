@@ -71,3 +71,11 @@ char *orbit_link_call(const char *action, const char *const *fields, size_t pair
 }
 void orbit_link_free(char *answer) { free(answer); }
 int orbit_link_is_tunnel(unsigned short port) { (void)port; return getenv("SF_TEST_LINK_TUNNEL") != NULL; }
+void orbit_link_remote_play(int open) {
+    static int before = -1;
+    const char *root = getenv("SF_TEST_ROOT"); char path[1024];
+    if (!root || open == before) return;
+    before = open;
+    snprintf(path, sizeof path, "%s/link-remote-play", root);
+    FILE *file = fopen(path, "w"); if (file) { fprintf(file, "%d", open); fclose(file); }
+}

@@ -1,7 +1,6 @@
-Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=42245 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
-Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
-Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=42245 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
-Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
+tests/FlowTest.kt:77:47: warning: name shadowed: pin
+	val friendPin = visit().pair(inside) { host, pin, _ -> check(host == ps5); pin }; check(friendPin.length == 8); println("ok  pareamento do amigo")
+                                              ^
 ok  endereço da internet -> address
 ok  código errado -> code
 ok  confiança: ativado=true uso remoto=true
@@ -17,15 +16,54 @@ ok  outro perfil no PS5 -> user_changed
 ok  cancelar a busca -> cancelled
 ok  modo local não procura pela internet -> local_unreachable
 ok  fora de casa desativado -> unreachable
+ok  endereço da internet no PS5 de um amigo -> friend_target
+ok  texto que não é endereço nem código -> friend_target
+ok  nome comprido demais -> room_name
+ok  amigo recusado -> friend_refused
+ok  entrou na mesma rede, aprovado no PS5
+ok  amigo não abre o resto do PS5 -> room_closed
+ok  controle próprio no PS5
+ok  pareamento do amigo
+ok  ao sair, o controle acaba
+ok  código de amigo errado -> friend_code
+ok  entrou de longe com o código
+ok  controle próprio de longe
+ok  Uso Remoto fechado para o amigo sem transmissão
+ok  Uso Remoto aberto durante a transmissão
+ok  e fechado de novo no fim
+ok  expulso de longe
+ok  mesmo amigo de novo, sem outro código
+ok  o próprio PS5 fora de casa continua funcionando depois da visita
 TUDO OK
 --- log do helper
-[1798484653] started 0.8.1 on firmware 14.23
-[1798484655] trust code: a wrong code was refused
-[1798484655] trust code: a computer was trusted
-[1798484655] trusted computers: a computer was saved
-[1798484655] pairing started (live repair on)
-[1798484656] pairing cancelled (code 0)
-[1798484656] stream started (live repair on, 0 ms)
-[1798484656] stream ended by the computer after 0 s
-[1798484658] stream started (live repair on, 0 ms)
-[1798484669] stream ended by the computer after 11 s
+[1798488717] started 0.8.1 on firmware 14.23
+[1798488719] trust code: a wrong code was refused
+[1798488719] trust code: a computer was trusted
+[1798488719] trusted computers: a computer was saved
+[1798488719] pairing started (live repair on)
+[1798488720] pairing cancelled (code 0)
+[1798488720] stream started (live repair on, 0 ms)
+[1798488720] stream ended by the computer after 0 s
+[1798488721] stream started (live repair on, 0 ms)
+[1798488732] stream ended by the computer after 11 s
+[1798488735] friends: number 1 asks to join
+[1798488736] friends: number 1 was refused or removed
+[1798488736] friends: number 2 asks to join
+[1798488737] friends: number 2 was let in
+[1798488737] friends: a friend's controller is ready (number 2, step 0, code 0)
+[1798488738] pairing started (live repair on)
+[1798488739] pairing cancelled (code 0)
+[1798488739] friends: number 2 left
+[1798488739] friends: a friend's controller was removed (number 2, step 0, code 0)
+[1798488739] trust code: a computer was trusted
+[1798488739] trusted computers: a computer was saved
+[1798488740] friends: number 3 asks to join
+[1798488740] friends: number 3 was let in
+[1798488741] friends: a friend's controller is ready (number 3, step 0, code 0)
+[1798488744] stream started (live repair on, 0 ms)
+[1798488744] stream ended by the computer after 0 s
+[1798488747] friends: number 3 was refused or removed
+[1798488747] friends: a friend's controller was removed (number 3, step 0, code 0)
+[1798488747] friends: number 4 asks to join
+[1798488748] friends: number 4 was let in
+[1798488748] friends: number 4 left

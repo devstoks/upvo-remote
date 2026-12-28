@@ -91,6 +91,11 @@ class Feedback(QObject):
     intensity = pyqtSignal(list)
 
 
+def inputs_of(session):
+    """Where a controller's buttons go: the stream, or on a friend's PS5 this person's own controller there."""
+    return getattr(session, 'pad', None) or session.cp_session
+
+
 class ControllerPoller(QObject):
     """Replaces Chiaki's ControllerThread, keeping all SDL controller calls on the GUI thread.
 
@@ -253,7 +258,7 @@ class ControllerPoller(QObject):
         for trigger in triggers:
             if trigger in held:
                 triggers[trigger] = 255
-        cp_session = self.session.cp_session
+        cp_session = inputs_of(self.session)
         for action in (self.pad_held - held) & BUTTONS:
             getattr(cp_session, 'release_' + action)()
         for action in (held - self.pad_held) & BUTTONS:
@@ -271,7 +276,7 @@ class ControllerPoller(QObject):
         gamepad = self.controller.gamepad()
         if not gamepad:
             return
-        cp_session = self.session.cp_session
+        cp_session = inputs_of(self.session)
         for index, (axes, send) in enumerate((
                 ((sdl3.SDL_GAMEPAD_AXIS_LEFTX, sdl3.SDL_GAMEPAD_AXIS_LEFTY), cp_session.set_left),
                 ((sdl3.SDL_GAMEPAD_AXIS_RIGHTX, sdl3.SDL_GAMEPAD_AXIS_RIGHTY), cp_session.set_right))):
@@ -294,7 +299,7 @@ class ControllerPoller(QObject):
             return
         self.motion = sample
         orientation = self.tracker.update(sample[1], sample[0], time.monotonic())
-        cp_session = self.session.cp_session
+        cp_session = inputs_of(self.session)
         cp_session.set_accelerometer(*sample[0])
         cp_session.set_gyroscope(*sample[1])
         cp_session.set_orientation(*orientation)
@@ -304,7 +309,7 @@ class ControllerPoller(QObject):
         gamepad = self.controller.gamepad()
         if not gamepad:
             return
-        cp_session = self.session.cp_session
+        cp_session = inputs_of(self.session)
         if sdl3.SDL_GetNumGamepadTouchpads(gamepad) < 1:
             return
         down, x, y, pressure = ctypes.c_bool(), ctypes.c_float(), ctypes.c_float(), ctypes.c_float()
@@ -383,7 +388,7 @@ class ControllerPoller(QObject):
         subscriptions, self.subscriptions = self.subscriptions or {}, None
         for subscription in subscriptions.values():
             subscription.dispose()
-        cp_session = self.session.cp_session
+        cp_session = inputs_of(self.session)
         for name in RELEASED_BUTTONS:
             getattr(cp_session, 'release_' + name)()
         for finger, touch in enumerate(self.touches):
@@ -605,10 +610,10 @@ class Display(StreamDisplay):
                                              lambda: describe_video(session.cp_session),
                                              lambda: describe_loss(session.cp_session))
         self.window._stats_box.start()
-        self.inputs = PlayerInputs(self.window, self.window.video, session.cp_session,
+        self.inputs = PlayerInputs(self.window, self.window.video, getattr(session, 'keys', session.cp_session),
                                    keymap=preferences['keys'], command=self.command,
                                    mouse_aim=preferences['mouse_aim'],
-                                   sensitivity=preferences['mouse_sensitivity'])
+                                   sensitivity=preferences['mouse_sensitivity'], mouse_session=getattr(session, 'mouse', None))
         self.pointer = PointerHider(self.window, self.window.video, self.inputs.aim)
         self.text_entry = None
         if preferences['keyboard']:

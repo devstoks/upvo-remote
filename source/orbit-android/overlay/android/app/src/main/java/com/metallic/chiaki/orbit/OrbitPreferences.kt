@@ -6,10 +6,13 @@ import android.content.Context
 import android.os.Build
 import java.io.File
 
-/** Private to the app, and never in backups (see the manifest's allowBackup) */
-class OrbitPreferences(private val context: Context): OrbitStore
+/**
+ * Private to the app, and never in backups (see the manifest's allowBackup)
+ * @param friend the last friend's PS5 visited, kept apart from the phone's own
+ */
+class OrbitPreferences(private val context: Context, private val friend: Boolean = false): OrbitStore
 {
-	private val preferences = context.getSharedPreferences("orbit", Context.MODE_PRIVATE)
+	private val preferences = context.getSharedPreferences(if(friend) "friend" else "orbit", Context.MODE_PRIVATE)
 
 	private fun set(key: String, value: String?) = preferences.edit().putString(key, value).apply()
 
@@ -36,7 +39,12 @@ class OrbitPreferences(private val context: Context): OrbitStore
 		get() = preferences.getLong("mac", -1)
 		set(value) = preferences.edit().putLong("mac", value).apply()
 
-	fun engine() = NativeLink.engine(File(context.filesDir, "orbit-link").absolutePath, Build.MODEL ?: "Android")
+	/** What friends see when this phone asks to join */
+	var player: String?
+		get() = preferences.getString("player", null)
+		set(value) = set("player", value)
+
+	fun engine() = NativeLink.engine(File(context.filesDir, if(friend) "friend-link" else "orbit-link").absolutePath, Build.MODEL ?: "Android")
 
 	/** The lease for a stream to this address, which connect() returned */
 	fun lease(address: String): OrbitLease

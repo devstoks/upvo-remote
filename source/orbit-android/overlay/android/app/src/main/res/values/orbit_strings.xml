@@ -64,4 +64,38 @@
     <string name="orbit_error_link_ports" translatable="false">Outro app do celular está usando uma porta do Uso Remoto. Feche-o e tente de novo.</string>
     <string name="orbit_error_link_failed" translatable="false">O Orbit Link não iniciou neste celular.</string>
     <string name="orbit_error_other" translatable="false">Não deu certo (erro: %1$s).</string>
+
+    <string name="orbit_mine" translatable="false">Meu PS5</string>
+    <string name="orbit_mine_first" translatable="false">Conecte uma vez e jogue em casa ou fora</string>
+    <string name="orbit_mine_connect" translatable="false">Conectar meu PS5</string>
+    <string name="orbit_back" translatable="false">Voltar</string>
+    <string name="friend_title" translatable="false">PS5 de um amigo</string>
+    <string name="friend_detail" translatable="false">Entre e ganhe um controle só seu lá</string>
+    <string name="friend_enter" translatable="false">Entrar no PS5 de um amigo</string>
+    <string name="friend_intro" translatable="false">Seu amigo aprova no PS5 dele, e você joga como se estivesse lá.</string>
+    <string name="friend_name" translatable="false">Seu nome, como seu amigo vai ver</string>
+    <string name="friend_name_example" translatable="false">Ana</string>
+    <string name="friend_target" translatable="false">Endereço ou código de amigo</string>
+    <string name="friend_target_example" translatable="false">192.168.0.15</string>
+    <string name="friend_target_help" translatable="false">Está na TV do seu amigo: Upvo remote → Amigos. Na mesma rede, digite o endereço. De outro lugar, digite o código de amigo.</string>
+    <string name="friend_ask" translatable="false">Pedir para entrar</string>
+    <string name="friend_again" translatable="false">Mesmo amigo da última vez</string>
+    <string name="friend_waiting" translatable="false">Pedido enviado. Esperando seu amigo tocar em Permitir no PS5…</string>
+    <string name="friend_picture" translatable="false">Ver o jogo aqui</string>
+    <string name="friend_picture_opening" translatable="false">Abrindo a imagem…</string>
+    <string name="friend_leave" translatable="false">Sair</string>
+    <string name="friend_pad_making" translatable="false">Conectando seu controle…</string>
+    <string name="friend_pad_live" translatable="false">Conectado. Toque em PS e escolha quem você é na TV.</string>
+    <string name="friend_pad_playing" translatable="false">Seu controle está funcionando</string>
+    <string name="friend_pad_failed" translatable="false">O PS5 não aceitou seu controle. Saia e peça para entrar de novo.</string>
+    <string name="friend_pad_paused" translatable="false">Seu amigo pausou seus controles</string>
+    <string name="friend_pad_gone" translatable="false">Você saiu ou foi removido deste PS5.</string>
+    <string name="friend_picture_busy" translatable="false">Outra pessoa já está usando a imagem deste PS5. Seu controle continua funcionando.</string>
+    <string name="friend_picture_setup" translatable="false">Seu amigo ainda precisa configurar o Uso Remoto neste PS5. Seu controle continua funcionando.</string>
+    <string name="friend_error_target" translatable="false">Digite o endereço (como 192.168.0.15) ou o código de amigo que aparece na TV do seu amigo.</string>
+    <string name="friend_error_name" translatable="false">Digite um nome de até 24 letras, para seu amigo saber que é você.</string>
+    <string name="friend_error_code" translatable="false">Esse código não funcionou. Cada código vale uma vez e por pouco tempo: peça outro ao seu amigo.</string>
+    <string name="friend_error_old" translatable="false">Aquele PS5 usa um helper antigo do Upvo remote, sem amigos. Ele precisa do novo.</string>
+    <string name="friend_error_refused" translatable="false">Seu amigo não deixou você entrar desta vez.</string>
+    <string name="friend_error_wait" translatable="false">Espere um pouco antes de pedir de novo.</string>
 </resources>

@@ -390,6 +390,54 @@ class DisplayTests(unittest.TestCase):
                               env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=15)
         self.assertEqual(result.returncode,0,result.stderr)
 
+    def test_on_a_friends_ps5_only_their_own_controller_gets_the_inputs(self):
+        script = textwrap.dedent('''
+            from types import SimpleNamespace
+            from unittest.mock import Mock, patch
+            from orbit_play.runtime import configure_engine
+            configure_engine()
+            from PyQt6.QtCore import Qt
+            from PyQt6.QtCore import QEvent
+            from PyQt6.QtGui import QKeyEvent
+            from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget
+            import sdl3
+            from orbit_play import display
+            from orbit_play.friends import KEYS, MOUSE, PAD, Channel, FriendSession
+            from orbit_play.inputs import PlayerInputs
+            from orbit_play.settings import validate
+            app = QApplication([])
+            down, axes = set(), {}
+            fake = dict(SDL_GetGamepadFromID=Mock(return_value=object()), SDL_GamepadConnected=lambda gamepad: True,
+                        SDL_GetGamepadAxis=lambda gamepad, axis: axes.get(axis, 0), SDL_GetGamepadSensorData=lambda *args: False,
+                        SDL_GetGamepadButton=lambda gamepad, button: button in down, SDL_GetNumGamepadTouchpads=lambda gamepad: 0)
+            engine, channel = Mock(), Channel('127.0.0.1', 1, 'x')
+            session = FriendSession(SimpleNamespace(cp_session=engine, is_active=True), channel)
+            assert session.is_active and session.cp_session is engine
+            display.ControllerPoller.preferences = validate({})
+            with patch.multiple(sdl3, **fake):
+                poller = display.ControllerPoller(session)
+                poller.controller = display.PolledController.__new__(display.PolledController)
+                poller.controller._device_info = SimpleNamespace(_orig_device_info=7, read=Mock(), close=Mock())
+                down.add(sdl3.SDL_GAMEPAD_BUTTON_SOUTH); axes[sdl3.SDL_GAMEPAD_AXIS_LEFTX] = 32767; poller.poll()
+                assert channel.state[PAD] == [0x4000, 255, 128, 128, 128, 0, 0], channel.state
+                poller.detach()
+                assert channel.state[PAD] == [0, 128, 128, 128, 128, 0, 0], channel.state
+            window = QMainWindow(); window.video = QWidget(); window.setCentralWidget(window.video); window.show()
+            inputs = PlayerInputs(window, window.video, session.keys, mouse_aim=True, mouse_session=session.mouse)
+            app.sendEvent(window.video, QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier))
+            assert channel.state[KEYS][0] == 0x4000 and channel.state[MOUSE][0] == 0
+            inputs.aim.state.set_mouse(32767, 0)
+            assert channel.state[MOUSE][3] == 255 and channel.state[KEYS][3] == 128
+            inputs.reset()
+            assert channel.state[KEYS][0] == 0
+            inputs.close()
+            for name, *_ in engine.method_calls:
+                assert not name.startswith(('press_', 'release_', 'set_', 'start_touch')), name
+        ''')
+        result = subprocess.run([sys.executable, '-c', script], cwd=Path(__file__).resolve().parent.parent,
+                                env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen'}, capture_output=True, text=True, timeout=20)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_controller_buttons_follow_the_layout(self):
         script = textwrap.dedent('''
             from types import SimpleNamespace

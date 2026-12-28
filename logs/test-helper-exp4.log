@@ -1,0 +1,12 @@
+test_names (test_room.RoomTests.test_names) ... ok
+test_only_the_console_page_or_an_owner_answers (test_room.RoomTests.test_only_the_console_page_or_an_owner_answers) ... ok
+ok
+ok
+ok
+test_the_friend_code_page (test_room.RoomTests.test_the_friend_code_page) ... ok
+ok
+
+----------------------------------------------------------------------
+Ran 117 tests in 48.463s
+
+OK (skipped=1)

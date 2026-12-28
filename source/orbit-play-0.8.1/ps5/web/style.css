@@ -28,6 +28,16 @@ h1{margin:0;font-size:3.4vw;font-weight:600;line-height:1.15}
 .away .code.away-code{font-size:5.6vw}.away .code.trust-small{font-size:4.2vw;letter-spacing:.6vw}
 .computers .saved{font-size:2.4vw;font-weight:600;line-height:1.4;margin:.2vw 0 1vw}
 .connection button{font-family:inherit;font-size:1.7vw;font-weight:600;padding:.9vw 2.2vw;margin:.8vw 0 .3vw;color:#fff;background:#873BFF;border:0;border-radius:1.2vw;cursor:pointer}
+.friends{justify-content:flex-start}
+.person{display:flex;align-items:center;padding:1.1vw 1.4vw;margin-bottom:.9vw;border-radius:1.6vw;background:rgba(11,6,22,.42);border:1px solid rgba(255,255,255,.12)}
+.person.asks{background:rgba(135,59,255,.34);border-color:#CDB4FF}
+.who{flex:1;min-width:0;font-size:2.1vw;font-weight:600;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{display:block;font-size:1.3vw;font-weight:400;color:#DCD3EE;white-space:normal}
+.person form{flex:none;margin-left:.7vw}
+.connection .person button{margin:0;font-size:1.45vw;padding:.75vw 1.5vw}
+.connection .person button.quiet{background:rgba(255,255,255,.14)}
+.instructions .code.friend-code{font-size:3.6vw;letter-spacing:.3vw}.instructions .address{font-size:2.5vw;color:#fff}
+.instructions button{font-family:inherit;font-size:1.4vw;font-weight:600;padding:.8vw 1.6vw;margin:.8vw 0 0;color:#fff;background:#873BFF;border:0;border-radius:1.1vw}
 .scene{width:30vw;flex:none;margin-left:1.6vw;padding:2.2vw 2vw;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(180deg,rgba(11,6,22,.05) 30%,rgba(11,6,22,.82)),url('/assets/bitpress-background.png') 72% 20%/auto 175% no-repeat}
 .logo{display:block;width:12vw;height:auto;margin:1vw auto}
 .instructions{font-size:1.4vw;line-height:1.4;color:#DCD3EE}
@@ -37,7 +47,7 @@ footer a,footer .here{margin-right:.9vw}
 footer .here{background:#873BFF;border-color:#873BFF}
 /* Only buttons and links show focus, for controllers. */
 :focus{outline:none}
-.connection button:focus,footer a:focus{outline:.25vw solid #F8F5FF;outline-offset:.25vw}
+.connection button:focus,.instructions button:focus,footer a:focus{outline:.25vw solid #F8F5FF;outline-offset:.25vw}
 [dir="rtl"] .scene{margin-left:0;margin-right:1.6vw}[dir="rtl"] footer a,[dir="rtl"] footer .here{margin-right:0;margin-left:.9vw}
 @media(max-width:760px){
   body{padding:18px;background-size:auto 100%}
@@ -54,6 +64,9 @@ footer .here{background:#873BFF;border-color:#873BFF}
   .connection button{font-size:17px;padding:13px 22px;border-radius:15px}.computers .saved{font-size:20px}
   .scene{width:auto;margin:14px 0 0}.logo{width:96px;margin:0 auto 16px}
   .instructions{font-size:15px}.instructions .lead{font-size:17px;margin-bottom:8px}
+  .person{display:block;padding:14px 16px;border-radius:18px;margin-bottom:12px}.who{font-size:20px}.who small{font-size:14px}
+  .person form{display:inline-block;margin:10px 8px 0 0}.connection .person button,.instructions button{font-size:15px;padding:10px 16px;border-radius:13px}
+  .instructions .code.friend-code{font-size:9vw}.instructions .address{font-size:24px}
   footer{margin-top:16px}footer a,footer .here{margin-right:6px}
 }
 /* Codes and addresses read left to right in every language. */

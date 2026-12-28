@@ -92,6 +92,7 @@ def main():
     from .i18n import set_language
     set_language(request.get("language"))
     from .display import show_stream
+    friend = request.get("friend")
     registration = HostRegistration.model_validate(request["registration"])
     # The parent enforces a connection deadline. The marker contains no secrets.
     from .settings import native, validate
@@ -116,7 +117,10 @@ def main():
     try:
         with session:
             print("ORBIT_PLAY_CONNECTED", flush=True)
-            result = show_stream(session, preferences, request.get('state_dir'))
+            if friend is not None:
+                result = play_on_friends(session, friend, show_stream, preferences, request.get('state_dir'))
+            else:
+                result = show_stream(session, preferences, request.get('state_dir'))
         if reasons:
             print("ORBIT_PLAY_QUIT:" + str(reasons[0]), flush=True)
             sys.exit(2)
@@ -131,6 +135,24 @@ def main():
         logger.handlers[:], logger.level, logger.propagate = handlers, level, propagate
         # Keep the callback subscriptions alive until the session is closed.
         del subscription, passcode
+
+
+def play_on_friends(session, friend, show_stream, preferences, state_dir):
+    """A friend's PS5: the picture is the console's, and the inputs go to this person's own
+    controller there. Being taken out of the PS5 closes the player."""
+    from PyQt6.QtCore import QMetaObject, Qt
+    from PyQt6.QtWidgets import QApplication
+    from .friends import Channel, FriendSession
+
+    def closed():
+        app = QApplication.instance()
+        if app is not None:
+            QMetaObject.invokeMethod(app, 'quit', Qt.ConnectionType.QueuedConnection)
+    channel = Channel(friend['address'], friend['port'], friend['ticket'], closed).start()
+    try:
+        return show_stream(FriendSession(session, channel), preferences, state_dir)
+    finally:
+        channel.stop()
 
 
 _passcodes = None

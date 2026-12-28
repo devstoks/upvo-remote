@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
-import android.util.Base64
 import android.util.Log
 import android.view.Gravity
 import android.view.View
@@ -33,19 +32,9 @@ import com.metallic.chiaki.common.Preferences
 import com.metallic.chiaki.common.RegisteredHost
 import com.metallic.chiaki.common.ext.fitSystemBars
 import com.metallic.chiaki.common.getDatabase
-import com.metallic.chiaki.lib.ChiakiLog
 import com.metallic.chiaki.lib.ConnectInfo
-import com.metallic.chiaki.lib.CreateError
-import com.metallic.chiaki.lib.Regist
-import com.metallic.chiaki.lib.RegistEvent
-import com.metallic.chiaki.lib.RegistEventSuccess
-import com.metallic.chiaki.lib.RegistHost
-import com.metallic.chiaki.lib.RegistInfo
-import com.metallic.chiaki.lib.Target
 import com.metallic.chiaki.settings.SettingsActivity
 import com.metallic.chiaki.stream.StreamActivity
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.TimeUnit
 
 /** Pairs with the Orbit Play helper on the PS5 and plays, at home or away */
 class OrbitActivity: Activity()
@@ -53,8 +42,7 @@ class OrbitActivity: Activity()
 	companion object
 	{
 		private const val TAG = "Orbit"
-		private const val REGISTER_TIMEOUT_S = 35L
-		private const val STATE_PAIRING = "pairing"
+		private const val STATE_SCREEN = "screen"
 		private const val MAX_WIDTH = 460
 	}
 
@@ -67,13 +55,16 @@ class OrbitActivity: Activity()
 
 	/** The action running now (main thread only) */
 	private var running: OrbitFlow? = null
-	private var pairing = false
+	private enum class Screen { HOME, PAIR, FRIEND }
+	private var screen = Screen.HOME
+	private lateinit var friend: OrbitPreferences
 
 	override fun onCreate(savedInstanceState: Bundle?)
 	{
 		super.onCreate(savedInstanceState)
 		store = OrbitPreferences(this)
-		pairing = savedInstanceState?.getBoolean(STATE_PAIRING) ?: false
+		friend = OrbitPreferences(this, friend = true)
+		screen = savedInstanceState?.getString(STATE_SCREEN)?.let { Screen.valueOf(it) } ?: Screen.HOME
 		val padding = dp(24)
 		content = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
@@ -105,7 +96,7 @@ class OrbitActivity: Activity()
 	override fun onSaveInstanceState(outState: Bundle)
 	{
 		super.onSaveInstanceState(outState)
-		outState.putBoolean(STATE_PAIRING, pairing)
+		outState.putString(STATE_SCREEN, screen.name)
 	}
 
 	override fun onStart()
@@ -114,6 +105,23 @@ class OrbitActivity: Activity()
 		// The Wi-Fi can have changed while the app was away
 		if(running == null)
 			if(store.localOnly) OrbitNetwork.useLocal(this) else OrbitNetwork.useAny(this)
+	}
+
+	@Deprecated("Deprecated in Java")
+	override fun onBackPressed()
+	{
+		if(running != null)
+			running?.cancel()
+		else if(screen != Screen.HOME)
+			open(Screen.HOME)
+		else
+			@Suppress("DEPRECATION") super.onBackPressed()
+	}
+
+	private fun open(next: Screen)
+	{
+		screen = next
+		show()
 	}
 
 	override fun onDestroy()
@@ -227,25 +235,37 @@ class OrbitActivity: Activity()
 			contentDescription = getString(R.string.orbit_title)
 		}, LinearLayout.LayoutParams(dp(168), WRAP_CONTENT).apply { leftMargin = dp(4) })
 		val paired = store.identity != null && store.mac >= 0
-		if(paired && !pairing)
+		if(screen == Screen.HOME)
 		{
 			val away = store.linkKey != null
 			val local = store.localOnly
-			add(clock("HH:mm", 84f, R.color.md_on_surface), 44)
+			add(clock("HH:mm", 68f, R.color.md_on_surface), 28)
 			add(clock("EEEE, d 'de' MMMM", 17f, R.color.md_on_surface_variant), 6)
-			val console = card(36)
+			val console = card(26)
 			console.addView(LinearLayout(this).apply {
 				setGravity(Gravity.CENTER_VERTICAL)
-				addView(ImageView(context).apply { setImageResource(R.drawable.upvo_mark) }, dp(48), dp(44))
+				addView(ImageView(context).apply { setImageResource(R.drawable.upvo_mark) }, dp(44), dp(40))
 				addView(LinearLayout(context).apply {
 					orientation = LinearLayout.VERTICAL
 					setPadding(dp(16), 0, 0, 0)
-					addView(text(getString(R.string.orbit_ready), 22f, bold = true))
-					addView(text(getString(R.string.orbit_paired, store.host), 15f, R.color.md_on_surface_variant))
+					addView(text(getString(R.string.orbit_mine), 22f, bold = true))
+					addView(text(if(paired) getString(R.string.orbit_paired, store.host) else getString(R.string.orbit_mine_first), 15f, R.color.md_on_surface_variant))
 				})
 			})
-			add(button(R.string.orbit_play, true) { play() }.apply { requestFocus() }, 20, console)
-			add(LinearLayout(this).apply {
+			add(button(if(paired) R.string.orbit_play else R.string.orbit_mine_connect, true) { if(paired) play() else open(Screen.PAIR) }.apply { requestFocus() }, 18, console)
+			val theirs = card(12)
+			theirs.addView(LinearLayout(this).apply {
+				setGravity(Gravity.CENTER_VERTICAL)
+				addView(ImageView(context).apply { setImageResource(R.drawable.ic_upvo_friends) }, dp(44), dp(40))
+				addView(LinearLayout(context).apply {
+					orientation = LinearLayout.VERTICAL
+					setPadding(dp(16), 0, 0, 0)
+					addView(text(getString(R.string.friend_title), 22f, bold = true))
+					addView(text(getString(R.string.friend_detail), 15f, R.color.md_on_surface_variant))
+				})
+			})
+			add(button(R.string.friend_enter, true) { open(Screen.FRIEND) }, 18, theirs)
+			if(paired) add(LinearLayout(this).apply {
 				addView(tile(R.drawable.ic_upvo_wifi, R.string.orbit_local, if(local) R.string.orbit_away_on else R.string.orbit_away_off, local,
 					if(local) R.string.orbit_local_disable else R.string.orbit_local_enable) { setLocal(!local) },
 					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { rightMargin = dp(6) })
@@ -255,18 +275,20 @@ class OrbitActivity: Activity()
 						if(local) message.setText(R.string.orbit_away_local) else setAway(!away) },
 					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { leftMargin = dp(6) })
 			})
-			add(LinearLayout(this).apply {
+			if(paired) add(LinearLayout(this).apply {
 				addView(tile(R.drawable.ic_upvo_sliders, R.string.orbit_picture, R.string.orbit_picture_detail, false, R.string.orbit_settings) {
 					startActivity(Intent(context, SettingsActivity::class.java)) },
 					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { rightMargin = dp(6) })
-				addView(tile(R.drawable.ic_upvo_link, R.string.orbit_pairing, R.string.orbit_again, false, R.string.orbit_again) { pairing = true; show() },
+				addView(tile(R.drawable.ic_upvo_link, R.string.orbit_pairing, R.string.orbit_again, false, R.string.orbit_again) { open(Screen.PAIR) },
 					LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { leftMargin = dp(6) })
 			})
-			if(local)
+			if(paired && local)
 				add(text(getString(R.string.orbit_local_help), 14f, R.color.md_on_surface_variant).apply { gravity = Gravity.CENTER_HORIZONTAL })
-			else if(!away)
+			else if(paired && !away)
 				add(text(getString(R.string.orbit_away_first), 14f, R.color.md_on_surface_variant).apply { gravity = Gravity.CENTER_HORIZONTAL })
 		}
+		else if(screen == Screen.FRIEND)
+			showFriend()
 		else
 		{
 			val connect = card(32)
@@ -275,8 +297,7 @@ class OrbitActivity: Activity()
 			val host = field(connect, R.string.orbit_host, R.string.orbit_host_example, InputType.TYPE_CLASS_PHONE, store.host)
 			val code = field(connect, R.string.orbit_code, R.string.orbit_code_example, InputType.TYPE_CLASS_NUMBER, null, true)
 			add(button(R.string.orbit_pair, true) { pair(host.text.toString().trim(), code.text.toString().trim()) }, 22, connect)
-			if(paired)
-				add(button(R.string.orbit_cancel) { pairing = false; show() })
+			add(button(R.string.orbit_back) { open(Screen.HOME) })
 		}
 		progress = ProgressBar(this).apply { visibility = View.GONE }
 		add(progress, 24)
@@ -290,12 +311,12 @@ class OrbitActivity: Activity()
 
 	/** Runs action off the main thread, then done with its result on it */
 	/** @param home the action is with the PS5 on this network, whether or not it has internet */
-	private fun <T> run(action: (OrbitFlow) -> T, home: Boolean = store.localOnly, done: (T) -> Unit)
+	private fun <T> run(action: (OrbitFlow) -> T, home: Boolean = store.localOnly, using: OrbitPreferences = store, done: (T) -> Unit)
 	{
 		if(running != null)
 			return
 		if(home) OrbitNetwork.useLocal(this) else OrbitNetwork.useAny(this)
-		val flow = OrbitFlow(store, store::engine, { step -> runOnUiThread { if(running != null) message.setText(stepText(step)) } })
+		val flow = OrbitFlow(using, using::engine, { step -> runOnUiThread { if(running != null) message.setText(stepText(step)) } })
 		running = flow
 		actions.forEach { it.isEnabled = false }
 		progress.visibility = View.VISIBLE
@@ -328,7 +349,7 @@ class OrbitActivity: Activity()
 				actions.forEach { it.isEnabled = true }
 				progress.visibility = View.GONE
 				cancel.visibility = View.GONE
-				message.text = error?.let { errorText(it) } ?: ""
+				message.text = error?.let { errorText(this, it) } ?: ""
 				if(error == null)
 					@Suppress("UNCHECKED_CAST") done(result as T)
 			}
@@ -337,40 +358,45 @@ class OrbitActivity: Activity()
 
 	private fun pair(host: String, code: String) = run({ flow ->
 		flow.trust(host, code)
-		val registered = flow.pair { address, pin, account -> register(address, pin, account) }
+		val registered = flow.pair { address, pin, account -> registerConsole(address, pin, account) }
 		getDatabase(this).saveRegisteredHost(RegisteredHost(registered), null)
 		store.mac = MacAddress(registered.serverMac).value
 	}, home = true) {
-		pairing = false
-		show()
+		open(Screen.HOME)
 	}
 
-	/** The console's own Remote Play registration, by Chiaki. Blocks. */
-	private fun register(address: String, pin: String, account: String): RegistHost
+	/** Going to a friend's PS5 */
+	private fun showFriend()
 	{
-		val events = ArrayBlockingQueue<RegistEvent>(1)
-		val log = ChiakiLog(ChiakiLog.Level.ERROR.value) { _, text -> Log.e(TAG, text) }
-		val regist = try
+		val join = card(32)
+		join.addView(text(getString(R.string.friend_title), 29f, bold = true))
+		add(text(getString(R.string.friend_intro), 16f, R.color.md_on_surface_variant), 6, join)
+		val name = field(join, R.string.friend_name, R.string.friend_name_example, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS, store.player)
+		name.filters = arrayOf(InputFilter.LengthFilter(OrbitFlow.NAME_LENGTH))
+		val target = field(join, R.string.friend_target, R.string.friend_target_example,
+			InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, friend.host)
+		add(text(getString(R.string.friend_target_help), 14f, R.color.md_on_surface_variant), 8, join)
+		add(button(R.string.friend_ask, true) { visit(name.text.toString().trim(), target.text.toString().trim()) }, 20, join)
+		if(friend.linkKey != null)
+			add(button(R.string.friend_again) { visit(name.text.toString().trim(), null) }, 10, join)
+		add(button(R.string.orbit_back) { open(Screen.HOME) })
+	}
+
+	private fun visit(name: String, target: String?)
+	{
+		if(name.isEmpty())
 		{
-			Regist(RegistInfo(Target.PS5_1, address, false, null, Base64.decode(account, Base64.DEFAULT), pin.toInt()), log) { events.offer(it) }
+			message.setText(R.string.friend_error_name)
+			return
 		}
-		catch(e: CreateError)
-		{
-			throw OrbitException("register")
-		}
-		try
-		{
-			return when(val event = events.poll(REGISTER_TIMEOUT_S, TimeUnit.SECONDS))
-			{
-				is RegistEventSuccess -> event.host
-				null -> throw OrbitException("native_timeout")
-				else -> throw OrbitException("register")
-			}
-		}
-		finally
-		{
-			regist.stop()
-			regist.dispose()
+		store.player = name
+		val lan = target != null && target.all { it in '0'..'9' || it == '.' }
+		run({ flow ->
+			if(!lan && store.linkKey != null)
+				OrbitFlow(store, store::engine).releasePorts()
+			flow.visit(name, target)
+		}, home = lan, using = friend) { route ->
+			startActivity(Intent(this, PadActivity::class.java).putExtra(PadActivity.EXTRA_AWAY, route.away))
 		}
 	}
 
@@ -388,6 +414,9 @@ class OrbitActivity: Activity()
 	}
 
 	private fun play() = run({ flow ->
+		// A friend's PS5 may hold the ports from an earlier visit
+		if(store.linkKey != null && friend.linkKey != null)
+			OrbitFlow(friend, friend::engine).releasePorts()
 		val route = flow.connect()
 		val mac = MacAddress(store.mac)
 		val registered = getDatabase(this).registeredHostDao().getByMac(mac).blockingGet() ?: throw OrbitException("not_paired")
@@ -412,31 +441,6 @@ class OrbitActivity: Activity()
 		OrbitStep.LINK_PHONE -> R.string.orbit_step_link_phone
 		OrbitStep.AWAY_SEARCHING -> R.string.orbit_step_away_searching
 		OrbitStep.AWAY_CONNECTING -> R.string.orbit_step_away_connecting
-	}
-
-	private fun errorText(code: String): String = when(code)
-	{
-		"cancelled" -> ""
-		"unreachable" -> getString(R.string.orbit_error_unreachable)
-		"local_unreachable" -> getString(R.string.orbit_error_local)
-		"protocol" -> getString(R.string.orbit_error_protocol)
-		"address" -> getString(R.string.orbit_error_address)
-		"code" -> getString(R.string.orbit_error_code)
-		"rate_limit" -> getString(R.string.orbit_error_rate_limit)
-		"locked", "not_paired", "state" -> getString(R.string.orbit_error_locked)
-		"inactive" -> getString(R.string.orbit_error_inactive)
-		"activation_required", "remote_play_disabled", "recovery_required" -> getString(R.string.orbit_error_account)
-		"user_changed", "session_expired" -> getString(R.string.orbit_error_user_changed)
-		"busy", "streaming" -> getString(R.string.orbit_error_busy)
-		"register" -> getString(R.string.orbit_error_register)
-		"expired", "native_timeout" -> getString(R.string.orbit_error_timeout)
-		"link_refused", "link_join", "link_busy", "link_unavailable" -> getString(R.string.orbit_error_link_setup)
-		"link_removed" -> getString(R.string.orbit_error_link_removed)
-		"away_offline" -> getString(R.string.orbit_error_away_offline)
-		"away_blocked" -> getString(R.string.orbit_error_away_blocked)
-		"away_unreachable" -> getString(R.string.orbit_error_away_unreachable)
-		"link_ports" -> getString(R.string.orbit_error_link_ports)
-		"link_failed" -> getString(R.string.orbit_error_link_failed)
-		else -> getString(R.string.orbit_error_other, code)
+		OrbitStep.FRIEND_WAITING -> R.string.friend_waiting
 	}
 }

@@ -1,28 +1,30 @@
-# Sala: jogar junto pelo Upvo remote
+# Jogar no PS5 de um amigo
 
-Objetivo: amigos em qualquer aparelho entram no PS5 do dono pela internet, cada um com um controle
-que o PS5 reconhece como DualSense, como se estivessem no sofá. O PS5, com o helper aberto, é quem manda.
+Quem visita digita o nome e o endereço (mesma rede) ou um código de amigo (outro lugar). O PS5 mostra quem
+pediu, alguém aprova, e o visitante ganha um controle que o PS5 vê como um DualSense próprio.
 
-## Contas
-Só um nome, guardado no próprio aparelho ("Stoks", "Batata"). O nome não prova quem é: cada aparelho
-também tem uma chave secreta própria, e é ela que o PS5 confere. Assim ninguém entra dizendo "sou o Stoks".
+| Parte | Onde está |
+| --- | --- |
+| Pedidos, aprovação, permissões e controles, conferidos no PS5 | `ps5/payload/room.c`, `source/vpad/` |
+| Página do PS5 (Permitir, Recusar, Pausar, Remover, código) | `ps5/web/friends.html` |
+| Computador: visita e lista de amigos do dono | `app/orbit_play/friends.py`, `window.py` |
+| Android: visita e controle na tela | `orbit/OrbitFlow.kt`, `RoomChannel.kt`, `PadActivity.kt`, `PadView.kt` |
+| Portas do PS5 vistas pela rede dos amigos | `link/crates/link-core/src/reach.rs` |
 
-| Papel | Entra | Pode |
-| --- | --- | --- |
-| Dono | direto | tudo: aprovar, mudar permissões, expulsar, escolher outros donos |
-| Jogador | pede, e um dono aprova | só o que o dono liberar: controle, teclado, mouse |
+## Protocolo (porta 34179)
+- `POST /v1/room/ask` com `X-Upvo-Name` (UTF-8 em %XX) devolve um `ticket`. `GET /v1/room/me` diz `waiting` ou `in`; 404 é recusado ou removido.
+- `POST /v1/room/play` vira uma conexão de controle: 12 bytes por mudança para o PS5 e 4 bytes de estado de volta.
+- Aparelhos de confiança: `GET /v1/room`, `POST /v1/room/<id>/allow|remove|permit-0..7` (1 controle, 2 teclado, 4 mouse).
+- O ticket aprovado só abre estado, pareamento e transmissão. Vale até sair, ser removido ou o helper fechar.
 
-As permissões são conferidas no PS5, nunca só no app de quem entrou.
+## Limites
+- **Imagem para um por vez.** Os demais jogam com controle olhando a TV. Vários ao mesmo tempo exige que o helper repasse o vídeo; não está feito.
+- Três amigos por vez; com o dono, os quatro jogadores do PS5.
+- "Teclado" e "mouse" são declarados pelo app do visitante. Tirar tudo, ou remover, vale para qualquer app.
+- Na mesma rede, quem já pareou guarda a chave do Uso Remoto do PS5, e remover não a apaga. De longe, o PS5 fecha as portas.
+- Os apps de rede de casa usam HTTP sem criptografia; de longe tudo passa cifrado pelo Orbit Link.
+- Contas de dono em vários aparelhos: hoje dono é quem tem o código de confiança do PS5.
 
-## Etapas
-1. **Controles virtuais no 14.23** (`releases/upvo-sonda-3.elf`): sem isso não há sala.
-2. **Sala no helper**: nomes, papéis, pedidos, permissões, expulsar.
-3. **Telas**: conta, pedido de entrada, ícones das pessoas com permissões, no Mac, Windows e Android.
-4. **Entrada dos amigos**: controle, teclado e mouse de cada um viram um controle próprio.
-5. **Vídeo para vários**: a definir com o resultado da sonda. Preferência: o helper recebe a imagem do
-   Uso Remoto dentro do próprio PS5 e a repassa sem recodificar.
-
-## Limites conhecidos
-- Jogar junto de verdade só em jogos com multijogador local. Nos outros, dá para revezar o controle.
-- O jogo só enxerga o controle ligado ao perfil certo; os amigos precisam de um perfil ou de convidado.
-- Cada amigo assistindo gasta o upload do dono: a 10 Mbps, três amigos pedem uns 30 Mbps.
+## Não testado em PS5 real (exp4)
+Aprovação na página do console, transmissão de um amigo junto com o dono jogando na TV, e o helper mantendo
+credenciais elevadas enquanto há controles virtuais.

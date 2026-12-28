@@ -5,6 +5,7 @@
 #include "live.h"
 #include "link.h"
 #include "games.h"
+#include "room.h"
 #include "web.h"
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -76,7 +77,7 @@ static int attempts;
 static time_t attempt_window;
 static pthread_mutex_t pair_lock = PTHREAD_MUTEX_INITIALIZER;
 static volatile sig_atomic_t stopping;
-static struct { bool active, repaired; char proof[65]; struct sf_user user; double until,check_at,started; } live_session;
+static struct { bool active, repaired; char proof[65]; struct sf_user user; double until,check_at,started; int guest; } live_session;
 static double monotonic_seconds(void) {struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec/1e9;}
 static bool same_identity(const struct sf_user *a,const struct sf_user *b) {return a->id==b->id&&a->slot==b->slot&&a->account==b->account;}
 static void stop_signal(int sig) {(void)sig;stopping=1;}
@@ -136,6 +137,7 @@ static struct {
     int error;
     uint32_t pin;
     struct sf_user user;
+    int guest; /* the friend it is for, 0 for a trusted computer */
 } pairing;
 
 static int send_all(int fd, const void *data, size_t size) {
@@ -306,21 +308,24 @@ static void live_tick(void) {
     if(live_session.active&&now>=live_session.check_at) {
         live_session.check_at=now+1;
         struct sf_user user;
-        bool silent=now>=live_session.until;
-        if(silent||sf_logged_in_user(live_session.user.id,&user)||
+        bool silent=now>=live_session.until,removed=live_session.guest&&!room_inside(live_session.guest);
+        if(silent||removed||sf_logged_in_user(live_session.user.id,&user)||
            !same_identity(&user,&live_session.user)||!user.enabled) {
             live_session.active=false;live_session.until=0;
             int e=sf_live_end();
             helper_log("stream ended after %d s: %s%s",(int)(now-live_session.started),
-                       silent?"the computer stopped answering":"its user logged out or turned Remote Play off",
+                       removed?"its friend was removed":silent?"the computer stopped answering":"its user logged out or turned Remote Play off",
                        e?" (settings not restored)":"");
         }
     }
+    if(pairing.running&&pairing.guest&&!room_inside(pairing.guest))pairing.cancel=true;
+    /* Away from home, a stream lasts as long as the helper allows it and no longer. */
+    orbit_link_remote_play(live_session.active||pairing.running);
     pthread_mutex_unlock(&pair_lock);
 }
 struct request {
     char method[8], path[64], authorization[96], code[16], host[80], proof[65], origin_value[80];
-    char link_server[160], link_code[32], link_network[48];
+    char link_server[160], link_code[32], link_network[48], guest_name[ROOM_NAME*12+1];
     bool client, origin;
     int lang;
 };
@@ -362,6 +367,7 @@ static int read_request(int fd, struct request *r) {
         if (!strcasecmp(line,"X-Orbit-Play-Link-Server")) { bit=64; destination=r->link_server; size=sizeof r->link_server; }
         if (!strcasecmp(line,"X-Orbit-Play-Link-Code")) { bit=128; destination=r->link_code; size=sizeof r->link_code; }
         if (!strcasecmp(line,"X-Orbit-Play-Link-Network")) { bit=256; destination=r->link_network; size=sizeof r->link_network; }
+        if (!strcasecmp(line,"X-Upvo-Name")) { bit=512; destination=r->guest_name; size=sizeof r->guest_name; }
         if (bit && (seen & bit)) return -1;
         seen |= bit;
         if (destination) { if (strlen(value) >= size) return -1; strcpy(destination,value); }
@@ -512,15 +518,19 @@ static void link_reply(int fd, char *answer) {
     response(fd, strstr(answer,"\"ok\":false") ? 409 : 200, "application/json", answer);
     orbit_link_free(answer);
 }
-static void away_code(char *out, size_t cap, int lang);
+static void away_code(char *out, size_t cap, int lang, const char *action);
 static void away_page(int fd, int lang, const char *away);
+static void friends_page(int fd, int lang, const char *code);
 /* Setup and invitations wait for the Orbit Link server; keep the helper answering meanwhile. */
 static void *link_worker(void *argument) {
     struct link_job *job = argument;
     if (!strcmp(job->action,"away")) {
         /* The console page's Get a code: it may set up Orbit Link and waits for an invitation. */
-        char away[2048]; away_code(away,sizeof away,job->lang);
+        char away[2048]; away_code(away,sizeof away,job->lang,"/away-code");
         away_page(job->fd,job->lang,away);
+    } else if (!strcmp(job->action,"friend")) {
+        char code[2048]; away_code(code,sizeof code,job->lang,"/friend-code");
+        friends_page(job->fd,job->lang,code);
     } else {
         char *answer = link_call(job);
         /* Leaving the network also ends every computer's access from away. */
@@ -624,6 +634,109 @@ static void computers_page(int fd, int lang, const char *notice) {
     if(size<0 || (size_t)size>=sizeof body){error_response(fd,500,"page");return;}
     response_data(fd,200,"text/html; charset=utf-8",body,(size_t)size);
 }
+static void away_ask(char *out, size_t cap, const char *action, const char *help, const char *button);
+/* The friends page: who asks to join, who is in, and how to invite. Names are the friends' own
+ * words, so they are written as text and never as markup. */
+static void html_text(const char *text, char *out, size_t cap) {
+    size_t n = 0;
+    for (; *text && n + 7 < cap; text++) {
+        const char *entity = *text == '&' ? "&amp;" : *text == '<' ? "&lt;" : *text == '>' ? "&gt;" : *text == '"' ? "&quot;" : *text == '\'' ? "&#39;" : NULL;
+        if (entity) n += (size_t)snprintf(out + n, cap - n, "%s", entity); else out[n++] = *text;
+    }
+    out[n] = 0;
+}
+static bool watching(int id) {
+    pthread_mutex_lock(&pair_lock); bool yes = live_session.active && live_session.guest == id; pthread_mutex_unlock(&pair_lock);
+    return yes;
+}
+static void friends_page(int fd, int lang, const char *code) {
+    struct room_person people[ROOM_PEOPLE];
+    int count = room_list(people); bool asking = false;
+    size_t cap = SF_PAGE_MAX + 12288, size = 0, room = 8192; char *body = malloc(cap), *list = malloc(room);
+    if (!body || !list) { free(body); free(list); error_response(fd,500,"page"); return; }
+    list[0] = 0;
+    for (int i = 0; i < count && size < room; i++) {
+        struct room_person *p = &people[i];
+        char name[ROOM_NAME * 24 + 1]; html_text(p->name, name, sizeof name);
+        if (p->state == ROOM_WAITING) {
+            size += (size_t)snprintf(list + size, room - size, "<div class='person asks'><p class='who'>%s<small>%s</small></p>"
+                "<form method='post' action='/friends/%d/allow'><button type='submit'%s>%s</button></form>"
+                "<form method='post' action='/friends/%d/remove'><button class='quiet' type='submit'>%s</button></form></div>",
+                name, T("wants to join"), p->id, asking ? "" : " autofocus", T("Allow"), p->id, T("Refuse"));
+            asking = true;
+        } else {
+            const char *how = !p->here ? T("Away for a moment") : !p->allowed ? T("Watching only") : p->pad == ROOM_FAILED ? T("The PS5 did not accept this controller")
+                              : p->pad == ROOM_MAKING ? T("Connecting the controller…") : watching(p->id) ? T("Playing with the picture") : T("Playing");
+            size += (size_t)snprintf(list + size, room - size, "<div class='person'><p class='who'>%s<small>%s</small></p>"
+                "<form method='post' action='/friends/%d/permit-%d'><button class='quiet' type='submit'>%s</button></form>"
+                "<form method='post' action='/friends/%d/remove'><button class='quiet' type='submit'>%s</button></form></div>",
+                name, how, p->id, p->allowed ? 0 : ROOM_ALL, p->allowed ? T("Pause controls") : T("Give controls back"), p->id, T("Remove"));
+        }
+    }
+    if (!count) snprintf(list, room, "<div class='box'><p class='away-help'>%s</p></div>", T("Nobody is here yet. When a friend asks to join, their name appears here."));
+    char invite[3072], address[16] = {0};
+    if (code) snprintf(invite, sizeof invite, "%s", code);
+    else {
+        char ask[1536]; away_ask(ask, sizeof ask, "/friend-code", T("For a friend somewhere else, get a code. It works once and doesn't replace your approval."), T("Get a friend code"));
+        bool known = !sf_local_address(address);
+        snprintf(invite, sizeof invite, "<p class='lead'>%s</p><p class='address'>%s</p>%s", T("On the same network, your friend types this address:"),
+                 known ? address : T("Local IP unavailable"), ask);
+    }
+    /* A code stays on screen; a question is not pulled from under a thumb. */
+    int written = snprintf(body, cap, sf_friends_pages[lang], code ? "600" : asking ? "12" : "4", list, invite, SF_VERSION);
+    if (written < 0 || (size_t)written >= cap) error_response(fd,500,"page");
+    else response_data(fd,200,"text/html; charset=utf-8",body,(size_t)written);
+    free(body); free(list);
+}
+/* "<id>/allow", "<id>/remove" or "<id>/permit-<0 to 7>", from the console page or a trusted computer. */
+static int room_order(const char *order) {
+    char *end; long id = strtol(order, &end, 10);
+    if (end == order || *end != '/' || id < 1 || id > 0x7fffffff) return -1;
+    if (!strcmp(end, "/allow")) { int e = room_allow((int)id); if (!e) helper_log("friends: number %d was let in", (int)id); return e; }
+    if (!strcmp(end, "/remove")) { int e = room_remove((int)id); if (!e) helper_log("friends: number %d was refused or removed", (int)id); return e; }
+    if (!strncmp(end, "/permit-", 8) && end[8] >= '0' && end[8] <= '7' && !end[9]) return room_permit((int)id, end[8] - '0');
+    return -1;
+}
+void room_log(const char *what, int id, int step, int code) { helper_log("friends: %s (number %d, step %d, code %d)", what, id, step, code); }
+static void person_json(const struct room_person *p, char *out, size_t cap) {
+    char name[ROOM_NAME * 8 + 1]; size_t n = 0;
+    for (const char *c = p->name; *c; c++) { if (*c == '"' || *c == '\\') name[n++] = '\\'; name[n++] = *c; }
+    name[n] = 0;
+    snprintf(out, cap, "{\"id\":%d,\"name\":\"%s\",\"state\":\"%s\",\"here\":%s,\"allowed\":%d,\"pad\":\"%s\",\"watching\":%s}", p->id, name,
+             p->state == ROOM_IN ? "in" : "waiting", p->here ? "true" : "false", p->allowed,
+             p->pad == ROOM_LIVE ? "live" : p->pad == ROOM_FAILED ? "failed" : "making", watching(p->id) ? "true" : "false");
+}
+/* The friends' side: asking, waiting for the answer, and their controller. */
+static void room_route(int fd, const struct request *r) {
+    struct room_person who; char body[512], ticket[65] = {0};
+    if (!strcmp(r->path,"/v1/room/ask")) {
+        static double last;
+        if (strcmp(r->method,"POST")) { error_response(fd,405,"method"); return; }
+        if (monotonic_seconds() - last < .5) { error_response(fd,429,"room_wait"); return; }
+        last = monotonic_seconds();
+        int id = room_ask(r->guest_name, ticket, &who);
+        if (id <= 0) { error_response(fd, id ? 429 : 400, !id ? "room_name" : id == -2 ? "room_wait" : "room_full"); return; }
+        helper_log("friends: number %d asks to join", id);
+        char asks[512]; int lang = notify_lang;
+        fill(asks, sizeof asks, T("{name} wants to join this PS5. Open Upvo remote here to answer."), "{name}", who.name);
+        sf_notify(asks);
+        snprintf(body, sizeof body, "{\"ticket\":\"%s\"}", ticket);
+        response(fd,200,"application/json",body); return;
+    }
+    const char *bearer = strncmp(r->authorization,"Bearer ",7) ? "" : r->authorization + 7;
+    if (!room_ticket(bearer, &who, true)) { error_response(fd,404,"room_gone"); return; }
+    if (!strcmp(r->path,"/v1/room/me") && !strcmp(r->method,"GET")) {
+        person_json(&who, body, sizeof body); response(fd,200,"application/json",body); return;
+    }
+    if (strcmp(r->method,"POST")) { error_response(fd,405,"method"); return; }
+    if (!strcmp(r->path,"/v1/room/leave")) {
+        room_leave(bearer); helper_log("friends: number %d left", who.id);
+        response(fd,200,"application/json","{\"state\":\"left\"}"); return;
+    }
+    if (who.state != ROOM_IN) { error_response(fd,403,"room_waiting"); return; }
+    static const char go[] = "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: upvo-controller\r\n\r\n";
+    if (send_all(fd, go, sizeof go - 1) || room_play(fd, bearer)) helper_log("friends: number %d could not start a controller", who.id);
+}
 static void save_trust_code(void);
 /* Ends every computer's access at once: saved keys, the token of computers trusted since this
  * helper started, and the code they used. A stream in progress stops when its computer's
@@ -637,9 +750,9 @@ static int forget_computers(void) {
     return e;
 }
 /* A line of help above the button that asks for an away code. */
-static void away_ask(char *out, size_t cap, const char *help, const char *button) {
-    snprintf(out, cap, "<p class='away-help'>%s</p><form method='post' action='/away-code'>"
-             "<button type='submit' autofocus>%s</button></form>", help, button);
+static void away_ask(char *out, size_t cap, const char *action, const char *help, const char *button) {
+    snprintf(out, cap, "<p class='away-help'>%s</p><form method='post' action='%s'>"
+             "<button type='submit'%s>%s</button></form>", help, action, strcmp(action,"/away-code") ? "" : " autofocus", button);
 }
 /* Copies a string field of an Orbit Link answer that holds only code characters. */
 static bool link_code_field(const char *json, char *out, size_t cap) {
@@ -655,10 +768,10 @@ static bool link_code_field(const char *json, char *out, size_t cap) {
     return at[n] == '"' && n >= 4;
 }
 /* Turns on Orbit Link (Upvo remote's server) if needed and gets a one-time code for another computer. */
-static void away_code(char *out, size_t cap, int lang) {
+static void away_code(char *out, size_t cap, int lang, const char *action) {
     struct link_job status = {.fd=-1, .action="status"};
     char *answer = link_call(&status);
-    if (!answer) { away_ask(out, cap, T("Play away from home could not start on this PS5. Restart the helper and try again."), T("Try again")); return; }
+    if (!answer) { away_ask(out, cap, action, T("Play away from home could not start on this PS5. Restart the helper and try again."), T("Try again")); return; }
     bool configured = strstr(answer, "\"configured\":true") != NULL;
     orbit_link_free(answer);
     if (!configured) {
@@ -666,7 +779,7 @@ static void away_code(char *out, size_t cap, int lang) {
         answer = link_call(&setup);
         bool joined = answer && !strstr(answer, "\"ok\":false");
         if (answer) orbit_link_free(answer);
-        if (!joined) { away_ask(out, cap, T("This PS5 couldn't reach Upvo remote's server. Check its internet connection and try again."), T("Try again")); return; }
+        if (!joined) { away_ask(out, cap, action, T("This PS5 couldn't reach Upvo remote's server. Check its internet connection and try again."), T("Try again")); return; }
     }
     struct link_job invite = {.fd=-1, .action="invite"};
     answer = link_call(&invite);
@@ -675,14 +788,14 @@ static void away_code(char *out, size_t cap, int lang) {
     int minutes = seconds ? (atoi(seconds + 13) + 59) / 60 : 0;
     if (!link_code_field(answer, code, sizeof code)) {
         if (answer) orbit_link_free(answer);
-        away_ask(out, cap, T("This PS5 couldn't get a code from Upvo remote's server. Check its internet connection and try again."), T("Try again"));
+        away_ask(out, cap, action, T("This PS5 couldn't get a code from Upvo remote's server. Check its internet connection and try again."), T("Try again"));
         return;
     }
     orbit_link_free(answer);
     char number[12], works[320];
     snprintf(number, sizeof number, "%d", minutes > 0 ? minutes : 30);
     fill(works, sizeof works, T("Works once, for {minutes} minutes."), "{minutes}", number);
-    snprintf(out, cap, "<p class='label'>%s</p><div class='code away-code'>%s</div>"
+    snprintf(out, cap, "<p class='label'>%s</p><div class='code friend-code away-code'>%s</div>"
              "<p class='away-help'>%s</p>", T("Away code"), code, works);
 }
 static void handle(int fd, const struct sockaddr_in *peer) {
@@ -696,10 +809,16 @@ static void handle(int fd, const struct sockaddr_in *peer) {
     char local_host[80]; snprintf(local_host,sizeof local_host,"127.0.0.1:%d",SF_PORT);
     if (!strcmp(r.method,"GET") && local && !strcmp(r.host,local_host)) {
         int lang = r.lang;
-        if (!strcmp(r.path,"/")) { console_page(fd, lang); return; }
+        if (!strcmp(r.path,"/") || !strcmp(r.path,"/friends") || !strncmp(r.path,"/friends/",9) || !strcmp(r.path,"/friend-code")) {
+            /* Someone waiting for an answer comes before anything else. */
+            struct room_person people[ROOM_PEOPLE]; int count = room_list(people); bool asking = false;
+            for (int i = 0; i < count; i++) asking |= people[i].state == ROOM_WAITING;
+            if (asking || r.path[1]) friends_page(fd, lang, NULL); else console_page(fd, lang);
+            return;
+        }
         if (!strcmp(r.path,"/away")) {
             char offer[1536];
-            away_ask(offer, sizeof offer, T("Get a one-time code for your computer. This also turns on play away from home on this console."), T("Get a code"));
+            away_ask(offer, sizeof offer, "/away-code", T("Get a one-time code for your computer. This also turns on play away from home on this console."), T("Get a code"));
             away_page(fd, lang, offer); return;
         }
         if (!strcmp(r.path,"/computers")) { computers_page(fd, lang, NULL); return; }
@@ -720,15 +839,22 @@ static void handle(int fd, const struct sockaddr_in *peer) {
             : T("Every computer was forgotten. Each one needs the new trust code."));
         return;
     }
-    if (page_post && !strcmp(r.path,"/away-code")) {
+    if (page_post && !strncmp(r.path,"/friends/",9)) {
+        if (r.origin && strcmp(r.origin_value,origin)) { error_response(fd,403,"origin"); return; }
+        room_order(r.path + 9);
+        live_tick();
+        friends_page(fd, lang, NULL); return;
+    }
+    bool friend = !strcmp(r.path,"/friend-code");
+    if (page_post && (friend || !strcmp(r.path,"/away-code"))) {
         if (r.origin && strcmp(r.origin_value,origin)) { error_response(fd,403,"origin"); return; }
         /* Setting up and inviting wait for the server: on a worker, so the helper keeps answering. */
         struct link_job *job = calloc(1, sizeof *job);
-        if (job) { snprintf(job->action,sizeof job->action,"away"); job->lang = lang; }
+        if (job) { snprintf(job->action,sizeof job->action,"%s",friend?"friend":"away"); job->lang = lang; }
         if (!job || !link_start(fd, job)) {
             char busy[1536];
-            away_ask(busy, sizeof busy, T("This PS5 is busy with play away from home. Try again in a moment."), T("Try again"));
-            away_page(fd, lang, busy);
+            away_ask(busy, sizeof busy, friend ? "/friend-code" : "/away-code", T("This PS5 is busy with play away from home. Try again in a moment."), T("Try again"));
+            if (friend) friends_page(fd, lang, busy); else away_page(fd, lang, busy);
         }
         return;
     }
@@ -753,13 +879,35 @@ static void handle(int fd, const struct sockaddr_in *peer) {
         char body[128]; snprintf(body,sizeof body,"{\"token\":\"%s\"}",token);
         response(fd,200,"application/json",body); return;
     }
+    if (!strcmp(r.path,"/v1/room/ask") || !strcmp(r.path,"/v1/room/me") || !strcmp(r.path,"/v1/room/leave") || !strcmp(r.path,"/v1/room/play")) {
+        room_route(fd, &r); return;
+    }
     /* Three ways in: the trust code's token, a home key (never through Orbit Link) or an
      * away key (only through Orbit Link). */
     char bearer[80]; snprintf(bearer,sizeof bearer,"Bearer %s",token);
     bool code_auth = equal(r.authorization,bearer);
     bool home_auth = !code_auth && !tunnel && keys_trusted(&home_keys,r.authorization);
     bool away_auth = !code_auth && !home_auth && tunnel && keys_trusted(&away_keys,r.authorization);
-    if (!code_auth && !home_auth && !away_auth) { error_response(fd,401,"locked"); return; }
+    /* A friend who was let in gets the picture as well: pairing and streaming, and nothing else. */
+    int guest = 0;
+    if (!code_auth && !home_auth && !away_auth) {
+        struct room_person who;
+        if (strncmp(r.authorization,"Bearer ",7) || !room_ticket(r.authorization+7,&who,true)) { error_response(fd,401,"locked"); return; }
+        static const char *const open_to_friends[] = {"/v1/status","/v1/pair","/v1/cancel","/v1/session","/v1/session/end","/v1/diagnostics"};
+        for (size_t i = 0; i < sizeof open_to_friends / sizeof *open_to_friends; i++) if (!strcmp(r.path,open_to_friends[i])) guest = who.id;
+        if (!guest || who.state != ROOM_IN) { error_response(fd,403,"room_closed"); return; }
+    }
+    if (!strcmp(r.path,"/v1/room") && !strcmp(r.method,"GET")) {
+        struct room_person people[ROOM_PEOPLE]; int count = room_list(people);
+        char body[ROOM_PEOPLE * 400 + 32]; size_t size = (size_t)snprintf(body, sizeof body, "{\"people\":[");
+        for (int i = 0; i < count; i++) { if (i) body[size++] = ','; person_json(&people[i], body + size, sizeof body - size); size += strlen(body + size); }
+        snprintf(body + size, sizeof body - size, "]}");
+        response(fd,200,"application/json",body); return;
+    }
+    if (!strncmp(r.path,"/v1/room/",9) && !strcmp(r.method,"POST")) {
+        if (room_order(r.path + 9)) error_response(fd,409,"room_order"); else { live_tick(); response(fd,200,"application/json","{\"state\":\"done\"}"); }
+        return;
+    }
     if (!strcmp(r.path,"/v1/trust/key") && !strcmp(r.method,"POST")) {
         /* One key for each time the trust code is entered: a saved key can't mint more, or
          * one computer could push out the others. */
@@ -788,7 +936,7 @@ static void handle(int fd, const struct sockaddr_in *peer) {
         response(fd,200,"application/json",body);return;
     }
     if (!strcmp(r.path,"/v1/cancel") && !strcmp(r.method,"POST")) {
-        pthread_mutex_lock(&pair_lock);pairing.cancel=true;pthread_mutex_unlock(&pair_lock);
+        pthread_mutex_lock(&pair_lock);if(!guest||pairing.guest==guest)pairing.cancel=true;pthread_mutex_unlock(&pair_lock);
         response(fd,202,"application/json","{\"state\":\"cancelling\"}");return;
     }
     if (!strcmp(r.path,"/v1/session/end") && !strcmp(r.method,"POST")) {
@@ -922,7 +1070,7 @@ static void handle(int fd, const struct sockaddr_in *peer) {
             if(repaired)helper_log("stream started (%s, %d ms)",live_words(),took);
             else helper_log("stream started (live repair not used: step %d, code %d, %d ms)",sf_live_step(),sf_live_error(),took);
         }
-        live_session.active=true;live_session.repaired=repaired;live_session.until=now+SF_LIVE_TTL;live_session.check_at=now+1;
+        live_session.active=true;live_session.guest=guest;live_session.repaired=repaired;live_session.until=now+SF_LIVE_TTL;live_session.check_at=now+1;
         char body[128];snprintf(body,sizeof body,"{\"state\":\"active\",\"renew_after\":10,%s}",live_fields(repaired));
         pthread_mutex_unlock(&pair_lock);
         response(fd,200,"application/json",body);return;
@@ -974,7 +1122,7 @@ static void handle(int fd, const struct sockaddr_in *peer) {
                 helper_log("pairing could not start (step %d, code %d)%s",sf_live_step(),sf_live_error(),pending?" (settings not restored)":"");
                 pthread_mutex_unlock(&pair_lock);error_response(fd,409,pending?"live_recovery":"live_failed");return;
             }
-            pairing.running=true; pairing.cancel=false; pairing.error=0; pairing.pin=0; pairing.state=1; pairing.user=user;
+            pairing.running=true; pairing.cancel=false; pairing.error=0; pairing.pin=0; pairing.state=1; pairing.user=user; pairing.guest=guest;
             if(repaired)helper_log("pairing started (%s)",live_words());
             else helper_log("pairing started (live repair not used: step %d, code %d)",sf_live_step(),sf_live_error());
             char started[128];snprintf(started,sizeof started,"{\"state\":\"preparing\",%s}",live_fields(repaired));
@@ -1097,6 +1245,7 @@ int main(void) {
     }
     while(!stopping){
         live_tick();
+        room_tick();
         link_guard_tick();
         struct pollfd listener={.fd=server,.events=POLLIN};
         int ready=poll(&listener,1,250);
@@ -1118,6 +1267,7 @@ int main(void) {
         handle(fd,&peer);
         close(fd);
     }
+    room_stop();
     pthread_mutex_lock(&pair_lock);pairing.cancel=true;pthread_mutex_unlock(&pair_lock);
     for(;;){pthread_mutex_lock(&pair_lock);bool running=pairing.running;pthread_mutex_unlock(&pair_lock);if(!running)break;usleep(10000);}
     /* The code dies with this helper; removed while it still holds the port, so a helper

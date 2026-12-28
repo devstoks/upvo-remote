@@ -1,5 +1,5 @@
 # Upvo remote
-Jogue no seu PS5 desbloqueado pelo Mac ou pelo Android, em casa ou fora, sem PSN.
+Jogue no seu PS5 desbloqueado, ou no de um amigo, pelo computador ou pelo Android, em casa ou fora, sem PSN.
 
 **Status: beta.** Testado em um PS5 14.23 (ElNino), um MacBook Air M1 e um celular Android.
 
@@ -9,7 +9,7 @@ Jogue no seu PS5 desbloqueado pelo Mac ou pelo Android, em casa ou fora, sem PSN
 - `source/orbit-play-0.8.1/`: app de computador, helper e Orbit Link (tag Git `original-0.8.1` = original intacto)
 - `source/orbit-android/`: app Android; `./source/orbit-android/build-apk.sh` gera o APK
 - `source/brand/make.py`: gera a marca e os ícones
-- `docs/`: auditoria e testes no PS5
+- `docs/`: auditoria, testes no PS5 e como funciona o jogo com amigos (`SALA.md`)
 - [CREDITS.md](CREDITS.md): projetos em que se baseia e licenças
 
 Não inclui jailbreak nem jogos. Jogar fora de casa usa, por enquanto, o servidor público do Orbit Link.

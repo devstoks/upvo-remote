@@ -15,6 +15,7 @@ pub mod log;
 pub mod net;
 pub mod node;
 pub mod portmap;
+pub mod reach;
 pub mod state;
 pub mod sys;
 pub mod ui;

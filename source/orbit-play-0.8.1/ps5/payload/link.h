@@ -11,6 +11,9 @@ char *orbit_link_call(const char *action, const char *const *fields, size_t pair
 void orbit_link_free(char *answer);
 /* 1 if a loopback connection from port was made by Orbit Link for another device. */
 int orbit_link_is_tunnel(unsigned short port);
+/* Remote Play's ports, for devices that come through Orbit Link: open only during a pairing or
+ * a stream. The helper's port is always open to them and the PS5's other ports never are. */
+void orbit_link_remote_play(int open);
 /* Supplied by the helper: console notifications from Orbit Link. */
 void orbit_link_notify(const char *message);
 #endif

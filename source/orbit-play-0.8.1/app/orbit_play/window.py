@@ -11,11 +11,12 @@ from PyQt6.QtWidgets import (QApplication, QComboBox, QFileDialog, QGridLayout, 
                              QWidget)
 
 from . import controls, i18n
+from .friends import ALLOW
 from .helper import FlowError
 from .i18n import N_, tr
-from .inputs import qt_keys
+from .inputs import COMMANDS, InputState, bindings, qt_keys
 from .runtime import ROOT
-from .widgets import (STYLE, Backdrop, Field, Fold, Lamp, Level, NavButton, Scene, Scroll, Segments, Sheet, Stepper, Stick,
+from .widgets import (STYLE, Backdrop, Field, Fold, Lamp, Level, NavButton, Scroll, Segments, Sheet, Stepper, Stick,
                       Switch, SwitchRow, button, column, empty, frame, go, icon, load_fonts, picture, rename, row, text)
 
 STAGES = {
@@ -42,8 +43,8 @@ STATUSES = {
 STOP = {'playing': N_('Stop playing'), 'connecting': N_('Stop connecting'), 'passcode': N_('Stop connecting'),
         'pairing': N_('Stop pairing'), 'reconnecting': N_('Stop reconnecting')}
 SETUP_ERRORS = ('activation_required', 'remote_play_disabled', 'recovery_required', 'setup_unavailable')
-SCREENS = (('home', 'home', N_('Main menu')), ('console', 'console', N_('Console setup')), ('playback', 'playback', N_('Playback')),
-           ('controls', 'controls', N_('Controls')), ('settings', 'settings', N_('Settings')))
+SCREENS = (('home', 'home', N_('Main menu')), ('console', 'console', N_('Console setup')), ('friends', 'friends', N_('Friends')),
+           ('playback', 'playback', N_('Playback')),           ('controls', 'controls', N_('Controls')), ('settings', 'settings', N_('Settings')))
 POLL_MS, PAD_MS = 350, 40
 QUALITY = {'excellent': N_('Excellent connection'), 'good': N_('Good connection'), 'unstable': N_('Unstable connection: move closer to the router or use a cable')}
 
@@ -142,80 +143,133 @@ class Page(QWidget):
         """The service's state, several times a second."""
 
 
+def person_words(person):
+    if person['waiting']:
+        return tr('wants to join your PS5')
+    if not person['here']:
+        return tr('Away for a moment')
+    if person['pad'] == 'failed':
+        return tr('The PS5 did not accept this controller')
+    if not person['allowed']:
+        return tr('Watching only')
+    if person['pad'] == 'making':
+        return tr('Connecting the controller…')
+    return tr('Playing with the picture') if person['watching'] else tr('Playing')
+
+
+def avatar(name, size=46):
+    made = QLabel(name[:1].upper())
+    made.setObjectName('avatar')
+    made.setFixedSize(size, size)
+    made.setAlignment(Qt.AlignmentFlag.AlignCenter)
+    return made
+
+
+class People(QWidget):
+    """Who is on your PS5 and who asks to join, with what each one may use."""
+
+    def __init__(self, window, nobody):
+        super().__init__()
+        self.setObjectName('clear')
+        self.window_, self.nobody, self.shown_ = window, nobody, None
+        self.rows = column(self, 10)
+
+    def render_(self, room):
+        shown = (room['available'], room['people'])
+        if shown == self.shown_:
+            return
+        self.shown_ = shown
+        empty(self.rows)
+        for person in room['people']:
+            self.rows.addWidget(self.person(person))
+        if not room['people']:
+            self.rows.addWidget(text(tr('The helper on your PS5 is an older one, without friends.') if room['available'] is False
+                                     else self.nobody if room['available'] else tr('Connect to your PS5 to see and let in your friends.'), 'soft'))
+        if room['available'] is False:
+            self.rows.addWidget(button(tr('Replace helper on PS5'), 'solid', lambda: self.window_.ask_replace({'host': self.window_.state.get('host')})),
+                                0, Qt.AlignmentFlag.AlignLeft)
+
+    def order(self, person, order):
+        self.window_.act('room', {'id': person['id'], 'do': order})
+
+    def person(self, person):
+        name = person['name']
+        cell = frame('cellOn' if person['waiting'] else 'cell')
+        line = row(cell, 12, (12, 10, 12, 10))
+        line.addWidget(avatar(name))
+        words = column(spacing=0)
+        words.addWidget(label(name, 'heading'))
+        words.addWidget(label(person_words(person), 'small'))
+        line.addLayout(words, 1)
+        if person['waiting']:
+            line.addWidget(button(tr('Allow'), 'solid', lambda: self.order(person, 'allow')))
+            line.addWidget(button(tr('Refuse'), '', lambda: self.order(person, 'remove')))
+            return cell
+        for key, picture_name, on, off in (('pad', 'controls', tr('Take the controller from {name}', name=name), tr('Give {name} the controller', name=name)),
+                                           ('keys', 'keyboard', tr('Take the keyboard from {name}', name=name), tr('Give {name} the keyboard', name=name)),
+                                           ('mouse', 'mouse', tr('Take the mouse from {name}', name=name), tr('Give {name} the mouse', name=name))):
+            held = bool(person['allowed'] & ALLOW[key])
+            made = button('', 'may' if held else 'mayNot', lambda key=key: self.order(person, f"permit-{person['allowed'] ^ ALLOW[key]}"))
+            made.setIcon(icon(picture_name))
+            made.setIconSize(QSize(20, 20))
+            made.setAccessibleName(on if held else off)
+            made.setToolTip(on if held else off)
+            line.addWidget(made)
+        line.addWidget(button(tr('Remove'), 'link', lambda: self.order(person, 'remove')))
+        return cell
+
+
 class HomePage(QWidget):
+    """Two ways to play, side by side: your PS5 and a friend's. What goes with them is below."""
+
     def __init__(self, window):
         super().__init__()
         self.setObjectName('clear')
         self.window_ = window
-        layout = column(self, 18)
+        layout = column(self, 0)
         self.clock, self.date = text('', 'clock', False), text('', 'date', False)
+        self.clock.setStyleSheet('font-size: 64px;')
+        self.clock.setFixedHeight(72)
         for part in (self.clock, self.date):
             part.setAlignment(Qt.AlignmentFlag.AlignCenter)
             layout.addWidget(part)
-        self.clock.setFixedHeight(100)
-        layout.setSpacing(6)
-        layout.addSpacing(18)
+        layout.addSpacing(20)
 
-        bar = frame('bar')
-        line = row(bar, 14, (24, 9, 9, 9))
-        self.status = text('', 'status')
-        line.addWidget(self.status, 1)
+        ways = row(spacing=16)
+        mine, inside = self.way('console', tr('My PS5'))
+        self.status = text('', 'soft')
+        inside.addWidget(self.status)
+        inside.addStretch(1)
         self.play = button('', 'solid', window.play)
-        self.play.setMinimumWidth(170)
-        self.play.setStyleSheet('font-size: 18px; padding: 14px 24px;')
-        line.addWidget(self.play)
-        center = row()
-        bar.setMaximumWidth(700)
-        center.addStretch(1)
-        center.addWidget(bar, 100)
-        center.addStretch(1)
-        layout.addLayout(center)
-        layout.addSpacing(18)
-
-        cards = QGridLayout()
-        cards.setSpacing(16)
-        cards.setColumnStretch(0, 11)
-        cards.setColumnStretch(1, 11)
-        cards.setColumnStretch(2, 8)
-        layout.addLayout(cards)
-
-        saved, inside = self.card(tr('Saved consoles'), 'console')
-        self.consoles = column(spacing=8)
-        inside.addLayout(self.consoles)
+        self.play.setStyleSheet('font-size: 18px; padding: 15px 24px;')
+        inside.addWidget(self.play)
+        ways.addWidget(mine, 1)
+        theirs, inside = self.way('friends', tr('A friend’s PS5'))
+        self.friend_state = text('', 'soft')
+        inside.addWidget(self.friend_state)
         inside.addStretch(1)
-        self.listed = None
-        cards.addWidget(saved, 0, 0)
+        self.visit = button('', 'solid', lambda: window.open('friends'))
+        self.visit.setStyleSheet('font-size: 18px; padding: 15px 24px;')
+        inside.addWidget(self.visit)
+        ways.addWidget(theirs, 1)
+        layout.addLayout(ways)
+        layout.addSpacing(16)
 
-        playback, inside = self.card(tr('Playback'), 'playback')
-        tiles = QGridLayout()
-        tiles.setSpacing(8)
-        self.tiles = {}
-        for index, (name, caption) in enumerate((('resolution', tr('Resolution')), ('fps', tr('Frame rate')),
-                                                 ('bitrate', tr('Bitrate · Mbps')), ('codec', tr('Video codec')))):
-            cell = frame('cell')
-            words = column(cell, 0, (15, 9, 10, 10))
-            self.tiles[name] = text('', 'figure', False)
-            words.addWidget(self.tiles[name])
-            words.addWidget(label(caption, 'small'))
-            tiles.addWidget(cell, index // 2, index % 2)
-        inside.addLayout(tiles)
+        cards = row(spacing=16)
+        friends = frame('card')
+        inside = column(friends, 12, (18, 16, 18, 18))
+        head = row(spacing=10)
+        head.addWidget(label(tr('Friends on my PS5'), 'heading'), 1)
+        self.invite = button(tr('Invite'), 'link', window.ask_invite)
+        head.addWidget(self.invite)
+        inside.addLayout(head)
+        self.people = People(window, tr('Nobody yet. Choose Invite and send a friend what they need to join.'))
+        inside.addWidget(self.people)
         inside.addStretch(1)
-        cards.addWidget(playback, 0, 1)
-
-        scene = Scene()
-        scene.setMinimumWidth(210)
-        words = column(scene, 10, (20, 20, 20, 20))
-        mark = QLabel()
-        mark.setPixmap(picture('orbit-mark.png', 76, window.devicePixelRatioF()))
-        words.addWidget(mark)
-        words.addStretch(1)
-        self.versions = text('', 'small')
-        words.addWidget(self.versions)
-        words.addWidget(button(tr('Get PS5 helper'), '', window.save_helper))
-        cards.addWidget(scene, 0, 2, 2, 1)
-
+        cards.addWidget(friends, 1)
+        side = column(spacing=16)
         local = frame('card')
-        line = row(local, 14, (18, 15, 18, 15))
+        line = row(local, 14, (18, 13, 18, 13))
         self.local_badge = self.badge('wifi')
         line.addWidget(self.local_badge)
         words = column(spacing=2)
@@ -228,18 +282,37 @@ class HomePage(QWidget):
         self.local.setToolTip(LOCAL_HELP())
         self.local.clicked.connect(lambda *_: window.act('local_mode', {'enabled': self.local.isChecked()}))
         line.addWidget(self.local)
-        cards.addWidget(local, 1, 0)
+        side.addWidget(local)
+        self.away = self.link(side, 'globe', tr('Play away from home'), 'console')
+        self.playback = self.link(side, 'playback', tr('Playback'), 'playback')
+        side.addStretch(1)
+        cards.addLayout(side, 1)
+        layout.addLayout(cards)
 
-        wide = frame('card')
-        line = row(wide, 14, (18, 15, 18, 15))
-        line.addWidget(self.badge('globe'))
+    def way(self, picture_name, title):
+        made = frame('panel')
+        made.setMinimumHeight(206)
+        inside = column(made, 10, (24, 22, 24, 22))
+        head = row(spacing=14)
+        head.addWidget(self.badge(picture_name))
+        name = label(title, 'title')
+        name.setStyleSheet('font-size: 25px;')
+        head.addWidget(name, 1)
+        inside.addLayout(head)
+        return made, inside
+
+    def link(self, into, picture_name, title, screen):
+        card = frame('card')
+        line = row(card, 14, (18, 13, 18, 13))
+        line.addWidget(self.badge(picture_name))
         words = column(spacing=2)
-        words.addWidget(label(tr('Play away from home'), 'heading'))
-        self.away = text('', 'small')
-        words.addWidget(self.away)
+        words.addWidget(label(title, 'heading'))
+        detail = text('', 'small')
+        words.addWidget(detail)
         line.addLayout(words, 1)
-        line.addWidget(go(tr('Console setup'), lambda: window.open('console')))
-        cards.addWidget(wide, 1, 1)
+        line.addWidget(go(title, lambda: self.window_.open(screen)))
+        into.addWidget(card)
+        return detail
 
     def badge(self, name):
         made = QLabel()
@@ -249,15 +322,6 @@ class HomePage(QWidget):
         made.setAlignment(Qt.AlignmentFlag.AlignCenter)
         made.setPixmap(icon(name).pixmap(QSize(24, 24)))
         return made
-
-    def card(self, title, screen):
-        made = frame('card')
-        layout = column(made, 13, (18, 16, 18, 18))
-        head = row(spacing=10)
-        head.addWidget(label(title, 'heading'), 1)
-        head.addWidget(go(title, lambda: self.window_.open(screen)))
-        layout.addLayout(head)
-        return made, layout
 
     def shown(self, state):
         self.play.setFocus()
@@ -275,21 +339,25 @@ class HomePage(QWidget):
     def render_(self, state, busy):
         self.tick()
         stage, away, saved = state['stage'], state.get('link') or {}, state.get('consoles') or []
-        user = state.get('user')
+        user, friend = state.get('user'), state['friend']
         current = next((c for c in saved if c['host'] == state.get('host')), None) if user and len(saved) > 1 else None
         chosen = next((g for g in state.get('games') or [] if g['id'] == state.get('game')), None) if stage == 'ready' and state.get('game') else None
         parts = [tr(STATUSES.get(stage, 'Connect your console')), console_label(current) if current else '', user or '',
                  tr('Away from home') if away.get('route') == 'away' else '',
                  tr('starts in {game}', game=chosen['name']) if chosen else '']
-        self.status.setText(' · '.join(part for part in parts if part))
-        self.play.setText(tr(STOP.get(stage, N_('Stop'))) if state['cancellable'] else tr('Start playing'))
-        self.play.setEnabled(not busy or state['cancellable'])
+        self.status.setText(tr('Connect once and play from this computer, at home or away.') if stage == 'find' and not saved
+                            else ' · '.join(part for part in parts if part))
+        self.play.setText(tr(STOP.get(stage, N_('Stop'))) if state['cancellable'] else tr('Start playing') if stage == 'ready' or saved else tr('Connect my PS5'))
+        visiting = friend['stage'] != 'out'
+        self.play.setEnabled((not busy or state['cancellable']) and not visiting)
+        self.friend_state.setText({'out': tr('Join with the address or code from their TV. You get a controller of your own there.'),
+                                   'connecting': tr('Looking for your friend’s PS5…'), 'waiting': tr('Waiting for your friend to let you in…')}
+                                  .get(friend['stage'], tr('You are in. Your controller is working there.')))
+        self.visit.setText(tr('Join a friend') if not visiting else tr('See'))
+        self.people.render_(state['room'])
+        self.invite.setVisible(state['room']['available'] is True)
         settings = state['settings']
-        self.tiles['resolution'].setText(f"{settings['resolution']}p")
-        self.tiles['fps'].setText(f"{settings['fps']} fps")
-        self.tiles['bitrate'].setText(f"{settings['bitrate'] / 1000:g}")
-        self.tiles['codec'].setText('HEVC' if settings.get('codec') == 'hevc' else 'H.264')
-        self.versions.setText(tr('App {app} · PS5 helper {helper}', app=state['version'], helper=state.get('helper_version') or tr('not verified')))
+        self.playback.setText(f"{settings['resolution']}p · {settings['fps']} fps · {settings['bitrate'] / 1000:g} Mbps · {'HEVC' if settings.get('codec') == 'hevc' else 'H.264'}")
         local = state['local']
         if not (busy and self.window_.last_action == 'local_mode'):
             self.local.setChecked(local['enabled'])
@@ -298,23 +366,176 @@ class HomePage(QWidget):
         self.away.setText(tr('Turn off local mode to play away from home.') if local['enabled']
                           else tr('On. Away from home, choose Start playing as usual.') if away.get('configured')
                           else tr('off').capitalize() if user else tr('Connect your PS5 to set up Remote Play.'))
-        listed = [(console_label(c), c['host'], c['host'] == state.get('host')) for c in saved[:3]]
-        if listed != self.listed:
-            self.listed = listed
-            empty(self.consoles)
-            for name, host, on in listed:
-                cell = frame('cellOn' if on else 'cell')
-                line = row(cell, 10, (15, 12, 15, 12))
-                line.addWidget(label(name), 1)
-                line.addWidget(text(host, 'small', False))
-                self.consoles.addWidget(cell)
-            if not listed:
-                cell = frame('cell')
-                cell.setMinimumHeight(112)
-                nothing = text(tr('Connect your console'), 'soft')
-                nothing.setAlignment(Qt.AlignmentFlag.AlignCenter)
-                column(cell, 0, (14, 14, 14, 14)).addWidget(nothing)
-                self.consoles.addWidget(cell)
+
+
+class FriendsPage(Page):
+    """Going to a friend's PS5, and the friends on yours."""
+
+    def __init__(self, window):
+        super().__init__(window, '')
+        self.stage = None
+        self.typing = None
+        # Joining
+        self.join_box = QWidget()
+        self.join_box.setObjectName('clear')
+        join = column(self.join_box, 14)
+        self.name = Field(tr('For example, Ana'), 24)
+        join.addWidget(labelled(tr('Your name, as your friend will see it'), self.name, self.name.fault))
+        self.target = Field('192.168.0.15', 31)
+        join.addWidget(labelled(tr('Address or friend code'), self.target, self.target.fault,
+                                text(tr('It is on your friend’s TV: Upvo remote → Friends. On the same network, type the address. From somewhere else, type the friend code.'), 'small')))
+        line = row(spacing=14)
+        self.ask = button(tr('Ask to join'), 'solid', self.join)
+        self.again = button(tr('Same friend as last time'), '', lambda: self.join(True))
+        line.addWidget(self.ask)
+        line.addWidget(self.again)
+        line.addStretch(1)
+        join.addLayout(line)
+        for field in (self.name, self.target):
+            field.returnPressed.connect(self.join)
+        self.body.addWidget(self.join_box)
+        # On the way and inside
+        self.on_box = frame('cellOn')
+        inside = column(self.on_box, 4, (20, 16, 20, 16))
+        self.on_title = text('', 'heading')
+        self.on_detail = text('', 'soft')
+        inside.addWidget(self.on_title)
+        inside.addWidget(self.on_detail)
+        self.body.addWidget(self.on_box)
+        line = row(spacing=14)
+        self.picture = button('', 'solid', self.toggle_picture)
+        self.leave = button('', '', lambda: window.act('friend_leave'))
+        line.addWidget(self.picture)
+        line.addWidget(self.leave)
+        line.addStretch(1)
+        self.body.addLayout(line)
+        self.message = text('', 'soft')
+        self.body.addWidget(self.message)
+        # Yours
+        self.mine = QWidget()
+        self.mine.setObjectName('clear')
+        mine = column(self.mine, 12)
+        rule = frame('rule')
+        mine.addSpacing(8)
+        mine.addWidget(rule)
+        mine.addSpacing(4)
+        head = row(spacing=10)
+        head.addWidget(text(tr('Friends on my PS5'), 'heading'), 1)
+        self.invite = button(tr('Invite'), '', window.ask_invite)
+        head.addWidget(self.invite)
+        mine.addLayout(head)
+        self.people = People(window, tr('Nobody yet. Choose Invite and send a friend what they need to join.'))
+        mine.addWidget(self.people)
+        self.body.addWidget(self.mine)
+
+    def shown(self, state):
+        friend = state['friend']
+        if not self.name.text():
+            self.name.setText(friend['name'])
+        if not self.target.text():
+            self.target.setText(friend['last'])
+        if friend['stage'] == 'out':
+            (self.target if self.name.text() else self.name).setFocus()
+
+    def join(self, again=False):
+        name = ' '.join(self.name.text().split())
+        if not self.name.complain('' if name else tr('Type a name first, so your friend knows it is you.')):
+            return
+        if again is not True and not self.target.complain('' if self.target.text().strip() else tr('Type the address or the friend code shown on your friend’s TV.')):
+            return
+        self.window_.act('friend_join', {'name': name, 'target': self.target.text(), 'again': again is True})
+
+    def toggle_picture(self):
+        self.window_.act('friend_picture_stop' if self.window_.state['friend']['picture'] else 'friend_picture')
+
+    # The keyboard plays on the friend's PS5 while this screen is open and in front.
+
+    def type_(self, on):
+        if on and self.typing is None:
+            self.keys, _ = bindings(self.service.preferences['keys'])
+            self.typing = InputState(self.service.visit.keys)
+            QApplication.instance().installEventFilter(self)
+        elif not on and self.typing is not None:
+            QApplication.instance().removeEventFilter(self)
+            self.typing.reset()
+            self.typing = None
+
+    def left(self):
+        self.type_(False)
+
+    def eventFilter(self, target, event):
+        kind = event.type()
+        if self.typing is None:
+            return False
+        if kind == QEvent.Type.ApplicationDeactivate or kind == QEvent.Type.WindowDeactivate:
+            self.typing.reset()
+            return False
+        if kind not in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease, QEvent.Type.ShortcutOverride) or not isinstance(target, QWidget) \
+                or target.window() is not self.window() or self.window_.sheet is not None:
+            return False
+        action = self.keys.get(event.key())
+        if action is None or action in COMMANDS or event.modifiers() & (Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.MetaModifier | Qt.KeyboardModifier.AltModifier):
+            return False
+        event.accept()
+        if kind != QEvent.Type.ShortcutOverride and not event.isAutoRepeat():
+            source = event.nativeScanCode() or event.key()
+            self.typing.press(source, action) if kind == QEvent.Type.KeyPress else self.typing.release(source)
+        return True
+
+    def render_(self, state, busy):
+        friend = state['friend']
+        stage, picture_ = friend['stage'], friend['picture']
+        out = stage == 'out'
+        self.title.setText({'out': tr('A friend’s PS5'), 'in': tr('You are in')}.get(stage, tr('Joining your friend')))
+        self.intro.setVisible(out)
+        self.intro.setText(tr('Play on your friend’s PS5 as if you were there. They let you in, and you get a controller of your own.'))
+        self.join_box.setVisible(out)
+        self.ask.setEnabled(not busy)
+        self.again.setVisible(friend['again'])
+        self.again.setEnabled(not busy)
+        self.on_box.setVisible(not out)
+        self.leave.setVisible(not out)
+        self.leave.setText(tr('Leave') if stage == 'in' else tr('Cancel'))
+        self.picture.setVisible(stage == 'in')
+        if stage == 'connecting':
+            self.on_title.setText(tr('Looking for the PS5'))
+            self.on_detail.setText(friend['message'])
+        elif stage == 'waiting':
+            self.on_title.setText(tr('Waiting for your friend’s answer'))
+            self.on_detail.setText(tr('Their TV shows that {name} wants to join. They choose Allow in Upvo remote on the PS5.', name=friend['name']))
+        elif stage == 'in':
+            pad = state_words(friend)
+            self.on_title.setText(pad[0])
+            self.on_detail.setText(pad[1])
+            self.picture.setText({'open': tr('Close the picture'), 'opening': tr('Opening the picture… · Stop')}.get(picture_, tr('See the game here')))
+        self.message.setVisible(bool(friend['message']) and stage in ('out', 'in'))
+        self.message.setText(friend['message'])
+        rename(self.message, 'error' if friend['error'] else 'soft')
+        self.mine.setVisible(out)
+        self.people.render_(state['room'])
+        self.invite.setVisible(state['room']['available'] is True)
+        self.type_(stage == 'in' and picture_ is None and self.service.visit.keys is not None and self.isVisible())
+        if self.typing is not None and self.typing.session is not self.service.visit.keys:
+            self.type_(False)
+        if stage != self.stage:
+            self.stage = stage
+            if stage == 'in':
+                self.setFocus()
+
+
+def state_words(friend):
+    if friend['picture']:
+        return tr('Playing in the player window'), tr('Your controller, keyboard and mouse work there.')
+    if not friend['connected']:
+        return tr('Connecting your controller…'), tr('This takes a few seconds.')
+    if friend['pad'] == 'failed':
+        return tr('The PS5 did not accept your controller'), tr('Leave and ask to join again. If it repeats, your friend has to restart Upvo remote on the PS5.')
+    if friend['pad'] != 'live':
+        return tr('Connecting your controller…'), tr('This takes a few seconds.')
+    if not friend['allowed']:
+        return tr('Your friend paused your controls'), tr('They can give them back at any time.')
+    return (tr('Your controller works on their PS5'),
+            tr('Press the PS button and choose who you are on the TV. Use a controller on this computer, or this keyboard while this window is in front.'))
 
 
 class ConsolePage(Page):
@@ -1008,6 +1229,7 @@ class SettingsPage(Page):
         self.body.addWidget(self.updates)
         self.versions = text('', 'small')
         self.body.addWidget(self.versions)
+        self.body.addWidget(button(tr('Get PS5 helper'), 'link', window.save_helper), 0, Qt.AlignmentFlag.AlignLeft)
         self.body.addWidget(text('Orbit Play · chiaki-ng · Chiaki · chiaki-py · Qt', 'small'))
 
     def render_(self, state, busy):
@@ -1028,6 +1250,7 @@ class MainWindow(Backdrop):
         self.service = service
         self.state = service.snapshot()
         self.last_action, self.notice, self.sheet, self.dismissed = '', ('', False), None, False
+        self.asked, self.inviting = set(), None
         self.setWindowTitle('Upvo remote' + (f' · {name}' if name else ''))
         self.setWindowIcon(QIcon(str(ROOT / 'assets/brand/icon.png')))
         self.setStyleSheet(STYLE)
@@ -1078,7 +1301,7 @@ class MainWindow(Backdrop):
         self.user.setMinimumHeight(38)
         top.addWidget(self.user)
         layout.addLayout(top, 0, 0, 1, 2)
-        self.pages = {'home': HomePage(self), 'console': ConsolePage(self), 'playback': PlaybackPage(self),
+        self.pages = {'home': HomePage(self), 'console': ConsolePage(self), 'friends': FriendsPage(self), 'playback': PlaybackPage(self),
                       'controls': ControlsPage(self), 'settings': SettingsPage(self)}
         self.stack = QStackedWidget()
         self.stack.setObjectName('clear')
@@ -1138,7 +1361,7 @@ class MainWindow(Backdrop):
     def act(self, action, values=None):
         """Ask the service for something. False when it refused at once, with the reason shown."""
         self.notice = ('', False)
-        if action not in ('stop', 'passcode', 'update_check', 'open_update', 'controller_open', 'controller_close', 'controller_rumble'):
+        if action not in ('stop', 'passcode', 'update_check', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'room', 'room_invite') and not action.startswith('friend'):
             self.last_action = action
         try:
             self.service.start(action, values or {})
@@ -1169,7 +1392,7 @@ class MainWindow(Backdrop):
         # The passcode field and the settings screens show their own messages.
         if (self.screen == 'home' and not state.get('error') and not own) or state['stage'] == 'passcode':
             message = ''
-        elif self.screen in ('playback', 'controls', 'settings'):
+        elif self.screen in ('friends', 'playback', 'controls', 'settings'):
             message = own
         else:
             message = own if setup else own or state.get('message') or ''
@@ -1185,6 +1408,14 @@ class MainWindow(Backdrop):
             self.update_now.setText((state.get('message') or tr('Updating…')) + (' · ' + tr('Stop') if state['cancellable'] else '') if updating
                                     else tr('Update failed · Try again') if state.get('error') and self.last_action == 'update_app' else tr('Update now'))
             self.update_now.setEnabled(not busy or updating)
+        self.render_invite()
+        waiting = [p for p in state['room']['people'] if p['waiting']]
+        if self.sheet is not None and getattr(self.sheet, 'person', None) and self.sheet.person not in [p['id'] for p in waiting]:
+            self.sheet.close()  # answered on the PS5
+        new = next((p for p in waiting if p['id'] not in self.asked), None)
+        if new and self.sheet is None:
+            self.asked.add(new['id'])
+            self.ask_friend(new)
         if state.get('preparation') and not busy and self.sheet is None and not self.dismissed:
             self.ask_preparation(state['preparation'])
 
@@ -1273,6 +1504,71 @@ class MainWindow(Backdrop):
         agreed.box.toggled.connect(sheet.confirm.setEnabled)
         self.dismissed = True
         sheet.open()
+
+    # Friends
+
+    def ask_invite(self):
+        """What a friend types to join, for the same network and for anywhere else."""
+        sheet, host = self.ask(tr('Invite a friend')), self.state.get('host') or ''
+        sheet.content.addWidget(text(tr('Your friend opens Upvo remote, chooses Join a friend and types one of these. You still say yes on the PS5.'), 'soft'))
+        near = QLabel(host)
+        near.setObjectName('figure')
+        near.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        sheet.content.addWidget(labelled(tr('On the same network'), near))
+        far = QLabel('')
+        far.setObjectName('figure')
+        far.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.invite_note = text('', 'small')
+        self.invite_code = far
+        self.invite_make = button(tr('Get a friend code'), 'solid', self.make_invite)
+        box = labelled(tr('From anywhere'), far, self.invite_note)
+        box.layout().addWidget(self.invite_make, 0, Qt.AlignmentFlag.AlignLeft)
+        sheet.content.addWidget(box)
+        line = row()
+        line.addWidget(button(tr('Close'), 'link', sheet.close))
+        line.addStretch(1)
+        sheet.content.addLayout(line)
+        self.inviting = sheet
+        self.render_invite()
+        sheet.open()
+
+    def make_invite(self):
+        self.act('room_invite')
+
+    def render_invite(self):
+        if self.sheet is None or self.sheet is not self.inviting:
+            return
+        invite = self.state['room']['invite']
+        shown = json.dumps(invite)
+        if shown == getattr(self.sheet, 'invite', None):
+            return
+        self.sheet.invite = shown
+        self.invite_code.setVisible(bool(invite.get('code')))
+        self.invite_code.setText(invite.get('code') or '')
+        self.invite_note.setText(tr('Works once, for {minutes} minutes.', minutes=invite['minutes']) if invite.get('code')
+                                 else invite.get('error') or tr('It works over the internet, once, and only while your PS5 is on with Upvo remote open.'))
+        self.invite_make.setEnabled(not invite.get('busy'))
+        self.invite_make.setText(tr('Getting a code…') if invite.get('busy') else tr('Get another code') if invite.get('code') else tr('Get a friend code'))
+        if self.sheet.isVisible():
+            self.sheet.place()
+
+    def ask_friend(self, person):
+        """Somebody asks to join: the question comes to whatever screen is open."""
+        sheet = self.ask(tr('{name} wants to join', name=person['name']))
+        sheet.content.addWidget(text(tr('They get a controller of their own on your PS5. You can take it back or remove them at any time.'), 'soft'))
+        line = row(spacing=14)
+
+        def answer(order):
+            sheet.close()
+            self.act('room', {'id': person['id'], 'do': order})
+        line.addWidget(button(tr('Allow'), 'solid', lambda: answer('allow')))
+        line.addWidget(button(tr('Refuse'), '', lambda: answer('remove')))
+        line.addWidget(button(tr('Later'), 'link', sheet.close))
+        line.addStretch(1)
+        sheet.content.addLayout(line)
+        sheet.person = person['id']
+        sheet.open()
+        QApplication.alert(self)
 
     # Files
 

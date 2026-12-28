@@ -87,6 +87,7 @@ def main():
     # Only these server-supplied values are formatted at runtime, in this order.
     for source, name, markers in (('index.html', 'sf_web_pages', ('NETWORK', 'TRUST_CODE', 'VERSION')),
                                   ('away.html', 'sf_away_pages', ('AWAY', 'TRUST_CODE', 'VERSION')),
+                                  ('friends.html', 'sf_friends_pages', ('REFRESH', 'PEOPLE', 'INVITE', 'VERSION')),
                                   ('computers.html', 'sf_computers_pages', ('COMPUTERS', 'VERSION'))):
         english = (ROOT / 'web' / source).read_text(encoding='utf-8')
         parts.append('static const char *const ' + name + '[SF_LANGUAGES] = {\n')

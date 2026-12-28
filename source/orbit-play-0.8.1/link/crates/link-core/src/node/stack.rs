@@ -16,6 +16,15 @@ use super::udp::{self, UdpForwarder};
 use crate::keys;
 use crate::state::Forward;
 
+/// Where a TCP or UDP packet goes on this machine.
+fn destination_port(packet: &[u8]) -> Option<u16> {
+    let start = usize::from(packet[0] & 15) * 4;
+    match packet[9] {
+        6 | 17 => Some(u16::from_be_bytes([*packet.get(start + 2)?, *packet.get(start + 3)?])),
+        _ => None,
+    }
+}
+
 pub struct Stack {
     pub address: Ipv4Addr,
     /// Offer this machine's ports to the other devices.
@@ -62,7 +71,7 @@ impl Stack {
     }
 
     fn allows(&self, port: u16) -> bool {
-        self.allow_loader || port != crate::LOADER_PORT
+        crate::reach::allows(port) && (self.allow_loader || port != crate::LOADER_PORT)
     }
 
     /// A decrypted packet from another device.
@@ -71,6 +80,12 @@ impl Stack {
             return;
         }
         if self.serve {
+            // Also packets of what is already open: closing a port ends what goes through it.
+            if let Some(port) = destination_port(packet) {
+                if !Ports::is_outgoing(port) && !self.allows(port) {
+                    return;
+                }
+            }
             if let Some((remote, port)) = tcp::syn_of(packet) {
                 if self.allows(port) && !Ports::is_outgoing(port) {
                     self.tcp.on_syn(&mut self.sockets, remote, port);

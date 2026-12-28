@@ -62,6 +62,7 @@ pub unsafe extern "C" fn orbit_link_start(data_dir: *const c_char) -> c_int {
     let Some(dir) = text(data_dir) else { return -1 };
     // A panic ends the whole helper (panic=abort); keep its message in the log.
     std::panic::set_hook(Box::new(|info| link_core::log!("panic: {info}")));
+    link_core::reach::helper_only(false);
     match Embedded::open(Arc::new(Ps5 { dir: PathBuf::from(dir) })) {
         Ok(link) => {
             let _ = LINK.set(link);
@@ -112,4 +113,11 @@ pub unsafe extern "C" fn orbit_link_free(answer: *mut c_char) {
 #[no_mangle]
 pub extern "C" fn orbit_link_is_tunnel(port: c_ushort) -> c_int {
     link_core::node::tcp::is_tunnel_port(port) as c_int
+}
+
+/// Opens or closes Remote Play's ports for the other devices. The helper's own
+/// port stays open; every other port of the PS5 is always closed to them.
+#[no_mangle]
+pub extern "C" fn orbit_link_remote_play(open: c_int) {
+    link_core::reach::helper_only(open != 0);
 }

@@ -1,6 +1,13 @@
 // O cliente do celular contra o helper e o servidor Orbit Link reais (tests/run.sh).
 import com.metallic.chiaki.orbit.*
 
+fun waitFor(what: String, seconds: Int = 10, ready: () -> Boolean)
+{
+	val end = System.nanoTime() + seconds * 1_000_000_000L
+	while(!ready()) { check(System.nanoTime() < end) { "não aconteceu: $what" }; Thread.sleep(50) }
+	println("ok  $what")
+}
+
 class MemoryStore: OrbitStore
 {
 	override var host: String? = null
@@ -51,6 +58,45 @@ fun main(args: Array<String>)
 	expect("local_unreachable", "modo local não procura pela internet") { OrbitFlow(blocked, { throw IllegalStateException("usou o Orbit Link") }).connect() }
 	check(System.nanoTime() - began < 8_000_000_000)
 	flow().disableAway(); expect("unreachable", "fora de casa desativado") { flow().connect() }
+
+	// Amigos: este celular visita o PS5, primeiro na mesma rede e depois só com o código.
+	val friend = MemoryStore()
+	fun visit() = OrbitFlow(friend, { NativeLink.engine("$dir-amigo", "Celular") }, { steps += it }).apply { friendServer = server }
+	expect("friend_target", "endereço da internet no PS5 de um amigo") { visit().visit("Batata", "8.8.8.8") }
+	expect("friend_target", "texto que não é endereço nem código") { visit().visit("Batata", "abc") }
+	expect("room_name", "nome comprido demais") { visit().visit("x".repeat(25), ps5) }
+	expect("friend_refused", "amigo recusado") { visit().visit("Chato", ps5) }
+	val inside = visit().visit("João Batata", ps5); check(!inside.away); println("ok  entrou na mesma rede, aprovado no PS5")
+	check(OrbitHelper(ps5, inside.token).request("GET", "/v1/room/me").optString("name") == "João Batata")
+	expect("room_closed", "amigo não abre o resto do PS5") { OrbitHelper(ps5, inside.token).request("GET", "/v1/link") }
+	val pad = RoomChannel(ps5, inside.token).start()
+	waitFor("controle próprio no PS5") { pad.connected && pad.pad == RoomChannel.Pad.LIVE }
+	pad.send(PadState.of(1, 0, 255, -32767, 0, 0, 0))
+	check(PadState.of(1, 0, 255, -32767, 0, 0, 0) == PadState(buttons = 0x4000, r2 = 255, leftX = 1))
+	Thread.sleep(300)
+	val friendPin = visit().pair(inside) { host, pin, _ -> check(host == ps5); pin }; check(friendPin.length == 8); println("ok  pareamento do amigo")
+	visit().available(inside)
+	visit().leaveFriend(inside); waitFor("ao sair, o controle acaba") { pad.gone }
+	pad.stop()
+
+	val owner = OrbitHelper(ps5, OrbitHelper(ps5).unlock(code))
+	val invite = owner.request("POST", "/v1/link/invite", timeoutMs = 25000).optString("code")
+	expect("friend_code", "código de amigo errado") { visit().visit("Batata", "ZZZZ-ZZZZ") }
+	val far = visit().visit("Batata", invite.lowercase()); check(far.away && far.address == "127.0.0.1"); println("ok  entrou de longe com o código")
+	val farPad = RoomChannel(far.address, far.token).start()
+	waitFor("controle próprio de longe") { farPad.pad == RoomChannel.Pad.LIVE }
+	fun remotePlay() = try { java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", 9295), 1500); it.soTimeout = 2500; it.getInputStream().read() >= 0 } } catch(e: java.io.IOException) { false }
+	check(!remotePlay()); println("ok  Uso Remoto fechado para o amigo sem transmissão")
+	val farLease = OrbitLease(far, null); farLease.open()
+	waitFor("Uso Remoto aberto durante a transmissão") { remotePlay() }
+	farLease.close(); Thread.sleep(500); check(!remotePlay()); println("ok  e fechado de novo no fim")
+	val number = owner.request("GET", "/v1/room").getJSONArray("people").getJSONObject(0).getInt("id")
+	owner.request("POST", "/v1/room/$number/remove"); waitFor("expulso de longe") { farPad.gone }
+	Thread.sleep(500)
+	val back = visit().visit("Outra", null); check(back.away); println("ok  mesmo amigo de novo, sem outro código")
+	visit().leaveFriend(back); visit().releasePorts()
+	store.host = ps5; flow().enableAway(); store.host = "192.168.77.77"
+	check(flow().connect().away); println("ok  o próprio PS5 fora de casa continua funcionando depois da visita")
 	check(steps.containsAll(OrbitStep.values().toList() - OrbitStep.AWAY_CONNECTING)) { steps.toString() }
 	println("TUDO OK"); System.exit(0)
 }

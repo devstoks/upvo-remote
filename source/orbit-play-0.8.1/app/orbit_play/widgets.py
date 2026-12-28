@@ -59,6 +59,11 @@ QPushButton#pick {{ text-align: left; padding: 0; min-height: 58px; border-radiu
 QPushButton#pickOn {{ text-align: left; padding: 0; min-height: 58px; border-radius: 16px; background: rgba(135,59,255,100); }}
 QPushButton#go {{ padding: 0; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; border-radius: 12px; border: 1px solid transparent; background: rgba(255,255,255,24); }}
 QPushButton#go:hover {{ background: rgba(255,255,255,50); }}
+QPushButton#may, QPushButton#mayNot {{ padding: 0; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; border-radius: 13px; background: {VIOLET}; border: 1px solid #A46BFF; }}
+QPushButton#mayNot {{ background: rgba(11,6,22,120); border: 1px dashed rgba(255,255,255,70); }}
+QPushButton#may:hover {{ background: #7A2FF0; }}
+QPushButton#mayNot:hover {{ background: rgba(255,255,255,40); }}
+QLabel#avatar {{ font-family: "Outfit SemiBold"; font-size: 19px; background: {VIOLET}; color: white; border-radius: 23px; }}
 QPushButton#key {{ padding: 6px 12px; border-radius: 11px; font-size: 14px; min-height: 18px; }}
 QPushButton#keyOn {{ padding: 6px 12px; border-radius: 11px; font-size: 14px; min-height: 18px; background: {VIOLET}; color: white; }}
 QPushButton#segment {{ color: {SOFT}; background: transparent; border: 1px solid transparent; border-radius: 14px; padding: 10px 6px; }}

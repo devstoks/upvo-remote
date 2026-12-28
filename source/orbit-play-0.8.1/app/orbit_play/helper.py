@@ -115,6 +115,13 @@ class Helper:
                     "streaming": tr("Someone is streaming from this PS5 or pairing with it. Stop that first, or wait a minute."),
                     "game": tr("That game is no longer installed on the PS5."),
                     "game_failed": tr("The PS5 could not start that game."),
+                    "room_name": tr("That name can’t be used. Choose a shorter one."),
+                    "room_wait": tr("Wait a moment before asking again."),
+                    "room_full": tr("Too many people are asking to join this PS5. Try again in a moment."),
+                    "room_gone": tr("This PS5 no longer has your request."),
+                    "room_waiting": tr("Your friend has not answered yet."),
+                    "room_closed": tr("Your friend’s PS5 does not allow that."),
+                    "room_order": tr("Only three friends play at once. Remove one first."),
                     "power_failed": tr("The PS5 could not be turned off from here."),
                 }
                 raise FlowError(code if code in messages else "helper", messages.get(code, tr("The PS5 helper could not complete that request.")))

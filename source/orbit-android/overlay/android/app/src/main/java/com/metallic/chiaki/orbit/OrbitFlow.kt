@@ -26,7 +26,7 @@ interface OrbitStore
 	var localOnly: Boolean
 }
 
-enum class OrbitStep { FINDING, TRUSTING, PREPARING, REGISTERING, LINK_PS5, LINK_PHONE, AWAY_SEARCHING, AWAY_CONNECTING }
+enum class OrbitStep { FINDING, TRUSTING, PREPARING, REGISTERING, LINK_PS5, LINK_PHONE, AWAY_SEARCHING, AWAY_CONNECTING, FRIEND_WAITING }
 
 /** @param address where Remote Play and the helper answer now: the PS5, or the forwards on this phone */
 class OrbitRoute(val address: String, val token: String, val away: Boolean)
@@ -50,6 +50,10 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 		private const val AWAY_SETTLED_MS = 26000L
 		private val LINK_KEY = Regex("[A-Za-z0-9+/_=-]{32,64}")
 		private val LINK_CODE = Regex("[A-Za-z0-9-]{4,32}")
+		/** Where a PS5 found with a friend code hands out its network; the computer app uses the same */
+		const val PUBLIC_SERVER = "https://link.orbitplay.dev"
+		private val FRIEND_CODE = Regex("[A-Z0-9]{2,8}(-[A-Z0-9]{2,8})+|[A-Z0-9]{8,16}")
+		const val NAME_LENGTH = 24
 		private val FORWARDS = setOf("tcp:9295", "udp:9295", "udp:9296", "udp:9297", "udp:9302", "tcp:34179")
 	}
 
@@ -104,7 +108,14 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 	fun <T> pair(register: (String, String, String) -> T): T
 	{
 		val host = store.host ?: throw OrbitException("state")
-		val helper = OrbitHelper(host, store.homeKey ?: throw OrbitException("state"), helperPort)
+		return pair(OrbitRoute(host, store.homeKey ?: throw OrbitException("state"), away = false), register)
+	}
+
+	/** The same on a friend's PS5, also through Orbit Link, where the route's address is this phone's forward */
+	fun <T> pair(route: OrbitRoute, register: (String, String, String) -> T): T
+	{
+		val host = route.address
+		val helper = OrbitHelper(host, route.token, helperPort)
 		progress(OrbitStep.PREPARING)
 		val before = helper.status()
 		if(!before.activated)
@@ -241,6 +252,15 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 
 	private fun connectAway(key: String, awayKey: String): OrbitRoute
 	{
+		reach(key)
+		val helper = OrbitHelper(LOOPBACK, awayKey, helperPort)
+		answering { checkUser(helper.status()) }
+		return OrbitRoute(LOOPBACK, awayKey, away = true)
+	}
+
+	/** Waits for a path to the PS5 with this key, then forwards its ports to this phone */
+	private fun reach(key: String)
+	{
 		progress(OrbitStep.AWAY_SEARCHING)
 		val started = System.nanoTime()
 		var connecting = false
@@ -268,14 +288,17 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 			pause(500)
 		}
 		forward(key)
-		val helper = OrbitHelper(LOOPBACK, awayKey, helperPort)
+	}
+
+	private fun answering(action: () -> Unit)
+	{
 		// The tunnel can take a moment to carry its first connection
 		for(attempt in 0..11)
 		{
 			try
 			{
-				checkUser(helper.status())
-				return OrbitRoute(LOOPBACK, awayKey, away = true)
+				action()
+				return
 			}
 			catch(e: OrbitException)
 			{
@@ -307,6 +330,119 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 			pause(100)
 		}
 	}
+
+	/**
+	 * Asks to join a friend's PS5 and waits for the answer there.
+	 * @param target the PS5's address, on the same network, or a friend code; null to go back to the last one reached with a code
+	 * @return the way in: its token is this visit's, and ends with it
+	 */
+	fun visit(name: String, target: String?): OrbitRoute
+	{
+		val typed = target?.filterNot { it.isWhitespace() }?.uppercase()
+		val lan = typed != null && typed.all { it in '0'..'9' || it == '.' }
+		if(lan && !isLanAddress(typed!!) || typed != null && !lan && !FRIEND_CODE.matches(typed))
+			throw OrbitException("friend_target")
+		if(name.isBlank() || name.length > NAME_LENGTH)
+			throw OrbitException("room_name")
+		progress(OrbitStep.FINDING)
+		val address = if(lan) typed!! else LOOPBACK
+		if(!lan)
+			join(typed)
+		val helper = OrbitHelper(address, port = helperPort)
+		if(lan) helper.checkHealth() else answering { helper.checkHealth() }
+		val ticket = try
+		{
+			helper.request("POST", "/v1/room/ask", mapOf("X-Upvo-Name" to percent(name.trim()))).optString("ticket")
+		}
+		catch(e: OrbitException)
+		{
+			// Helpers before the friends ask for a trusted device here
+			throw if(e.code == "locked" || e.code == "route") OrbitException("friend_old") else e
+		}
+		if(!isToken(ticket))
+			throw OrbitException("protocol")
+		helper.token = ticket
+		progress(OrbitStep.FRIEND_WAITING)
+		var misses = 0
+		try
+		{
+			while(true)
+			{
+				try
+				{
+					if(helper.request("GET", "/v1/room/me").optString("state") == "in")
+						break
+					misses = 0
+				}
+				catch(e: OrbitException)
+				{
+					if(e.code == "room_gone")
+						throw OrbitException("friend_refused")
+					if(e.code != "unreachable" || ++misses > 5)
+						throw e
+				}
+				pause(1000)
+			}
+		}
+		catch(e: OrbitException)
+		{
+			if(e.code == "cancelled")
+				leaveFriend(OrbitRoute(address, ticket, !lan))
+			throw e
+		}
+		store.host = if(lan) address else null
+		store.homeKey = ticket
+		store.awayKey = ticket
+		return OrbitRoute(address, ticket, away = !lan)
+	}
+
+	/** Throws "busy" when somebody else has this PS5's picture */
+	fun available(route: OrbitRoute)
+	{
+		review(OrbitHelper(route.address, route.token, helperPort), null)
+	}
+
+	fun leaveFriend(route: OrbitRoute)
+	{
+		try { OrbitHelper(route.address, route.token, helperPort).request("POST", "/v1/room/leave", timeoutMs = 3000) } catch(e: OrbitException) { }
+	}
+
+	/** Into the network of a friend's PS5 with its code, or, without one, back into the last */
+	private fun join(code: String?)
+	{
+		if(code != null)
+		{
+			if(act("status").optBoolean("configured"))
+				act("leave")
+			store.linkKey = null
+			if(!act("setup", mapOf("server" to friendServer, "code" to code)).optBoolean("ok"))
+				throw OrbitException("friend_code")
+			val deadline = System.nanoTime() + 15_000_000_000
+			while(store.linkKey == null)
+			{
+				val peers = act("status").optJSONArray("peers")
+				store.linkKey = (0 until (peers?.length() ?: 0)).mapNotNull { peers!!.optJSONObject(it) }
+					.firstOrNull { it.optString("kind") == "ps5" }?.optString("key")?.takeIf { LINK_KEY.matches(it) }
+				if(store.linkKey == null && System.nanoTime() > deadline)
+					throw OrbitException("friend_code")
+				pause(300)
+			}
+		}
+		reach(store.linkKey ?: throw OrbitException("friend_code"))
+	}
+
+	/** Set by tests to use a server of their own */
+	internal var friendServer = PUBLIC_SERVER
+
+	/** This phone's ports for Remote Play go to one PS5 at a time: another network's engine gives them up */
+	fun releasePorts()
+	{
+		val forwards = act("status").optJSONArray("forwards") ?: return
+		(0 until forwards.length()).mapNotNull { forwards.optJSONObject(it)?.optString("peer") }.toSet()
+			.forEach { act("remove-forward", mapOf("peer" to it, "all" to "true")) }
+	}
+
+	private fun percent(text: String) = text.toByteArray(Charsets.UTF_8).joinToString("") { "%%%02X".format(it.toInt() and 0xff) }
 
 	/** At home this also removes the phone from the PS5's network */
 	fun disableAway()

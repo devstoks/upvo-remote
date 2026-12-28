@@ -1,5 +1,5 @@
 diff --git a/android/app/build.gradle b/android/app/build.gradle
-index 266363ea..3b3b6301 100644
+index 266363ea..41e92691 100644
 --- a/android/app/build.gradle
 +++ b/android/app/build.gradle
 @@ -26,11 +26,12 @@ android {
@@ -13,16 +13,16 @@ index 266363ea..3b3b6301 100644
          targetSdk 36
 -        versionCode 33
 -        versionName "1.2.1"
-+        versionCode 4
-+        versionName "0.2.0-beta3"
++        versionCode 5
++        versionName "0.3.0-beta1"
          externalNativeBuild {
              cmake {
                  // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),
 diff --git a/android/app/src/main/AndroidManifest.xml b/android/app/src/main/AndroidManifest.xml
-index 76217e83..8d86a50e 100644
+index 76217e83..78847382 100644
 --- a/android/app/src/main/AndroidManifest.xml
 +++ b/android/app/src/main/AndroidManifest.xml
-@@ -56,11 +56,21 @@
+@@ -56,11 +56,27 @@
              android:exported="true">
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />
@@ -42,65 +42,95 @@ index 76217e83..8d86a50e 100644
 +            </intent-filter>
 +        </activity>
 +
++        <!-- A controller on a friend's PS5 -->
++        <activity android:name=".orbit.PadActivity"
++            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|smallestScreenSize|screenLayout"
++            android:screenOrientation="sensorLandscape"
++            android:exported="false" />
++
          <!-- Enabled in the settings to make Chiaki the home screen, so a TV box starts into it -->
          <activity-alias
              android:name=".main.HomeActivity"
 diff --git a/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt b/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt
-index f489f490..65135bc5 100644
+index f489f490..5f09b303 100644
 --- a/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt
 +++ b/android/app/src/main/java/com/metallic/chiaki/lib/Chiaki.kt
-@@ -73,7 +73,9 @@ data class ConnectInfo(
+@@ -73,7 +73,11 @@ data class ConnectInfo(
  	/** Makes the console send adaptive trigger effects and haptics for a DualSense */
  	val enableDualSense: Boolean = false,
  	/** Connects through PSN to the console with this id instead of to host, see [HolepunchDevice.uid] */
 -	val psnConsoleUid: ByteArray? = null
 +	val psnConsoleUid: ByteArray? = null,
 +	/** Paired through the Orbit Play helper, which has to hold a lease while streaming */
-+	val orbit: Boolean = false
++	val orbit: Boolean = false,
++	/** A friend's PS5: the controls go to this person's own controller there, see RoomChannel */
++	val friend: Boolean = false
  ): Parcelable
  
  private class ChiakiNative
 diff --git a/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt b/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt
-index 1e155fc2..40145aa3 100644
+index 1e155fc2..dd092527 100644
 --- a/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt
 +++ b/android/app/src/main/java/com/metallic/chiaki/session/StreamSession.kt
-@@ -14,7 +14,11 @@ import com.metallic.chiaki.common.LogManager
+@@ -14,7 +14,13 @@ import com.metallic.chiaki.common.LogManager
  import com.metallic.chiaki.common.PsnAccount
  import com.metallic.chiaki.lib.*
  import com.metallic.chiaki.regist.PsnAuth
 +import com.metallic.chiaki.orbit.OrbitException
 +import com.metallic.chiaki.orbit.OrbitFlow
 +import com.metallic.chiaki.orbit.OrbitPreferences
++import com.metallic.chiaki.orbit.PadState
++import com.metallic.chiaki.orbit.RoomChannel
  import java.io.IOException
 +import java.util.concurrent.Executors
  import kotlin.concurrent.thread
  
  sealed class StreamState
-@@ -86,6 +90,14 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+@@ -86,16 +92,30 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  
  	private val audioRouting = AudioRouting(input.context, input.preferences.controllerHeadphones) { session?.let { applyAudioRouting(it) } }
  
-+	private val orbitPreferences = if(connectInfo.orbit) OrbitPreferences(input.context.applicationContext) else null
++	private val orbitPreferences = if(connectInfo.orbit) OrbitPreferences(input.context.applicationContext, connectInfo.friend) else null
 +	private val orbitLease = orbitPreferences?.lease(connectInfo.host)
 +	/** Opens and closes the lease in order, as both wait for the console */
 +	private val orbitExecutor = if(connectInfo.orbit) Executors.newSingleThreadExecutor() else null
 +	/** Counts the starts, so that one that was superseded stops (main thread only) */
 +	private var orbitAttempt = 0
 +	private var orbitConnecting = false
++	private var friendChannel: RoomChannel? = null
 +
  	private var surfaceTexture: SurfaceTexture? = null
  	private var surface: Surface? = null
  
-@@ -119,6 +131,8 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+ 	init
+ 	{
+ 		input.controllerStateChangedCallback = {
+-			session?.setControllerState(it)
++			if(connectInfo.friend)
++				friendChannel?.send(PadState.of(it.buttons.toInt(), it.l2State.toInt(), it.r2State.toInt(),
++					it.leftX.toInt(), it.leftY.toInt(), it.rightX.toInt(), it.rightY.toInt()))
++			else
++				session?.setControllerState(it)
+ 		}
+ 		input.controllerMotionCallback = { gyroX, gyroY, gyroZ, accelX, accelY, accelZ, timestampUs ->
+-			session?.setMotion(gyroX, gyroY, gyroZ, accelX, accelY, accelZ, timestampUs)
++			if(!connectInfo.friend)
++				session?.setMotion(gyroX, gyroY, gyroZ, accelX, accelY, accelZ, timestampUs)
+ 		}
+ 	}
+ 
+@@ -119,6 +139,10 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  			psnConnection = null
  		}
  		psnConnecting = false
 +		orbitAttempt++
 +		orbitConnecting = false
++		friendChannel?.stop()
++		friendChannel = null
  		resumeWhenStopped = false
  		session?.let {
  			if(inBackground)
-@@ -153,6 +167,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+@@ -153,6 +177,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  			}
  		}
  		session = null
@@ -108,7 +138,7 @@ index 1e155fc2..40145aa3 100644
  		_state.value = StreamStateIdle
  		dualSenseFeedback?.reset()
  		controllerLights?.close()
-@@ -169,6 +184,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+@@ -169,6 +194,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  	fun release()
  	{
  		shutdown()
@@ -116,7 +146,7 @@ index 1e155fc2..40145aa3 100644
  		dualSenseFeedback?.close()
  		audioRouting.close()
  	}
-@@ -211,7 +227,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+@@ -211,7 +237,7 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  
  	fun resume()
  	{
@@ -125,7 +155,7 @@ index 1e155fc2..40145aa3 100644
  			return
  		if(stoppingInBackground > 0)
  		{
-@@ -226,6 +242,14 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+@@ -226,6 +252,14 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  			connectPsn(psnConsoleUid)
  			return
  		}
@@ -140,7 +170,7 @@ index 1e155fc2..40145aa3 100644
  		try
  		{
  			startSession(Session(connectInfo, logManager.createNewFile().file.absolutePath, logVerbose))
-@@ -236,6 +260,34 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
+@@ -236,6 +270,44 @@ class StreamSession(val connectInfo: ConnectInfo, val logManager: LogManager, va
  		}
  	}
  
@@ -149,6 +179,16 @@ index 1e155fc2..40145aa3 100644
 +		val attempt = ++orbitAttempt
 +		orbitConnecting = true
 +		_state.value = StreamStateConnecting
++		if(connectInfo.friend)
++		{
++			var channel: RoomChannel? = null
++			channel = RoomChannel(connectInfo.host, orbitPreferences?.homeKey ?: "") {
++				// Taken out of the PS5: back to the controller's screen, which says so
++				if(channel?.gone == true)
++					mainHandler.post { if(friendChannel === channel) { shutdown(); _state.value = StreamStateQuit(QuitReason(1), null) } }
++			}
++			friendChannel = channel.start()
++		}
 +		orbitExecutor?.execute {
 +			try
 +			{
@@ -228,7 +268,7 @@ index c14cfca8..8a32400f 100644
  
  	/** The details of Custom, which away from home can use too */
 diff --git a/android/app/src/main/res/values-ar/strings.xml b/android/app/src/main/res/values-ar/strings.xml
-index d5b191f8..e33d37d5 100644
+index d5b191f8..c07f6aa0 100644
 --- a/android/app/src/main/res/values-ar/strings.xml
 +++ b/android/app/src/main/res/values-ar/strings.xml
 @@ -74,25 +74,25 @@
@@ -372,7 +412,7 @@ index d5b191f8..e33d37d5 100644
      <string name="help_not_allowed">اللعب عن بُعد غير مسموح للحساب الذي سُجّل به جهاز الألعاب. على جهاز الألعاب، فعّل اللعب عن بُعد وأنت مسجّل الدخول بذلك الحساب، أو سجّل مجددًا بالحساب الذي تلعب به: «تغيير حساب PSN» في قائمة جهاز الألعاب.</string>
      <string name="help_register_again">لم يعد جهاز الألعاب يقبل هذا التسجيل. سجّله مجددًا: «تغيير حساب PSN» في قائمة جهاز الألعاب.</string>
 diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
-index 833f1531..46e7392e 100644
+index 833f1531..8c06e702 100644
 --- a/android/app/src/main/res/values/strings.xml
 +++ b/android/app/src/main/res/values/strings.xml
 @@ -1,5 +1,5 @@
