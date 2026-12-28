@@ -46,3 +46,8 @@ small code{font-size:inherit;overflow-wrap:anywhere}
 /* Right to left (Arabic): the page mirrors itself; what is typed and the live controller view stay left to right. */
 [dir="rtl"] .home-button{left:auto;right:max(8vw,32px)}[dir="rtl"] .close{float:left}[dir="rtl"] .warning{border-left:0;border-right:3px solid var(--error)}[dir="rtl"] .key-remove{border-left:0;border-right:1px solid var(--line)}[dir="rtl"] kbd{margin-right:0;margin-left:7px}[dir="rtl"] .key-hints kbd+ kbd{margin-left:7px;margin-right:-4px}[dir="rtl"] .review-dialog h2{margin-right:0;margin-left:24px}[dir="rtl"] .pad-lamp{margin-right:0;margin-left:10px}[dir="rtl"] select{padding-right:14px;padding-left:46px;background:var(--arrow) left 18px top calc(50% - 2px)/12px 2px no-repeat,var(--arrow) left 20px top 50%/8px 2px no-repeat,var(--arrow) left 22px top calc(50% + 2px)/4px 2px no-repeat,#100A19}[dir="rtl"] .console-pick{text-align:right}[dir="rtl"] input:not([type="checkbox"]):not([type="radio"]){direction:ltr;text-align:right}[dir="rtl"] .update-links{align-items:flex-start}[dir="rtl"] .footer .update-notice{text-align:left}[dir="rtl"] .pad-live{direction:ltr}
 @media(max-width:760px){[dir="rtl"] .home-button{left:auto;right:20px}}
+
+/* UPVO Remote: the same rounded, violet controls as the phone app. */
+.solid,.secondary,select,.choices span,.stepper button,.stepper input,input:not([type=checkbox]):not([type=radio]) {border-radius:12px}
+.solid {background:#873bff;border-color:#873bff;color:#f6f2fc;box-shadow:none}
+.solid:hover:not(:disabled),.solid:focus-visible {background:#6f22e6;color:#f6f2fc}

@@ -4,8 +4,8 @@ package com.metallic.chiaki.orbit
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Typeface
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
 import android.util.Base64
 import android.util.Log
@@ -16,11 +16,14 @@ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import com.metallic.chiaki.R
 import com.metallic.chiaki.common.MacAddress
 import com.metallic.chiaki.common.Preferences
@@ -49,6 +52,7 @@ class OrbitActivity: Activity()
 		private const val TAG = "Orbit"
 		private const val REGISTER_TIMEOUT_S = 35L
 		private const val STATE_PAIRING = "pairing"
+		private const val MAX_WIDTH = 460
 	}
 
 	private lateinit var store: OrbitPreferences
@@ -70,11 +74,16 @@ class OrbitActivity: Activity()
 		val padding = dp(24)
 		content = LinearLayout(this).apply {
 			orientation = LinearLayout.VERTICAL
-			setPadding(padding, padding, padding, padding)
+			setPadding(padding, dp(36), padding, padding)
 		}
+		window.setBackgroundDrawableResource(R.drawable.upvo_background)
 		val scroll = ScrollView(this).apply {
 			isFillViewport = true
-			addView(content, MATCH_PARENT, WRAP_CONTENT)
+			// Centered and no wider than a phone, on tablets and in landscape
+			val width = minOf(resources.displayMetrics.widthPixels, dp(MAX_WIDTH))
+			addView(FrameLayout(context).apply {
+				addView(content, FrameLayout.LayoutParams(width, WRAP_CONTENT, Gravity.CENTER_HORIZONTAL))
+			}, MATCH_PARENT, WRAP_CONTENT)
 		}
 		setContentView(scroll)
 		scroll.fitSystemBars(keyboard = true)
@@ -100,26 +109,59 @@ class OrbitActivity: Activity()
 		content.addView(view, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(top) })
 	}
 
-	private fun text(value: String, size: Float = 16f) = TextView(this).apply {
+	private fun color(id: Int) = ContextCompat.getColor(this, id)
+	private val regular by lazy { ResourcesCompat.getFont(this, R.font.outfit_regular) }
+	private val semibold by lazy { ResourcesCompat.getFont(this, R.font.outfit_semibold) }
+
+	private fun text(value: String, size: Float = 16f, color: Int = R.color.md_on_surface, bold: Boolean = false) = TextView(this).apply {
 		text = value
 		textSize = size
+		typeface = if(bold) semibold else regular
+		setTextColor(color(color))
+		setLineSpacing(0f, 1.15f)
 	}
 
-	private fun button(label: Int, action: () -> Unit) = Button(this).apply {
+	private fun button(label: Int, primary: Boolean = false, action: () -> Unit) = Button(this).apply {
 		setText(label)
 		setAllCaps(false)
-		textSize = 17f
-		minimumHeight = dp(56)
+		textSize = if(primary) 19f else 17f
+		typeface = if(primary) semibold else regular
+		setTextColor(ContextCompat.getColorStateList(context, R.color.upvo_button_text))
+		backgroundTintList = null
+		stateListAnimator = null
+		setBackgroundResource(if(primary) R.drawable.upvo_button else R.drawable.upvo_button_outline)
+		minimumHeight = dp(if(primary) 60 else 54)
 		setOnClickListener { action() }
 		actions += this
 	}
 
-	private fun field(label: Int, type: Int, value: String?) = EditText(this).apply {
-		setHint(label)
-		inputType = type
-		setText(value)
-		textSize = 18f
-		actions += this
+	/** A field under its label. The code is as large as the PS5 shows it. */
+	private fun field(label: Int, example: Int, type: Int, value: String?, code: Boolean = false): EditText
+	{
+		val title = text(getString(label), 15f, R.color.md_on_surface_variant)
+		val field = EditText(this).apply {
+			id = View.generateViewId()
+			setHint(example)
+			inputType = type
+			setText(value)
+			textSize = if(code) 32f else 22f
+			typeface = semibold
+			setTextColor(color(if(code) R.color.md_primary else R.color.md_on_surface))
+			setHintTextColor(color(R.color.md_outline_variant))
+			backgroundTintList = null
+			setBackgroundResource(R.drawable.upvo_field)
+			setPadding(dp(18), dp(12), dp(18), dp(12))
+			if(code)
+			{
+				letterSpacing = 0.18f
+				filters = arrayOf(InputFilter.LengthFilter(6))
+			}
+			actions += this
+		}
+		title.labelFor = field.id
+		add(title, 20)
+		add(field, 6)
+		return field
 	}
 
 	/** Builds the screen for what is set up */
@@ -127,34 +169,36 @@ class OrbitActivity: Activity()
 	{
 		content.removeAllViews()
 		actions.clear()
-		val header = LinearLayout(this).apply {
-			setGravity(Gravity.CENTER_VERTICAL)
-			addView(ImageView(context).apply { setImageResource(R.mipmap.ic_launcher) }, dp(56), dp(56))
-			addView(text(getString(R.string.orbit_title), 28f).apply {
-				typeface = Typeface.DEFAULT_BOLD
-				setPadding(dp(14), 0, 0, 0)
-			})
-		}
-		add(header, 0)
+		content.addView(ImageView(this).apply {
+			setImageResource(R.drawable.upvo_wordmark)
+			adjustViewBounds = true
+			contentDescription = getString(R.string.orbit_title)
+		}, LinearLayout.LayoutParams(dp(220), WRAP_CONTENT))
 		val paired = store.identity != null && store.mac >= 0
 		if(paired && !pairing)
 		{
 			val away = store.linkKey != null
-			add(text(getString(R.string.orbit_paired, store.host) + "\n" +
-				getString(if(away) R.string.orbit_away_on else R.string.orbit_away_off)))
-			add(button(R.string.orbit_play) { play() }.apply { requestFocus() }, 24)
-			add(button(if(away) R.string.orbit_away_disable else R.string.orbit_away_enable) { setAway(!away) })
+			add(text(getString(R.string.orbit_ready), 32f, R.color.md_primary, true), 40)
+			add(LinearLayout(this).apply {
+				orientation = LinearLayout.VERTICAL
+				setBackgroundResource(R.drawable.upvo_card)
+				setPadding(dp(20), dp(18), dp(20), dp(18))
+				addView(text(getString(R.string.orbit_paired, store.host), 18f, bold = true))
+				addView(text(getString(if(away) R.string.orbit_away_on else R.string.orbit_away_off), 15f, R.color.md_on_surface_variant)
+					.apply { setPadding(0, dp(4), 0, 0) })
+			}, 20)
+			add(button(R.string.orbit_play, true) { play() }.apply { requestFocus() }, 24)
+			add(button(if(away) R.string.orbit_away_disable else R.string.orbit_away_enable) { setAway(!away) }, 24)
 			add(button(R.string.orbit_settings) { startActivity(Intent(this, SettingsActivity::class.java)) })
 			add(button(R.string.orbit_again) { pairing = true; show() })
 		}
 		else
 		{
-			add(text(getString(R.string.orbit_intro)))
-			val host = field(R.string.orbit_host, InputType.TYPE_CLASS_PHONE, store.host)
-			val code = field(R.string.orbit_code, InputType.TYPE_CLASS_NUMBER, null)
-			add(host, 24)
-			add(code)
-			add(button(R.string.orbit_pair) { pair(host.text.toString().trim(), code.text.toString().trim()) }, 24)
+			add(text(getString(R.string.orbit_connect), 32f, R.color.md_primary, true), 40)
+			add(text(getString(R.string.orbit_intro)), 8)
+			val host = field(R.string.orbit_host, R.string.orbit_host_example, InputType.TYPE_CLASS_PHONE, store.host)
+			val code = field(R.string.orbit_code, R.string.orbit_code_example, InputType.TYPE_CLASS_NUMBER, null, true)
+			add(button(R.string.orbit_pair, true) { pair(host.text.toString().trim(), code.text.toString().trim()) }, 28)
 			if(paired)
 				add(button(R.string.orbit_cancel) { pairing = false; show() })
 		}
@@ -165,6 +209,7 @@ class OrbitActivity: Activity()
 		cancel = button(R.string.orbit_cancel) { running?.cancel() }.apply { visibility = View.GONE }
 		actions -= cancel
 		add(cancel)
+		add(text(getString(R.string.orbit_credit), 13f, R.color.md_on_surface_variant).apply { gravity = Gravity.CENTER_HORIZONTAL }, 28)
 	}
 
 	/** Runs action off the main thread, then done with its result on it */

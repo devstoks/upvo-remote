@@ -2,13 +2,18 @@
 <!-- Textos do UPVO Remote, só em português -->
 <resources>
     <string name="orbit_title" translatable="false">UPVO Remote</string>
-    <string name="orbit_intro" translatable="false">No PS5, deixe o helper do UPVO Remote aberto e o perfil certo logado. Conecte o celular ao mesmo Wi-Fi e digite o que aparece no aviso do PS5.</string>
-    <string name="orbit_host" translatable="false">IP do PS5, como 192.168.0.42</string>
-    <string name="orbit_code" translatable="false">Código de 6 dígitos</string>
-    <string name="orbit_pair" translatable="false">Conectar e parear</string>
-    <string name="orbit_paired" translatable="false">Pareado com o PS5 em %1$s.</string>
-    <string name="orbit_away_on" translatable="false">Jogar fora de casa: ligado.</string>
-    <string name="orbit_away_off" translatable="false">Jogar fora de casa: desligado. Ligue estando no Wi-Fi de casa.</string>
+    <string name="orbit_intro" translatable="false">Abra o helper do UPVO Remote no PS5, no perfil com que você quer jogar. Use o mesmo Wi-Fi e digite o que aparece na TV.</string>
+    <string name="orbit_connect" translatable="false">Conecte ao seu PS5</string>
+    <string name="orbit_ready" translatable="false">Pronto para jogar</string>
+    <string name="orbit_host_example" translatable="false">192.168.0.42</string>
+    <string name="orbit_code_example" translatable="false">000000</string>
+    <string name="orbit_credit" translatable="false">Baseado em Orbit Play, Momiji e Chiaki</string>
+    <string name="orbit_host" translatable="false">Endereço do console</string>
+    <string name="orbit_code" translatable="false">Código de confiança</string>
+    <string name="orbit_pair" translatable="false">Conectar</string>
+    <string name="orbit_paired" translatable="false">Pareado em %1$s</string>
+    <string name="orbit_away_on" translatable="false">Jogar fora de casa está ligado.</string>
+    <string name="orbit_away_off" translatable="false">Jogar fora de casa está desligado. Ligue estando no Wi-Fi de casa.</string>
     <string name="orbit_play" translatable="false">Jogar</string>
     <string name="orbit_away_enable" translatable="false">Ligar jogar fora de casa</string>
     <string name="orbit_away_disable" translatable="false">Desligar jogar fora de casa</string>
