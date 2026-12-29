@@ -106,7 +106,11 @@ fun main(args: Array<String>)
 	waitFor("o PS5 encerra a tela e ela volta sozinha") { seen.toList().let { it.contains("voltando") && it.indexOf("voltando") < it.lastIndexOf("ao vivo") && it.lastIndexOf("cabeçalho") < it.lastIndexOf("imagem inteira") } }
 	other.delete()
 	screen.stop(); viewer.join(5000); check(why == null) { "$why" }; println("ok  fechar a tela não é erro")
+	// Whoever plays with the screen's own controller keeps the screen; without a screen, they get another
+	owner.request("POST", "/v1/room/screen-0")
+	val folder = java.io.File(System.getProperty("ps5")); java.io.File(folder, "screen").renameTo(java.io.File(folder, "screen-off")); java.io.File(folder, "screen-cut").createNewFile()
 	waitFor("o PS5 libera o Uso Remoto") { try { owner.request("GET", "/v1/session"); true } catch(e: OrbitException) { false } }
+	waitFor("e o controle continua, de outro tipo") { farPad.pad == RoomChannel.Pad.LIVE && java.io.File(folder, "pad-0").readText().startsWith("1 ") }
 	check(Updates.newer("0.9.1", "0.9.0") && Updates.newer("0.10.0", "0.9.9") && Updates.newer("0.9.0", "0.9.0-beta1") && !Updates.newer("0.9.0", "0.9.0") && !Updates.newer("x", "0.9.0")); println("ok  comparação de versões")
 	val farLease = OrbitLease(far, null); farLease.open()
 	waitFor("Uso Remoto aberto durante a transmissão") { remotePlay() }

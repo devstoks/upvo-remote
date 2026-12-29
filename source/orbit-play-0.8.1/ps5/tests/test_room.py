@@ -443,6 +443,19 @@ class RoomTests(unittest.TestCase):
         (Path(self.temp.name) / 'screen-cut').touch()
         self.until(lambda: self.pad(2) and self.pad(2)[1] == '4000', 15)
 
+    def test_no_controller_is_left_with_nobody(self):
+        self.screen()
+        tickets = [self.inside(name)[0] for name in ('A', 'B')]
+        friends = [Friend(ticket) for ticket in tickets]
+        for slot in range(2):
+            self.until(lambda: self.pad(slot) and self.pad(slot)[0] == '1')
+        self.picture(self.watch(tickets[1]))                    # the screen opens only now
+        self.until(lambda: self.pad(0)[0] == '0')               # the first leaves the one they had
+        friends[0].send(CROSS)
+        self.until(lambda: (self.remote() or [''])[0] == '4000')
+        self.assertEqual(self.pad(1)[0], '1')
+        self.assertEqual(friends[0].told()[1], 1)
+
     def paired_with(self, *profiles):
         """Pairings of the screen from an earlier day, as the helper keeps them."""
         (Path(self.temp.name) / 'screen-key').write_text(''.join(f'{p}-1234567890abcdef 0 0\n' for p in profiles))

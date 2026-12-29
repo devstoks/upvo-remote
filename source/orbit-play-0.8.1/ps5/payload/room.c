@@ -235,6 +235,25 @@ static void *feed(void *unused) {
             pad_owner[slot] = 0;
         }
         int moved = 0;
+        bool starting;
+        if (!carried && room_carrier(&starting)) {
+            /* The screen opened after everyone had a controller: its own would sit in the game with
+             * nobody holding it. The first of them takes it and leaves the other. */
+            int best = -1; bool best_own = false;
+            pthread_mutex_lock(&people_lock);
+            for (int slot = 0; slot < ROOM_GUESTS; slot++) {
+                struct person *p = pad_owner[slot] ? by_id(pad_owner[slot]) : NULL;
+                if (!p || p->state != ROOM_IN || p->fd < 0) continue;
+                if (best < 0 || (p->own && !best_own) || (p->own == best_own && p->id < pad_owner[best])) { best = slot; best_own = p->own; }
+            }
+            pthread_mutex_unlock(&people_lock);
+            if (best >= 0) {
+                vpad_state still = neutral();
+                vpad_feed(best, &still); vpad_remove(best);
+                carried = pad_owner[best]; pad_owner[best] = 0;
+                room_log("plays with the screen's own controller now", carried, 0, 0);
+            }
+        }
         if (carried) {
             pthread_mutex_lock(&people_lock);
             struct person *p = by_id(carried);

@@ -251,6 +251,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
 | A tela do amigo não abre | O controle continua funcionando. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
 | Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |
+| Aparece um jogador que ninguém controla | É o controle que o Uso Remoto cria. A partir da 0.9.5 ele fica com um dos amigos. Atualize o auxiliar do PS5 |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
 | A imagem trava ou perde qualidade | Diminua a taxa de bits em Reprodução, ou use cabo ou Wi-Fi de 5 GHz |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |

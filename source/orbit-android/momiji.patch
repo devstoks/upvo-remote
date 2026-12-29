@@ -1,5 +1,5 @@
 diff --git a/android/app/build.gradle b/android/app/build.gradle
-index 266363ea..4117bc68 100644
+index 266363ea..9995078a 100644
 --- a/android/app/build.gradle
 +++ b/android/app/build.gradle
 @@ -26,11 +26,12 @@ android {
@@ -13,8 +13,8 @@ index 266363ea..4117bc68 100644
          targetSdk 36
 -        versionCode 33
 -        versionName "1.2.1"
-+        versionCode 10
-+        versionName "0.9.4"
++        versionCode 11
++        versionName "0.9.5"
          externalNativeBuild {
              cmake {
                  // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),

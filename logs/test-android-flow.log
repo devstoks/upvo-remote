@@ -37,6 +37,7 @@ ok  tela de longe: cabeçalho, imagem inteira e som
 ok  o PS5 encerra a tela e ela volta sozinha
 ok  fechar a tela não é erro
 ok  o PS5 libera o Uso Remoto
+ok  e o controle continua, de outro tipo
 ok  comparação de versões
 ok  Uso Remoto aberto durante a transmissão
 ok  e fechado de novo no fim
@@ -46,46 +47,48 @@ ok  mesmo amigo de novo, sem outro código
 ok  o próprio PS5 fora de casa continua funcionando depois da visita
 TUDO OK
 --- log do helper
-[1798504695] started 0.9.4 on firmware 14.23
-[1798504696] friends: no code from the server
-[1798504698] trust code: a wrong code was refused
-[1798504698] trust code: a computer was trusted
-[1798504698] trusted computers: a computer was saved
-[1798504698] pairing started (live repair on)
-[1798504698] pairing cancelled (code 0)
-[1798504698] stream started (live repair on, 0 ms)
-[1798504698] stream ended by the computer after 0 s
-[1798504699] stream started (live repair on, 0 ms)
-[1798504710] stream ended by the computer after 11 s
-[1798504711] friends: a code is ready
-[1798504711] friends: from outside, the router opened no port
-[1798504713] friends: number 1 asks to join
-[1798504713] friends: number 1 was refused or removed
-[1798504713] friends: number 2 asks to join
-[1798504714] friends: number 2 was let in
-[1798504714] friends: a friend's controller is ready (number 2, step 0, code 0)
-[1798504714] pairing started (live repair on)
-[1798504714] pairing cancelled (code 0)
-[1798504714] friends: number 2 left
-[1798504714] friends: a friend's controller was removed (number 2, step 0, code 0)
-[1798504715] trust code: a computer was trusted
-[1798504715] trusted computers: a computer was saved
-[1798504716] friends: number 3 asks to join
-[1798504716] friends: a code is ready
-[1798504716] friends: number 3 was let in
-[1798504716] friends: a friend's controller is ready (number 3, step 0, code 0)
-[1798504719] pairing cancelled (code 0)
-[1798504719] screen: live
-[1798504719] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
-[1798504719] screen: opening it again (1)
-[1798504720] screen: live
-[1798504721] screen: profile 2 is in front on the PS5, the screen uses profile 2
-[1798504721] screen: ended (6)
-[1798504721] stream started (live repair on, 0 ms)
-[1798504721] stream ended by the computer after 0 s
-[1798504724] friends: number 3 was refused or removed
-[1798504724] friends: a friend's controller was removed (number 3, step 0, code 0)
-[1798504725] friends: number 4 asks to join
-[1798504725] friends: number 4 was let in
-[1798504725] friends: a code is ready
-[1798504725] friends: number 4 left
+[1798505699] started 0.9.5 on firmware 14.23
+[1798505699] friends: no code from the server
+[1798505701] trust code: a wrong code was refused
+[1798505701] trust code: a computer was trusted
+[1798505701] trusted computers: a computer was saved
+[1798505701] pairing started (live repair on)
+[1798505701] pairing cancelled (code 0)
+[1798505701] stream started (live repair on, 0 ms)
+[1798505701] stream ended by the computer after 0 s
+[1798505702] stream started (live repair on, 0 ms)
+[1798505713] stream ended by the computer after 11 s
+[1798505714] friends: a code is ready
+[1798505715] friends: from outside, the router opened no port
+[1798505716] friends: number 1 asks to join
+[1798505716] friends: number 1 was refused or removed
+[1798505717] friends: number 2 asks to join
+[1798505717] friends: number 2 was let in
+[1798505717] friends: a friend's controller is ready (number 2, step 0, code 0)
+[1798505717] pairing started (live repair on)
+[1798505718] pairing cancelled (code 0)
+[1798505718] friends: number 2 left
+[1798505718] friends: a friend's controller was removed (number 2, step 0, code 0)
+[1798505718] trust code: a computer was trusted
+[1798505718] trusted computers: a computer was saved
+[1798505719] friends: number 3 asks to join
+[1798505719] friends: number 3 was let in
+[1798505719] friends: a code is ready
+[1798505719] friends: a friend's controller is ready (number 3, step 0, code 0)
+[1798505722] pairing cancelled (code 0)
+[1798505722] screen: live
+[1798505722] friends: plays with the screen's own controller now (number 3, step 0, code 0)
+[1798505722] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
+[1798505722] screen: opening it again (1)
+[1798505723] screen: live
+[1798505723] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
+[1798505723] screen: ended (6)
+[1798505723] friends: a friend's controller is ready (number 3, step 0, code 0)
+[1798505723] stream started (live repair on, 0 ms)
+[1798505723] stream ended by the computer after 0 s
+[1798505726] friends: number 3 was refused or removed
+[1798505726] friends: a friend's controller was removed (number 3, step 0, code 0)
+[1798505727] friends: number 4 asks to join
+[1798505727] friends: a code is ready
+[1798505727] friends: number 4 was let in
+[1798505727] friends: number 4 left
