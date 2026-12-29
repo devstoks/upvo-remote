@@ -17,81 +17,95 @@ QLabel#soft, QCheckBox#soft {{ color: {SOFT}; }}
 QLabel#small {{ color: {SOFT}; font-size: 13px; }}
 QLabel#lilac {{ color: {LILAC}; }}
 QLabel#error {{ color: {ERROR}; font-size: 14px; }}
-QLabel#title {{ font-family: "Outfit SemiBold"; font-size: 30px; }}
-QLabel#heading {{ font-family: "Outfit SemiBold"; font-size: 18px; }}
-QLabel#figure {{ font-size: 23px; }}
-QLabel#clock {{ font-family: "Outfit Light"; font-size: 92px; }}
-QLabel#date {{ color: {SOFT}; font-size: 17px; }}
-QLabel#status {{ font-size: 18px; }}
-QLabel#pill, QFrame#bar, QFrame#card, QFrame#panel, QFrame#rail {{
-    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba(255,255,255,46), stop:1 rgba(255,255,255,18));
-    border: 1px solid rgba(255,255,255,44); }}
-QLabel#pill {{ border-radius: 18px; padding: 8px 18px; }}
-QFrame#bar {{ border-radius: 24px; }}
-QFrame#card {{ border-radius: 26px; }}
-QFrame#panel {{ border-radius: 30px; }}
-QFrame#rail {{ border-radius: 28px; }}
-QFrame#cell {{ background: rgba(255,255,255,22); border-radius: 16px; }}
-QFrame#cellOn {{ background: rgba(135,59,255,95); border-radius: 16px; }}
-QFrame#rule {{ background: rgba(255,255,255,24); max-height: 1px; min-height: 1px; border: 0; }}
-QFrame#sheet {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #3B2468, stop:.7 #1B1030);
-    border: 1px solid rgba(255,255,255,50); border-radius: 30px; }}
-QLabel#warning {{ background: rgba(255,180,154,30); color: {ERROR}; border-radius: 16px; padding: 14px 18px; }}
-QLabel#message {{ background: rgba(11,6,22,180); border: 1px solid rgba(255,255,255,44); border-radius: 18px; padding: 13px 20px; }}
-QLabel#messageError {{ background: rgba(11,6,22,180); border: 1px solid rgba(255,194,174,130); color: {ERROR}; border-radius: 18px; padding: 13px 20px; }}
-QLabel#step {{ background: rgba(255,255,255,22); color: {SOFT}; border-radius: 14px; padding: 9px 16px; }}
-QLabel#stepOn {{ background: {VIOLET}; color: white; border-radius: 14px; padding: 9px 16px; }}
-QLabel#stepDone {{ background: rgba(135,59,255,80); border-radius: 14px; padding: 9px 16px; }}
+QLabel#title {{ font-family: "Outfit SemiBold"; font-size: 27px; }}
+QLabel#hero {{ font-family: "Outfit SemiBold"; font-size: 46px; }}
+QLabel#heroSoft {{ color: #E9DFFF; font-size: 18px; }}
+QLabel#heading {{ font-family: "Outfit SemiBold"; font-size: 17px; }}
+QLabel#clock {{ font-size: 17px; color: {SOFT}; }}
+QLabel#pill {{ background: rgba(255,255,255,28); border-radius: 19px; padding: 8px 18px; }}
+/* One surface for what belongs together, and thin lines between its parts. */
+QFrame#panel, QFrame#card, QFrame#rail {{ background: rgba(22,10,50,150); border: 0; }}
+QFrame#panel, QFrame#card {{ border-radius: 30px; }}
+QFrame#rail {{ border-radius: 44px; }}
+QFrame#cell {{ background: rgba(255,255,255,16); border-radius: 24px; }}
+QFrame#cellOn {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 rgba(150,84,255,150), stop:1 rgba(104,42,214,110)); border-radius: 24px; }}
+QFrame#rule {{ background: rgba(207,178,255,38); max-height: 1px; min-height: 1px; border: 0; }}
+QFrame#gap {{ background: rgba(207,178,255,60); border: 0; }}
+QFrame#sheet {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #3B2170, stop:.75 #1D0F38); border: 0; border-radius: 36px; }}
+QFrame#stage {{ background: #07030F; border-radius: 30px; }}
+QFrame#stageFull {{ background: black; border-radius: 0; }}
+QFrame#hubBar {{ background: rgba(22,10,50,170); border-radius: 34px; }}
+QFrame#hubFloat {{ background: rgba(22,10,50,225); border-radius: 34px; }}
+QLabel#warning {{ background: rgba(255,180,154,30); color: {ERROR}; border-radius: 20px; padding: 14px 18px; }}
+QLabel#message {{ background: rgba(22,10,50,205); border-radius: 22px; padding: 13px 22px; }}
+QLabel#messageError {{ background: rgba(58,18,40,215); color: {ERROR}; border-radius: 22px; padding: 13px 22px; }}
+QLabel#step {{ color: {SOFT}; background: rgba(255,255,255,16); border-radius: 18px; padding: 9px 18px; }}
+QLabel#stepOn {{ font-family: "Outfit SemiBold"; background: {VIOLET}; color: white; border-radius: 18px; padding: 9px 18px; }}
+QLabel#stepDone {{ background: rgba(135,59,255,80); border-radius: 18px; padding: 9px 18px; }}
 
-QPushButton {{ min-height: 22px; padding: 12px 20px; border-radius: 16px; font-size: 16px;
-    background: rgba(255,255,255,38); border: 1px solid rgba(255,255,255,44); }}
-QPushButton:hover {{ background: rgba(255,255,255,56); }}
-QPushButton:pressed {{ background: rgba(255,255,255,26); }}
-QPushButton:disabled {{ color: rgba(248,245,255,110); background: rgba(255,255,255,18); border-color: rgba(255,255,255,22); }}
-QPushButton#solid {{ font-family: "Outfit SemiBold"; color: white; background: {VIOLET}; border: 1px solid #A46BFF; }}
+QPushButton {{ min-height: 22px; padding: 12px 22px; border-radius: 23px; font-size: 16px;
+    background: rgba(255,255,255,30); border: 1px solid transparent; }}
+QPushButton:hover {{ background: rgba(255,255,255,50); }}
+QPushButton:pressed {{ background: rgba(255,255,255,22); }}
+QPushButton:disabled {{ color: rgba(248,245,255,110); background: rgba(255,255,255,14); }}
+QPushButton#solid {{ font-family: "Outfit SemiBold"; color: white; background: {VIOLET}; }}
 QPushButton#solid:hover {{ background: #7A2FF0; }}
 QPushButton#solid:pressed {{ background: #6A22DC; }}
-QPushButton#solid:disabled {{ color: rgba(255,255,255,130); background: rgba(135,59,255,90); border-color: transparent; }}
-QPushButton#link {{ color: {LILAC}; background: transparent; border: 1px solid transparent; padding: 8px 6px; border-radius: 10px; }}
-QPushButton#link:hover {{ color: white; }}
+QPushButton#solid:disabled {{ color: rgba(255,255,255,130); background: rgba(135,59,255,90); }}
+QPushButton#big {{ font-family: "Outfit SemiBold"; font-size: 19px; min-height: 28px; padding: 16px 34px; border-radius: 30px; color: white; background: {VIOLET}; }}
+QPushButton#big:hover {{ background: #7A2FF0; }}
+QPushButton#big:pressed {{ background: #6A22DC; }}
+QPushButton#big:disabled {{ color: rgba(255,255,255,130); background: rgba(135,59,255,90); }}
+QPushButton#bigSoft {{ font-size: 18px; min-height: 28px; padding: 16px 28px; border-radius: 30px; background: rgba(255,255,255,34); }}
+QPushButton#bigSoft:hover {{ background: rgba(255,255,255,54); }}
+QPushButton#link {{ color: {LILAC}; background: transparent; padding: 8px 10px; border-radius: 19px; }}
+QPushButton#link:hover {{ color: white; background: rgba(255,255,255,16); }}
 QPushButton#link:disabled {{ color: rgba(205,180,255,110); }}
-QPushButton#pick {{ text-align: left; padding: 0; min-height: 58px; border-radius: 16px; }}
-QPushButton#pickOn {{ text-align: left; padding: 0; min-height: 58px; border-radius: 16px; background: rgba(135,59,255,100); }}
-QPushButton#go {{ padding: 0; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; border-radius: 12px; border: 1px solid transparent; background: rgba(255,255,255,24); }}
+QPushButton#pick {{ text-align: left; padding: 0; min-height: 58px; border-radius: 24px; background: rgba(255,255,255,16); }}
+QPushButton#pickOn {{ text-align: left; padding: 0; min-height: 58px; border-radius: 24px; background: rgba(135,59,255,100); }}
+QPushButton#go {{ padding: 0; min-width: 34px; max-width: 34px; min-height: 34px; max-height: 34px; border-radius: 18px; background: rgba(255,255,255,20); }}
 QPushButton#go:hover {{ background: rgba(255,255,255,50); }}
-QPushButton#may, QPushButton#mayNot {{ padding: 0; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; border-radius: 13px; background: {VIOLET}; border: 1px solid #A46BFF; }}
+QPushButton#may, QPushButton#mayNot {{ padding: 0; min-width: 38px; max-width: 38px; min-height: 38px; max-height: 38px; border-radius: 20px; background: {VIOLET}; }}
 QPushButton#mayNot {{ background: rgba(11,6,22,120); border: 1px dashed rgba(255,255,255,70); }}
 QPushButton#may:hover {{ background: #7A2FF0; }}
 QPushButton#mayNot:hover {{ background: rgba(255,255,255,40); }}
 QLabel#avatar {{ font-family: "Outfit SemiBold"; font-size: 19px; background: {VIOLET}; color: white; border-radius: 23px; }}
-QPushButton#key {{ padding: 6px 12px; border-radius: 11px; font-size: 14px; min-height: 18px; }}
-QPushButton#keyOn {{ padding: 6px 12px; border-radius: 11px; font-size: 14px; min-height: 18px; background: {VIOLET}; color: white; }}
-QPushButton#segment {{ color: {SOFT}; background: transparent; border: 1px solid transparent; border-radius: 14px; padding: 10px 6px; }}
-QPushButton#segment:hover {{ background: rgba(255,255,255,22); }}
-QPushButton#segment:checked {{ font-family: "Outfit SemiBold"; background: {VIOLET}; color: white; border-color: #A46BFF; }}
+QPushButton#key {{ padding: 6px 14px; border-radius: 15px; font-size: 14px; min-height: 18px; }}
+QPushButton#keyOn {{ padding: 6px 14px; border-radius: 15px; font-size: 14px; min-height: 18px; background: {VIOLET}; color: white; }}
+QPushButton#segment {{ color: {SOFT}; background: transparent; border-radius: 20px; padding: 9px 14px; min-height: 22px; }}
+QPushButton#segment:hover {{ background: rgba(255,255,255,18); }}
+QPushButton#segment:checked {{ font-family: "Outfit SemiBold"; background: {VIOLET}; color: white; }}
 QPushButton#segment:checked:disabled {{ background: rgba(135,59,255,110); }}
-QPushButton#fold {{ text-align: left; background: transparent; border: 1px solid transparent; padding: 14px 18px; border-radius: 17px; }}
-QToolButton {{ color: {SOFT}; background: transparent; border: 1px solid transparent; border-radius: 19px; font-size: 12px; padding: 9px 2px 8px; }}
-QToolButton:hover {{ background: rgba(255,255,255,24); color: {TEXT}; }}
-QToolButton:checked {{ background: rgba(11,6,22,175); color: {TEXT}; }}
-QPushButton:focus, QPushButton#solid:focus, QPushButton#link:focus, QPushButton#go:focus, QPushButton#segment:focus, QPushButton#fold:focus,
+QPushButton#fold {{ text-align: left; background: transparent; padding: 14px 20px; border-radius: 23px; }}
+QToolButton {{ color: {SOFT}; background: transparent; border: 1px solid transparent; border-radius: 34px; font-size: 12px; padding: 9px 2px 8px; }}
+QToolButton:hover {{ background: rgba(255,255,255,20); color: {TEXT}; }}
+QToolButton:checked {{ background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #9450FF, stop:1 #6A22DC); color: white; }}
+QToolButton#hub, QToolButton#hubOn, QToolButton#hubOff, QToolButton#hubLeave {{ color: {TEXT}; border-radius: 25px; padding: 9px 12px 8px; }}
+QToolButton#hubOn {{ background: rgba(135,59,255,120); }}
+QToolButton#hubOff {{ background: rgba(255,255,255,12); color: {SOFT}; }}
+QToolButton#hub:hover {{ background: rgba(255,255,255,26); }}
+QToolButton#hubOn:hover {{ background: rgba(135,59,255,170); }}
+QToolButton#hubOff:hover {{ background: rgba(255,255,255,30); }}
+QToolButton#hubLeave:hover {{ background: rgba(224,70,96,170); }}
+QToolButton#hub:disabled, QToolButton#hubOn:disabled, QToolButton#hubOff:disabled {{ color: rgba(248,245,255,90); background: transparent; }}
+QPushButton:focus, QPushButton#solid:focus, QPushButton#big:focus, QPushButton#bigSoft:focus, QPushButton#link:focus, QPushButton#go:focus, QPushButton#segment:focus, QPushButton#fold:focus,
 QToolButton:focus, QComboBox:focus {{ border: 1px solid white; }}
 
-QFrame#track {{ background: rgba(11,6,22,105); border-radius: 19px; }}
-QLineEdit, QComboBox {{ min-height: 26px; padding: 12px 16px; border-radius: 16px; font-size: 17px; background: rgba(11,6,22,115);
-    border: 1px solid rgba(255,255,255,44); selection-background-color: {VIOLET}; }}
+QFrame#track {{ background: rgba(8,3,20,120); border-radius: 25px; }}
+QLineEdit, QComboBox {{ min-height: 26px; padding: 12px 20px; border-radius: 25px; font-size: 17px; background: rgba(8,3,20,130);
+    border: 1px solid rgba(207,178,255,45); selection-background-color: {VIOLET}; }}
 QLineEdit:focus {{ border: 1px solid {LILAC}; }}
 QLineEdit:disabled, QComboBox:disabled {{ color: rgba(248,245,255,120); }}
 QLineEdit[bad="true"] {{ border: 1px solid {ERROR}; }}
 QLineEdit#code {{ font-size: 23px; letter-spacing: 8px; }}
-QComboBox::drop-down {{ border: 0; width: 38px; }}
+QComboBox::drop-down {{ border: 0; width: 42px; }}
 QComboBox::down-arrow {{ image: url("{(ASSETS / 'icons/down.png').as_posix()}"); width: 18px; height: 18px; }}
-QComboBox QAbstractItemView {{ background: #241640; border: 1px solid rgba(255,255,255,44); outline: 0; padding: 6px; selection-background-color: {VIOLET}; }}
-QComboBox#compact {{ padding: 7px 14px; font-size: 14px; border-radius: 13px; min-height: 22px; }}
+QComboBox QAbstractItemView {{ background: #241640; border: 1px solid rgba(207,178,255,60); outline: 0; padding: 6px; selection-background-color: {VIOLET}; }}
+QComboBox#compact {{ padding: 7px 16px; font-size: 14px; border-radius: 18px; min-height: 22px; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 6px 2px; }}
 QScrollBar::handle:vertical {{ background: rgba(255,255,255,60); border-radius: 3px; min-height: 40px; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; height: 0; }}
-QToolTip {{ color: {TEXT}; background: #241640; border: 1px solid rgba(255,255,255,44); padding: 6px; }}
+QToolTip {{ color: {TEXT}; background: #241640; border: 1px solid rgba(207,178,255,60); padding: 6px; }}
 '''
 
 
@@ -220,28 +234,6 @@ class Backdrop(QWidget):
         painter.drawPixmap((self.width() - size.width()) // 2, (self.height() - size.height()) // 2, size.width(), size.height(), self.source)
 
 
-class Scene(QFrame):
-    """A card that is a window onto a brighter part of the landscape."""
-
-    def __init__(self):
-        super().__init__()
-        self.source = QPixmap(str(ASSETS / 'brand/bitpress-background.png'))
-
-    def paintEvent(self, event):
-        painter = QPainter(self)
-        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
-        box = QRectF(self.rect()).adjusted(.5, .5, -.5, -.5)
-        shape = QPainterPath()
-        shape.addRoundedRect(box, 26, 26)
-        painter.setClipPath(shape)
-        height = self.source.height() * .62
-        width = height * self.width() / max(1, self.height())
-        painter.drawPixmap(QRectF(self.rect()), self.source, QRectF((self.source.width() - width) * .74, self.source.height() * .06, width, height))
-        painter.setClipping(False)
-        painter.setPen(QColor(255, 255, 255, 44))
-        painter.drawPath(shape)
-
-
 class NavButton(QToolButton):
     def __init__(self, name, label, action):
         super().__init__()
@@ -253,7 +245,7 @@ class NavButton(QToolButton):
         self.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        self.setFixedSize(108, 72)
+        self.setFixedSize(100, 70)
         self.clicked.connect(lambda *_: action())
 
     def paintEvent(self, event):
@@ -445,9 +437,9 @@ class Fold(QFrame):
 
 
 class Scroll(QScrollArea):
-    """A page as wide as the window allows, up to a comfortable width, in the middle."""
+    """A page as wide as the window allows, up to a comfortable width, in the middle. high: it begins at the top."""
 
-    def __init__(self, inner, width):
+    def __init__(self, inner, width, high=False):
         super().__init__()
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -459,7 +451,8 @@ class Scroll(QScrollArea):
         inner.setMaximumWidth(width)
         line.addStretch(1)
         middle = column()
-        middle.addStretch(1)
+        if not high:
+            middle.addStretch(1)
         middle.addWidget(inner)
         middle.addStretch(1)
         line.addLayout(middle, 1000)

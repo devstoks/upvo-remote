@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaCodec
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.os.Build
 import android.util.Log
@@ -20,10 +21,23 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 	{
 		private const val TAG = "Upvo"
 		private const val INPUT_WAIT_US = 20000L
+
+		/** Whether this phone shows HEVC with its own hardware: in software it would be too slow */
+		val HEVC by lazy {
+			try
+			{
+				MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { codec ->
+					!codec.isEncoder && codec.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, true) } &&
+						(if(Build.VERSION.SDK_INT >= 29) codec.isHardwareAccelerated else !codec.name.startsWith("OMX.google.") && !codec.name.startsWith("c2.android."))
+				}
+			}
+			catch(e: RuntimeException) { false }
+		}
 	}
 
 	private var header: ByteArray? = null
 	private var fresh = false
+	private var hevc = false
 	/** The decoder whose pictures are shown now */
 	@Volatile private var shown: MediaCodec? = null
 	private var video: MediaCodec? = null
@@ -95,11 +109,15 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 
 	private fun start(): MediaCodec
 	{
-		val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, 1280, 720)
-		header?.let { format.setByteBuffer("csd-0", ByteBuffer.wrap(it)) }
+		val type = if(hevc) MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+		// The better pictures are up to 1080p; the decoder takes the real size from the stream
+		val format = if(hevc) MediaFormat.createVideoFormat(type, 1920, 1080) else MediaFormat.createVideoFormat(type, 1280, 720)
+		if(hevc)
+			format.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 2 shl 20)
+		header?.takeIf { RoomScreen.isHevc(it) == hevc }?.let { format.setByteBuffer("csd-0", ByteBuffer.wrap(it)) }
 		if(Build.VERSION.SDK_INT >= 30)
 			format.setInteger("low-latency", 1)
-		val codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
+		val codec = MediaCodec.createDecoderByType(type)
 		video = codec
 		fresh = false
 		codec.configure(format, surface, null, 0)
@@ -111,8 +129,10 @@ class ScreenPlayer(private val screen: RoomScreen, private val surface: Surface,
 
 	override fun picture(data: ByteArray, whole: Boolean)
 	{
-		if(fresh && whole)
+		val kind = if(whole) RoomScreen.isHevc(data) ?: hevc else hevc
+		if(whole && (fresh || kind != hevc))
 			endVideo()
+		hevc = kind
 		val codec = video ?: if(whole) start() else return
 		time += 16667
 		// Every picture counts for the next ones: wait for room rather than leave one out

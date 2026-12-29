@@ -37,6 +37,12 @@ def main():
     from .storage import copy_name
     from .window import MainWindow
     service = Service(Store(args.state_dir))
+
+    def unexpected(kind, error, trace):
+        # Without this, Qt ends the whole app for a mistake in one of its handlers.
+        service.record('window', 'internal')
+        sys.__excepthook__(kind, error, trace)
+    sys.excepthook = unexpected
     app = QApplication(["Upvo remote"])
     app.setApplicationName("Upvo remote")
     # The same look on every system: the sheet in widgets.py draws over one plain style.

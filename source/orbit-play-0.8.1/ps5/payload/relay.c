@@ -34,7 +34,7 @@
 /* One piece of the stream, shared by every viewer's queue. */
 struct packet { int users; size_t size; uint32_t id; int blocks, k, m; size_t piece, whole; uint8_t *pieces; uint8_t data[]; };
 struct item { struct packet *packet; struct item *next; bool datagrams; };
-struct viewer { bool used, closing, waiting_key, fresh; double since; int fd, id;
+struct viewer { bool used, closing, waiting_key, fresh, hevc; double since; int fd, id;
     /* Datagrams: asked for, being changed to, in use, or given up. */
     bool offered, turning, direct, refused; uint8_t secret[8]; struct sockaddr_in at; uint32_t number;
     double heard, direct_since, whole_at, quiet_until, full_since, full_at, lost, alive, hold; int unheard; size_t queued; struct item *first, *last; pthread_cond_t wake; };
@@ -48,9 +48,13 @@ static uint32_t pictures, sounds;
 static struct packet *last_sound;
 static int port_fd = -1;
 /* How much the PS5 is asked for. Lower ones are for connections that can't take the first. */
-static const int levels[] = {3000, 2000, 1300, 900};
+static const struct { int kbps, height; } levels[] = {{10000, 1080}, {6000, 720}, {3000, 720}, {2000, 720}, {1300, 720}, {900, 720}};
 #define LEVELS (int)(sizeof levels / sizeof *levels)
-static int level = -1, lowered;
+#define USUAL 2                 /* the level any connection is expected to take: where QUALITY_AUTO begins */
+static const int begins_at[QUALITIES] = {USUAL, 1, 0};
+static int level = -1, lowered, quality;
+/* The better ones are HEVC, which shows more with as much, unless a viewer can't take it. */
+static bool hevc_now, no_hevc;
 static double pressed_since, pressed_at, calm_since, received_since; static bool pressed; static size_t received;
 static bool running, want_key, stopping, risky, leaving, again, renewing, only_pair;
 static double asked_at;        /* when this stream was wanted, until its first picture */
@@ -96,6 +100,9 @@ static void say_state(struct viewer *only) {
 }
 static void become(int next, int why) { state = next; reason = why; say_state(NULL); }
 
+/* Whether this viewer can show the picture as it comes now. */
+static bool fits(const struct viewer *v) { return !hevc_now || v->hevc; }
+
 /* The kinds of NAL units at the start of a picture: a parameter set, or a whole picture. */
 static void look(const uint8_t *data, size_t size, bool *set, bool *key) {
     *set = *key = false;
@@ -103,6 +110,7 @@ static void look(const uint8_t *data, size_t size, bool *set, bool *key) {
     for (size_t i = 0; i + 3 < end; i++) {
         if (data[i] || data[i + 1] || data[i + 2] != 1) continue;
         int kind = data[i + 3] & 31;
+        if (hevc_now) { int k = data[i + 3] >> 1 & 63; kind = k >= 32 && k <= 34 ? 7 : k >= 16 && k <= 21 ? 5 : k < 16 ? 1 : 0; }
         if (kind == 7) *set = true;
         if (kind == 5) { *key = true; return; }
         if (kind == 1) return;
@@ -148,25 +156,54 @@ static void send_piece(const struct sockaddr_in *at, uint32_t number, const stru
  * more; otherwise more where pieces get lost. */
 static int spare_for(const struct viewer *v) { return v->full_since ? 0 : v->lost > 30 ? 3 : v->lost > 4 ? 2 : 1; }
 
-int relay_kbps(void) {
-    char path[300]; int saved = 0;
-    pthread_mutex_lock(&lock);
+/* "how much below the usual, the quality, the level": helpers before 1.0 read only the first. */
+static void read_level(void) {
+    char path[300]; int below = 0, chosen = 0, saved = -1, found = 0;
     if (level < 0) {
         relay_quality_path(path);
         FILE *file = fopen(path, "r");
-        if (file) { if (fscanf(file, "%d", &saved) != 1) saved = 0; fclose(file); }
-        level = saved > 0 && saved < LEVELS ? saved : 0;
+        if (file) { found = fscanf(file, "%d %d %d", &below, &chosen, &saved); fclose(file); }
+        quality = found == 3 && chosen >= 0 && chosen < QUALITIES ? chosen : QUALITY_AUTO;
+        level = found == 3 ? saved : found >= 1 ? USUAL + below : USUAL;
+        if (level < begins_at[quality] || level >= LEVELS) level = begins_at[quality];
     }
-    int kbps = levels[level];
+}
+struct relay_ask relay_wanted(void) {
+    pthread_mutex_lock(&lock);
+    read_level();
+    hevc_now = level < USUAL && !no_hevc;
+    for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && !viewers[i].hevc) hevc_now = false;
+    struct relay_ask ask = {levels[level].kbps, levels[level].height * 16 / 9, levels[level].height, hevc_now};
     pthread_mutex_unlock(&lock);
-    return kbps;
+    if (ask.kbps != levels[USUAL].kbps) relay_log(ask.hevc ? "screen: asking for HEVC, kbps" : "screen: asking for H.264, kbps", ask.kbps);
+    return ask;
+}
+int relay_quality(void) { pthread_mutex_lock(&lock); read_level(); int chosen = quality; pthread_mutex_unlock(&lock); return chosen; }
+void relay_picture(int *kbps, int *height, bool *hevc) {
+    pthread_mutex_lock(&lock); read_level();
+    *kbps = levels[level].kbps; *height = levels[level].height; *hevc = hevc_now;
+    pthread_mutex_unlock(&lock);
 }
 double relay_pressure(void) { pthread_mutex_lock(&lock); double part = pressed ? .1 : 0; pthread_mutex_unlock(&lock); return part; }
 static void save_level(int kept_level) {
     char path[300];
     relay_quality_path(path);
     FILE *file = fopen(path, "w");
-    if (file) { fprintf(file, "%d\n", kept_level); fclose(file); }
+    if (file) { fprintf(file, "%d %d %d\n", kept_level > USUAL ? kept_level - USUAL : 0, quality, kept_level); fclose(file); }
+}
+bool relay_choose(int chosen) {
+    if (chosen < 0 || chosen >= QUALITIES) return false;
+    pthread_mutex_lock(&lock);
+    read_level();
+    int before = level;
+    /* Chosen again, it is tried again from the top. */
+    quality = chosen; level = begins_at[chosen]; lowered = 0; no_hevc = false;
+    if (running && level != before) again = true;
+    int now_at = level;
+    pthread_mutex_unlock(&lock);
+    save_level(now_at);
+    relay_log("screen: the owner chose a quality, kbps", levels[now_at].kbps);
+    return true;
 }
 /* With the lock held. When most viewers' connections are full it is the owner's that is: the PS5
  * is told to send less, and if that is not enough the stream begins again with a lower quality. */
@@ -174,14 +211,15 @@ static bool too_much(void) {
     double t = now(); int direct = 0, full = 0;
     for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing) { direct++; full += viewers[i].full_since && t - viewers[i].full_since > .6; }
     bool before = pressed;
-    pressed = state == RELAY_LIVE && full && full * 2 >= direct;
+    /* Above the usual level, one connection that can't take it is enough: nobody plays worse for it. */
+    pressed = state == RELAY_LIVE && full && (level < USUAL || full * 2 >= direct);
     if (pressed) { if (t - pressed_at > 3) pressed_since = t; pressed_at = t; calm_since = t; }
     int kbps = t - received_since > 1 ? (int)((double)received * 8 / 1000 / (t - received_since)) : 0;
     static double told; if (pressed && !before && t - told > 10 && (told = t) > 0) relay_log("screen: the connection is full, kbps now", kbps);
     if (t - received_since > 5) { received_since = t; received = 0; }
     if (!(pressed && t - pressed_since > (t - live_since > 30 ? 10 : 3) && t - live_since > 3 && level >= 0 && level < LEVELS - 1 && lowered < LEVELS)) return false;
     level++; lowered++; pressed = false; pressed_at = 0;
-    relay_log("screen: lower quality from now on, kbps", levels[level]);
+    relay_log("screen: lower quality from now on, kbps", levels[level].kbps);
     return true;
 }
 
@@ -199,7 +237,7 @@ bool relay_video(const uint8_t *data, size_t size) {
     pthread_mutex_lock(&lock);
     if (set && !key) {              /* the header alone, before the first picture */
         drop(header); header = make('H', NULL, 0, data, size);
-        if (header) to_all(header);
+        for (int i = 0; header && i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && fits(&viewers[i])) push(&viewers[i], header);
         pthread_mutex_unlock(&lock);
         return false;
     }
@@ -207,6 +245,8 @@ bool relay_video(const uint8_t *data, size_t size) {
     struct packet *p = make('V', &flag, 1, data, size);
     double t = now(); int spare = -1;
     received += size;
+    size_t behind = (size_t)levels[level < 0 ? USUAL : level].kbps * 1000 / 16;
+    if (behind < BEHIND) behind = BEHIND;
     for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && (viewers[i].direct || viewers[i].turning) && spare_for(&viewers[i]) > spare) spare = spare_for(&viewers[i]);
     if (p) {
         p->id = ++pictures;
@@ -215,8 +255,8 @@ bool relay_video(const uint8_t *data, size_t size) {
     }
     for (int i = 0; p && i < VIEWERS; i++) {
         struct viewer *v = &viewers[i];
-        if (!v->used || v->closing) continue;
-        if (v->queued > BEHIND) { clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound); if (!v->full_since) v->full_since = t; v->full_at = t; }
+        if (!v->used || v->closing || !fits(v)) continue;
+        if (v->queued > behind) { clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound); if (!v->full_since) v->full_since = t; v->full_at = t; }
         else if (!v->direct && v->full_since && t - v->full_at > 3) v->full_since = 0;
         if (v->direct && t - v->heard > 2) { v->direct = false; v->waiting_key = true; clear(v); push(v, header); if (sound) push(v, sound); }
         if (t < v->quiet_until) continue;       /* what it is behind arrives first */
@@ -295,7 +335,7 @@ static void heard(const uint8_t *data, size_t size, const struct sockaddr_in *fr
             if (!(flags & NOTHING_CAME)) v->unheard = 0;
             if ((flags & NOTHING_CAME) && v->unheard > 90 && t - v->direct_since > 2) {
                 v->direct = false; v->refused = true; v->quiet_until = 0;
-                clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound);
+                clear(v); v->waiting_key = true; if (header && fits(v)) push(v, header); if (sound) push(v, sound);
                 relay_log("screen: datagrams don't reach a friend, the connection carries it", 0);
             }
             for (int n = 0; v->direct && !v->waiting_key && n < data[14] && count < (v->full_since ? 12 : 48); n++) {
@@ -354,11 +394,11 @@ static void *watch_over(void *unused) {
         if (leave) leaving = true;
         /* Asked for and never given: a new stream begins with a whole picture. */
         for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && viewers[i].fresh && state == RELAY_LIVE &&
-            now() - viewers[i].since > 4 && now() - live_since > 4 && now() - last_renewed > 30) { again = true; last_renewed = now(); }
+            now() - viewers[i].since > 4 && now() - live_since > 4 && now() - last_renewed > 30) { again = true; last_renewed = now(); if (hevc_now && fits(&viewers[i])) no_hevc = true; }
         bool renew = again; again = false;
         int keep_level = -1;
         if (!renew && too_much()) { renew = true; keep_level = level; }
-        else if (state == RELAY_LIVE && level > 0 && now() - live_since > 300 && now() - calm_since > 300) { calm_since = now(); keep_level = level - 1; }     /* tried the next time it opens */
+        else if (state == RELAY_LIVE && level > begins_at[quality] && now() - live_since > 300 && now() - calm_since > 300) { calm_since = now(); keep_level = level - 1; }     /* tried the next time it opens */
         if (renew) renewing = true;
         pthread_mutex_unlock(&lock);
         if (keep_level >= 0) save_level(keep_level);
@@ -398,6 +438,8 @@ static void *run(void *unused) {
             if (worked && now() - live_since > 60) tries = 0;
             /* Someone came while it was closing for lack of viewers: it opens for them. */
             if (leaving && !stopping && present()) { leaving = false; changed = true; asked_at = now(); }
+            /* Not given at all: once more, as it always was. */
+            if (!worked && hevc_now && !stopping && !leaving && why == RELAY_CONNECTION) { no_hevc = true; changed = true; }
             bool back = !leaving && !stopping && (changed || (why == RELAY_ENDED && worked && ++tries <= AGAIN));
             pthread_mutex_unlock(&lock);
             /* Not when somebody at the TV took the screen's own profile: opening it again would
@@ -449,7 +491,7 @@ static bool send_direct(struct viewer *v, struct packet *p) {
     m = spare_pieces(p->k, spare);
     if (m > p->m) m = p->m;
     at = v->at; number = v->number; v->number += (uint32_t)(p->k ? p->blocks * (p->k + m) : 1);
-    double per_ms = levels[level < 0 ? 0 : level] * 3.5 / 8 / 1000;     /* thousands of bytes each millisecond */
+    double per_ms = levels[level < 0 ? USUAL : level].kbps * 3.5 / 8 / 1000;     /* thousands of bytes each millisecond */
     pthread_mutex_unlock(&lock);
     if (!p->k) {
         uint8_t buffer[HEAD + PIECE] = {'A'};
@@ -503,7 +545,7 @@ static void *serve(void *argument) {
 static bool begin(void) {
     pthread_attr_t attributes; pthread_t thread;
     if (running || stopping) return running;
-    running = true; leaving = again = renewing = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
+    running = true; leaving = again = renewing = hevc_now = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
     last_viewer = asked_at = calm_since = received_since = now(); received = 0; lowered = 0; pressed = false; pressed_at = 0;
     pthread_attr_init(&attributes);
     pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
@@ -535,7 +577,7 @@ bool relay_pad(const vpad_state *pad) {
     return carried;
 }
 
-int relay_watch(int fd, int id, bool datagrams) {
+int relay_watch(int fd, int id, bool datagrams, bool hevc) {
     pthread_attr_t attributes; pthread_t thread;
     int failed = -1;
     pthread_attr_init(&attributes);
@@ -551,14 +593,15 @@ int relay_watch(int fd, int id, bool datagrams) {
     if (copy >= 0) {
         struct timeval wait = {8, 0};
         setsockopt(copy, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
-        *v = (struct viewer){.used = true, .waiting_key = true, .fresh = true, .since = now(), .fd = copy, .id = id};
+        *v = (struct viewer){.used = true, .waiting_key = true, .fresh = true, .since = now(), .fd = copy, .id = id, .hevc = hevc};
         pthread_cond_init(&v->wake, NULL);
         last_viewer = now();
         begin();
         say_state(v);
-        if (header) push(v, header);
+        if (header && fits(v)) push(v, header);
         if (sound) push(v, sound);
         want_key = true;
+        if (!fits(v)) again = true;         /* an older app: the picture begins again as H.264, for everyone */
         int random = datagrams && port_fd >= 0 ? open("/dev/urandom", O_RDONLY) : -1;
         if (random >= 0) {
             v->offered = read(random, v->secret, 8) == 8;

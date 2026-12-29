@@ -10,3 +10,4 @@ source/orbit-android/.work/
 releases/*.zip
 releases/*.apk
 releases/release.json
+releases/backup-*/

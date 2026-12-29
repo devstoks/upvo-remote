@@ -18,8 +18,6 @@
 #include <time.h>
 #include <unistd.h>
 
-#define WIDTH 1280
-#define HEIGHT 720
 #define FPS 60
 
 struct keys { char regist[16]; uint8_t morning[16]; };
@@ -154,7 +152,8 @@ static int stream(const char *host, const struct keys *keys, bool *began) {
     ChiakiConnectInfo info = {.ps5 = true, .host = host, .packet_loss_max = .05};
     memcpy(info.regist_key, keys->regist, 16);
     memcpy(info.morning, keys->morning, 16);
-    info.video_profile = (ChiakiConnectVideoProfile){.width = WIDTH, .height = HEIGHT, .max_fps = FPS, .bitrate = (unsigned)relay_kbps(), .codec = CHIAKI_CODEC_H264};
+    struct relay_ask ask = relay_wanted();
+    info.video_profile = (ChiakiConnectVideoProfile){.width = (unsigned)ask.width, .height = (unsigned)ask.height, .max_fps = FPS, .bitrate = (unsigned)ask.kbps, .codec = ask.hevc ? CHIAKI_CODEC_H265 : CHIAKI_CODEC_H264};
     pthread_mutex_lock(&lock); connected = quit = passcode = false; quit_reason = CHIAKI_QUIT_REASON_NONE; pthread_mutex_unlock(&lock);
     *began = false;
     if (chiaki_session_init(&made, &info, &chatter) != CHIAKI_ERR_SUCCESS) return RELAY_CONNECTION;

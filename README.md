@@ -69,7 +69,7 @@ Ele é uma versão modificada do [Orbit Play](https://github.com/saawant12/orbit
 | **Windows** | Windows 10 ou 11, 64 bits |
 | **Android** | Android 7 ou mais novo, processador ARM |
 | **Rede** | Na primeira vez, o PS5 e o app na mesma rede. Cabo ou Wi-Fi de 5 GHz deixam a imagem mais estável |
-| **Internet** | Para jogar fora de casa ou com amigos. Cada amigo vendo a tela usa cerca de **4 Mbps de envio** da internet do dono. Se faltar, a qualidade baixa sozinha |
+| **Internet** | Para jogar fora de casa ou com amigos. Cada amigo vendo a tela usa cerca de **4 Mbps de envio** da internet do dono, ou mais se ele [aumentar a qualidade](#qualidade-para-os-amigos). Se faltar, a qualidade baixa sozinha |
 
 Um controle é opcional: dá para jogar com teclado e mouse no computador ou com os botões na tela do celular.
 
@@ -102,13 +102,13 @@ Baixe em [Releases](https://github.com/devstoks/upvo-remote/releases/latest). O 
 3. A TV mostra o **endereço do PS5** e um **código de 6 números**. O ícone **Upvo remote** aparece na tela inicial do PS5.
 
 O auxiliar (o programa que roda no PS5) precisa ser aberto de novo sempre que o console reinicia, depois do jailbreak.
-Para isso ficar automático, ligue **Iniciar o auxiliar sozinho no PS5**, em **Configuração do console > Opções de perfil e conexão**.
+Para isso ficar automático, ligue **Iniciar o auxiliar sozinho no PS5**, em **Meu PS5 > Opções de perfil e conexão**.
 
 ## Como usar
 
 ### Jogar no seu PS5
 1. Deixe o auxiliar aberto no PS5.
-2. No computador, abra **Configuração do console**, digite o endereço do PS5 e escolha **Encontrar console**.
+2. No computador, abra **Meu PS5**, digite o endereço do PS5 e escolha **Encontrar console**.
    No Android, toque em **Conectar meu PS5**.
 3. Digite o código de 6 números que está na TV. Só é pedido na primeira vez.
 4. Escolha **Parear localmente** (no Android, o pareamento é automático).
@@ -121,7 +121,7 @@ Se o app disser que o perfil ainda não tem o Uso Remoto, ele oferece configurar
 > podem ficar inacessíveis. Use um perfil novo ou sem saves importantes.
 
 ### Jogar fora de casa
-1. **Em casa**, uma vez só: no computador, abra **Configuração do console > Jogar fora de casa > Ativar**. No Android, toque em **Fora de casa**.
+1. **Em casa**, uma vez só: no computador, abra **Meu PS5 > Jogar fora de casa > Ativar**. No Android, toque em **Fora de casa**.
 2. Fora de casa, abra o app e jogue normalmente.
 
 O PS5 precisa ficar **ligado, com internet e com o auxiliar aberto**. No modo repouso ele não responde.
@@ -163,12 +163,25 @@ O PS5 aceita quatro controles: por exemplo, uma pessoa na TV e três a distânci
 
 **Menu principal.** Tudo o que se usa no dia a dia: jogar no seu PS5, entrar no de um amigo, ver quem está nele e ligar o modo local. A imagem está no começo desta página.
 
-**Configuração do console.** Conecta o app ao seu PS5 em três passos.
+**Tela.** Aparece no menu enquanto você joga. O jogo abre dentro do app, com um hub embaixo.
+
+![Tela do jogo com o hub](docs/imagens/mac-tela.png)
+
+| No hub | O que faz |
+| --- | --- |
+| **Tela**, **Controle** e **Som** | Ligam e desligam cada um, sem sair do jogo |
+| **Qualidade** | Nitidez da imagem. Veja [Qualidade para os amigos](#qualidade-para-os-amigos) |
+| **Ver controles** | Mostra as teclas e os botões |
+| **Abrir em janela** | Passa o jogo para uma janela separada. O app lembra da escolha |
+| **Tela cheia** | O hub some e volta quando você mexe o mouse |
+| **Sair** | Encerra a transmissão ou sai do PS5 do amigo |
+
+**Meu PS5.** Conecta o app ao seu PS5 em três passos.
 
 | 1. Encontrar | 2. Confiar | 3. Jogar |
 | --- | --- | --- |
 | ![Endereço do console](docs/imagens/mac-console-1-procurar.png) | ![Código da TV](docs/imagens/mac-console-2-codigo.png) | ![Pronto para jogar](docs/imagens/mac-console-3-pronto.png) |
-| Digite o endereço que aparece na TV. **Iniciar auxiliar no PS5** envia e abre o programa do console | Digite os 6 números da TV. O PS5 lembra deste computador | **Começar a jogar** abre o player. Dá para escolher um jogo que já abre junto |
+| Digite o endereço que aparece na TV. **Iniciar auxiliar no PS5** envia e abre o programa do console | Digite os 6 números da TV. O PS5 lembra deste computador | **Começar a jogar** abre a tela do jogo. Dá para escolher um jogo que já abre junto |
 
 - **Não está em casa? Configure de qualquer lugar:** conecta sem nunca ter estado na rede do PS5, com um código da página **Jogar fora de casa** do console.
 - **Opções de perfil e conexão:** iniciar o auxiliar sozinho, restaurar a conta, portas, **Exportar diagnóstico** e esquecer conexões.
@@ -188,19 +201,33 @@ O PS5 aceita quatro controles: por exemplo, uma pessoa na TV e três a distânci
 | A pergunta ao entrar | Dentro do PS5 do amigo |
 | --- | --- |
 | ![Ver a tela ou só o controle](docs/imagens/mac-amigo-pergunta.png) | ![Controle funcionando](docs/imagens/mac-amigo-dentro.png) |
-| **Só o controle** é para quem já vê a TV ou a imagem por outro meio | Use um controle ligado ao computador, ou o teclado com esta janela na frente |
+| **Só o controle** é para quem já vê a TV ou a imagem por outro meio | Use um controle ligado ao computador, ou o teclado com o app na frente. A tela pode ser ligada a qualquer hora |
 
-**Reprodução.** Qualidade da próxima transmissão: resolução, quadros, codec, taxa de bits, formato da imagem, som, vibração e gatilhos. Também tem reconexão automática e desligar o PS5 ao parar.
+#### Qualidade para os amigos
 
-![Tela Reprodução](docs/imagens/mac-reproducao.png)
+O dono escolhe, e vale para todos: em **Amigos**, no hub ou na página Amigos do PS5.
 
-**Controles.** Troque as teclas, mire com o mouse, confira se o controle foi reconhecido e mude o que cada botão faz.
+![Escolha da qualidade](docs/imagens/mac-qualidade.png)
 
-![Tela Controles](docs/imagens/mac-controles.png)
+| Opção | Imagem | Envio do dono, por amigo |
+| --- | --- | --- |
+| **Automática** (padrão) | 720p, 3 Mbps | uns 4 Mbps |
+| **Alta** | 720p, 6 Mbps, HEVC | uns 7 Mbps |
+| **Máxima** | 1080p, 10 Mbps, HEVC | uns 11 Mbps |
 
-**Configurações.** Idioma, modo local e atualização. **Obter auxiliar do PS5** salva o arquivo `.elf` para você enviar por conta própria.
+Se a internet não aguentar, a qualidade baixa sozinha. O HEVC só é usado quando todos que estão vendo conseguem abrir. **Realçar os contornos** é de cada computador e não gasta internet.
 
-![Tela Configurações](docs/imagens/mac-configuracoes.png)
+**Configurações > Imagem.** Para quando você joga sozinho: resolução, quadros, codec, taxa de bits, formato da imagem, som, vibração e gatilhos. Também tem reconexão automática e desligar o PS5 ao parar.
+
+![Configurações de imagem](docs/imagens/mac-reproducao.png)
+
+**Configurações > Controles.** Troque as teclas, mire com o mouse, confira se o controle foi reconhecido e mude o que cada botão faz.
+
+![Configurações de controles](docs/imagens/mac-controles.png)
+
+**Configurações > App.** Idioma, modo local e atualização. **Obter auxiliar do PS5** salva o arquivo `.elf` para você enviar por conta própria.
+
+![Configurações do app](docs/imagens/mac-configuracoes.png)
 
 ### No PS5
 Abra o ícone **Upvo remote** na tela inicial do console, com o auxiliar já em execução.
@@ -264,10 +291,11 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |
 | Aparece um jogador que ninguém controla | É o controle que o Uso Remoto cria. A partir da 0.9.5 ele fica com um dos amigos. Atualize o auxiliar do PS5 |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
-| A imagem trava ou perde qualidade | Diminua a taxa de bits em Reprodução, ou use cabo ou Wi-Fi de 5 GHz |
+| A imagem trava ou perde qualidade | Sozinho, diminua a taxa de bits em **Configurações > Imagem**. Com amigos, volte a qualidade para **Automática**. Cabo ou Wi-Fi de 5 GHz também ajudam |
+| A imagem dos amigos está pixelada | O dono pode escolher **Alta** ou **Máxima** em [Qualidade para os amigos](#qualidade-para-os-amigos), se tiver envio de sobra |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |
 
-Se não resolver, [abra uma issue](https://github.com/devstoks/upvo-remote/issues) com uma foto da página **Registro** do PS5 ou com o arquivo de **Configuração do console >
+Se não resolver, [abra uma issue](https://github.com/devstoks/upvo-remote/issues) com uma foto da página **Registro** do PS5 ou com o arquivo de **Meu PS5 >
 Opções de perfil e conexão > Exportar diagnóstico**. Leia o arquivo antes de publicar e **nunca** poste o código de 6 números.
 
 ## Como funciona
@@ -290,7 +318,7 @@ flowchart LR
 
 - **O auxiliar** lê o perfil aberto e obtém o PIN do Uso Remoto dentro do console. Por isso não é preciso entrar na PSN.
 - **Cada amigo** vira um controle virtual que o PS5 enxerga como um DualSense separado.
-- **A tela para todos** existe porque o Uso Remoto atende um aparelho só: o auxiliar é esse aparelho e repassa o vídeo (720p, 60 quadros) a quem quiser ver.
+- **A tela para todos** existe porque o Uso Remoto atende um aparelho só: o auxiliar é esse aparelho e repassa o vídeo (720p ou 1080p, 60 quadros) a quem quiser ver.
 - **O Orbit Link** apresenta os aparelhos uns aos outros. Depois disso, imagem e comandos vão direto e cifrados entre eles.
 
 Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [protocol.md](source/orbit-play-0.8.1/ps5/docs/protocol.md).
@@ -311,7 +339,8 @@ Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [p
 | Jogar do Mac e do Android, em casa e fora | Funcionou em um PS5 14.23 com ElNino, em versões anteriores |
 | Controles virtuais dos amigos na mesma rede | Funcionou no mesmo PS5, com um programa de teste |
 | Amigos entrando pelo app, com a tela para todos | Funcionou no mesmo PS5 com um Mac e celulares, na 0.9.1 |
-| Imagem em UDP e qualidade automática, da 0.9.9 | Medidas em rede simulada, com o túnel real; falta confirmar no console |
+| Imagem em UDP e qualidade automática, da 0.9.9 | Medidas em rede simulada, com o túnel real, e usadas em partida real entre dois estados |
+| Tela dentro do app e qualidades Alta e Máxima, da 0.10.0 | Testes simulados; falta confirmar no console, no Mac e no Windows |
 | Quatro jogadores e a volta automática da tela | Testes simulados; falta confirmar no console |
 | Windows | O app abre e se conecta ao servidor em PCs reais. A ligação de longe depende da rede de cada um |
 | Outros firmwares | Não testados por este projeto |

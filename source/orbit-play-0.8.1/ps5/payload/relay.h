@@ -13,7 +13,14 @@ enum { RELAY_OFF, RELAY_STARTING, RELAY_LIVE, RELAY_FAILED };
 enum { RELAY_OK, RELAY_BUSY, RELAY_SETUP, RELAY_PASSCODE, RELAY_PAIRING, RELAY_CONNECTION, RELAY_ENDED };
 
 /* Sends the screen over a copy of fd until the viewer leaves. id: a friend's number, 0 for an owner's device. */
-int  relay_watch(int fd, int id, bool datagrams);
+int  relay_watch(int fd, int id, bool datagrams, bool hevc);
+/* What the owner chose for everyone's picture: as much as any connection takes, or more. A lower
+ * one is used while the connections here can't take it. */
+enum { QUALITY_AUTO, QUALITY_HIGH, QUALITY_BEST, QUALITIES };
+int  relay_quality(void);
+bool relay_choose(int quality);
+/* The picture as it is now. */
+void relay_picture(int *kbps, int *height, bool *hevc);
 /* The picture and sound go in datagrams from this port to viewers who can take them (relay.c). */
 void relay_open_port(int port, bool only_here);
 void relay_drop(int id);
@@ -41,7 +48,9 @@ int  source_pair(void);                /* only pairs, with the profile in front 
 void source_stop(void);
 void source_pad(const vpad_state *state);
 void relay_live(void);
-int  relay_kbps(void);                  /* how much the PS5 is asked for */
+/* What the PS5 is asked for. hevc: only where every viewer said it can show it (relay.c). */
+struct relay_ask { int kbps, width, height; bool hevc; };
+struct relay_ask relay_wanted(void);
 double relay_pressure(void);            /* the part to report as lost, so the PS5 sends less */
 /* True when somebody needs a whole picture: the source asks the PS5 for one. */
 bool relay_video(const uint8_t *data, size_t size);

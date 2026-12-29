@@ -7,7 +7,7 @@ Upvo remote {version} para Windows 10/11 (64 bits)
 
 CONECTAR AO PS5
 1. Carregue o jailbreak e entre no seu perfil no PS5.
-2. No app: Configuração do console > digite o IP do PS5 > Iniciar auxiliar no PS5.
+2. No app: Meu PS5 > digite o IP do PS5 > Iniciar auxiliar no PS5.
 3. Digite o código de 6 dígitos que aparece na TV, pareie e jogue.
 
 Suas conexões ficam salvas no seu usuário do Windows, fora desta pasta.

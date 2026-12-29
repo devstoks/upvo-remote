@@ -314,9 +314,11 @@ class PointerHider(QObject):
 
 class PlayerInputs(QObject):
     def __init__(self, window, video, session, keymap=None, command=None, mouse_aim=False, sensitivity=5,
-                 mouse_session=None):
+                 mouse_session=None, active=lambda: True):
         super().__init__(window)
         self.window, self.video = window, video
+        # active: whether the player is what the window shows; on: whether the person wants to play from here.
+        self.active, self.on = active, True
         self.keymap = keymap or default_keymap()
         self.keys, self.mouse = bindings(self.keymap)
         # Physical key -> action, learned from presses: with Shift held, Qt reports a
@@ -342,6 +344,11 @@ class PlayerInputs(QObject):
         self.state.reset()
         self.mouse_state.reset()
 
+    def set_on(self, on):
+        self.on = on
+        if not on:
+            self.reset()
+
     def show_controls(self):
         self.reset()
         if self.dialog is None:
@@ -356,7 +363,7 @@ class PlayerInputs(QObject):
             self.video.setFocus(Qt.FocusReason.OtherFocusReason)
 
     def toggle_aim(self):
-        if self.aim is None:
+        if self.aim is None or not self.on:
             return
         if self.aim.captured:
             self.aim.release()
@@ -382,7 +389,7 @@ class PlayerInputs(QObject):
                 QEvent.Type.WindowDeactivate, QEvent.Type.Close, QEvent.Type.Hide)):
             self.reset()
             return False
-        if not isinstance(target, QWidget) or target.window() != self.window:
+        if not isinstance(target, QWidget) or target.window() != self.window or not self.active():
             return False
         if self.dialog is not None and self.dialog.isVisible():
             # A modal guide never forwards a key or mouse press to the console.
@@ -422,12 +429,14 @@ class PlayerInputs(QObject):
                 if kind == QEvent.Type.KeyPress and not event.isAutoRepeat():
                     self.command(action)
                 return True
-            if action:
+            if action and self.on:
                 if kind == QEvent.Type.KeyPress and not event.isAutoRepeat():
                     self.state.press(source, action)
                 return True
             # Keep unassigned keys from the player window's own shortcuts.
             return True
+        if not self.on:
+            return False
         over_video = target == self.video or self.video.isAncestorOf(target)
         if kind == QEvent.Type.MouseMove and self.aim and self.aim.captured:
             self.aim.moved(event.globalPosition().toPoint())

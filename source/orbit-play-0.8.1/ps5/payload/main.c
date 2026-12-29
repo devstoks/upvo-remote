@@ -39,6 +39,7 @@ static const char *translate(int lang, const char *english) {
     return english;
 }
 #define T(text) translate(lang, text)
+#define N_(text) text              /* translated where it is shown */
 /* A phrase with its one {name} filled in. */
 static void fill(char *out, size_t cap, const char *phrase, const char *name, const char *value) {
     const char *at = strstr(phrase, name);
@@ -345,7 +346,7 @@ static void live_tick(void) {
 }
 struct request {
     char method[8], path[64], authorization[96], code[16], host[80], proof[65], origin_value[80];
-    char link_server[160], link_code[32], link_network[48], guest_name[ROOM_NAME*12+1], picture[16];
+    char link_server[160], link_code[32], link_network[48], guest_name[ROOM_NAME*12+1], picture[16], video[16];
     bool client, origin;
     int lang;
 };
@@ -389,6 +390,7 @@ static int read_request(int fd, struct request *r) {
         if (!strcasecmp(line,"X-Orbit-Play-Link-Network")) { bit=256; destination=r->link_network; size=sizeof r->link_network; }
         if (!strcasecmp(line,"X-Upvo-Name")) { bit=512; destination=r->guest_name; size=sizeof r->guest_name; }
         if (!strcasecmp(line,"X-Upvo-Picture")) { bit=1024; destination=r->picture; size=sizeof r->picture; }
+        if (!strcasecmp(line,"X-Upvo-Video")) { bit=2048; destination=r->video; size=sizeof r->video; }
         if (bit && (seen & bit)) return -1;
         seen |= bit;
         if (destination) { if (strlen(value) >= size) return -1; strcpy(destination,value); }
@@ -851,6 +853,12 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
         }
     }
     if (!count) snprintf(list, room, "<div class='box'><p class='away-help'>%s</p></div>", T("Nobody is here yet. When a friend asks to join, their name appears here."));
+    if (screen_shared) {
+        const char *const names[] = {T("Automatic"), T("High"), T("Best")}; int now_is = relay_quality(), next = (now_is + 1) % QUALITIES;
+        size_t at = strlen(list);
+        snprintf(list + at, room - at, "<div class='person'><p class='who'>%s %s</p><form method='post' action='/friends/quality-%d'><button class='quiet' type='submit'>%s %s</button></form></div>",
+                 T("Picture quality:"), names[now_is], next, T("Change to:"), names[next]);
+    }
     char address[16] = {0}, code[32];
     bool reachable = want_code(code), known = !sf_local_address(address), on = screen_shared;
     char outside[600]; int way = code[0] ? way_in() : 0;
@@ -910,6 +918,7 @@ static int room_order(const char *order) {
         for (int i = 0; !screen_shared && i < count; i++) relay_drop(people[i].id);
         return 0;
     }
+    if (!strncmp(order, "quality-", 8) && order[8] && !order[9]) return relay_choose(order[8] - '0') ? 0 : -1;
     if (!strcmp(order, "screen-here")) return screen_here();
     if (!strcmp(order, "new-code")) {
         static double last = -10; char next[32];
@@ -974,7 +983,7 @@ static void room_route(int fd, const struct request *r, bool trusted, bool tunne
     static const char go[] = "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: upvo\r\n\r\n";
     if (!strcmp(r->path,"/v1/room/watch")) {
         if (!screen_shared) { error_response(fd,409,"screen_off"); return; }
-        if (send_all(fd, go, sizeof go - 1) || relay_watch(fd, who.id, !strcmp(r->picture,"datagrams"))) helper_log("screen: number %d could not watch", who.id);
+        if (send_all(fd, go, sizeof go - 1) || relay_watch(fd, who.id, !strcmp(r->picture,"datagrams"), !strcmp(r->video,"hevc"))) helper_log("screen: number %d could not watch", who.id);
         return;
     }
     if (send_all(fd, go, sizeof go - 1) || room_play(fd, bearer)) helper_log("friends: number %d could not start a controller", who.id);
@@ -1151,8 +1160,9 @@ static void handle(int fd, const struct sockaddr_in *peer) {
     if (!strcmp(r.path,"/v1/room") && !strcmp(r.method,"GET")) {
         struct room_person people[ROOM_PEOPLE]; int count = room_list(people);
         char body[ROOM_PEOPLE * 420 + 256], code[32]; int state, why; bool reachable = want_code(code); relay_status(&state, &why);
-        size_t size = (size_t)snprintf(body, sizeof body, "{\"screen\":%s,\"code\":\"%s\",\"code_failed\":%s,\"picture\":%d,\"picture_reason\":%d,\"viewers\":%d,\"people\":[",
-                                       screen_shared ? "true" : "false", code, reachable ? "false" : "true", state, why, relay_viewers());
+        int kbps, height; bool hevc; relay_picture(&kbps, &height, &hevc);
+        size_t size = (size_t)snprintf(body, sizeof body, "{\"screen\":%s,\"code\":\"%s\",\"code_failed\":%s,\"picture\":%d,\"picture_reason\":%d,\"viewers\":%d,\"quality\":%d,\"kbps\":%d,\"height\":%d,\"hevc\":%s,\"people\":[",
+                                       screen_shared ? "true" : "false", code, reachable ? "false" : "true", state, why, relay_viewers(), relay_quality(), kbps, height, hevc ? "true" : "false");
         for (int i = 0; i < count; i++) { if (i) body[size++] = ','; person_json(&people[i], body + size, sizeof body - size); size += strlen(body + size); }
         snprintf(body + size, sizeof body - size, "]}");
         response(fd,200,"application/json",body); return;

@@ -10,9 +10,9 @@ import java.util.concurrent.LinkedBlockingQueue
 
 /**
  * The screen of a friend's PS5, as its helper passes it on to everyone there (ps5/payload/relay.c):
- * H.264 and Opus as the PS5 made them. Nothing here uses Android; [ScreenPlayer] decodes it.
+ * H.264, or HEVC where everyone there can show it, and Opus, as the PS5 made them. Nothing here uses Android; [ScreenPlayer] decodes it.
  */
-class RoomScreen(private val address: String, private val ticket: String, private val port: Int = OrbitHelper.PORT)
+class RoomScreen(private val address: String, private val ticket: String, private val port: Int = OrbitHelper.PORT, private val hevc: Boolean = false)
 {
 	interface Listener
 	{
@@ -32,6 +32,20 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 		private val REASONS = listOf("ended", "busy", "setup", "passcode", "pairing", "connection", "ended")
 		private const val LARGEST = 8 shl 20
 		private const val END = '\u0000'
+
+		/** Whether a header or whole picture is HEVC; null when it begins with neither kind's */
+		fun isHevc(data: ByteArray): Boolean?
+		{
+			for(at in 0 until minOf(data.size - 4, 60))
+				if(data[at].toInt() == 0 && data[at + 1].toInt() == 0 && data[at + 2].toInt() == 1)
+				{
+					val first = data[at + 3].toInt() and 0xff
+					if(first and 0x81 == 0 && data[at + 4].toInt() == 1 && (first shr 1 in 16..21 || first shr 1 in 32..34))
+						return true
+					return if(first and 31 == 5 || first and 31 == 7) false else null
+				}
+			return null
+		}
 	}
 
 	private class Packet(val kind: Char, val data: ByteArray, val direct: Boolean = false, val whole: Boolean = false)
@@ -53,7 +67,7 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 				// The PS5 may have to pair with itself first, once
 				socket.soTimeout = 40000
 				socket.getOutputStream().write(("POST /v1/room/watch HTTP/1.1\r\nHost: $address:$port\r\nX-Orbit-Play-Client: 1\r\nX-Upvo-Picture: datagrams\r\n" +
-					"Authorization: Bearer $ticket\r\n\r\n").toByteArray(Charsets.US_ASCII))
+					(if(hevc) "X-Upvo-Video: hevc\r\n" else "") + "Authorization: Bearer $ticket\r\n\r\n").toByteArray(Charsets.US_ASCII))
 				val input = DataInputStream(socket.getInputStream().buffered(1 shl 16))
 				val head = StringBuilder()
 				while(!head.endsWith("\r\n\r\n"))

@@ -138,6 +138,7 @@ class ControllerPoller(QObject):
         self.sources = None
         self.pad_held = set()
         self.pad_triggers = {'l2': 0, 'r2': 0}
+        self.on = True      # off: the controller stays here and plays nothing
         self.timer = QTimer(self)
         self.timer.setTimerType(Qt.TimerType.PreciseTimer)
         self.timer.setInterval(4)  # 250 Hz, the DualSense's USB report rate
@@ -218,6 +219,8 @@ class ControllerPoller(QObject):
             self.controller.poll()
             if not self.connected():
                 raise ConnectionError('The controller disconnected.')
+            if not self.on:
+                return
             self.read_buttons()
             self.read_sticks()
             self.read_motion()
@@ -388,6 +391,28 @@ class ControllerPoller(QObject):
         subscriptions, self.subscriptions = self.subscriptions or {}, None
         for subscription in subscriptions.values():
             subscription.dispose()
+        self.let_go(held_motion)
+        if controller is not None:
+            try:
+                self.session.cp_session.disconnect_haptics()
+            except Exception:
+                pass
+            try:
+                controller.close()
+            except Exception:
+                pass  # The device may be gone; its inputs are already released.
+
+    def set_on(self, on):
+        if on == self.on:
+            return
+        self.on = on
+        if not on:
+            self.let_go(self.motion)
+        self.sticks, self.motion = [None, None], None
+        self.pad_held, self.pad_triggers = set(), {'l2': 0, 'r2': 0}
+
+    def let_go(self, held_motion=None):
+        """Release everything the controller may be holding on the PS5."""
         cp_session = inputs_of(self.session)
         for name in RELEASED_BUTTONS:
             getattr(cp_session, 'release_' + name)()
@@ -405,15 +430,6 @@ class ControllerPoller(QObject):
             cp_session.set_gyroscope(0, 0, 0)
             cp_session.set_orientation(*REST)
         cp_session.send_feedback_state()
-        if controller is not None:
-            try:
-                cp_session.disconnect_haptics()
-            except Exception:
-                pass
-            try:
-                controller.close()
-            except Exception:
-                pass  # The device may be gone; its inputs are already released.
 
 
 # StreamDisplay creates its controller reader by this module-level name.
@@ -496,6 +512,20 @@ class ScaledVideoWidget(CpuVideoWidget):
 
 
 stream_display.CpuVideoWidget = ScaledVideoWidget
+
+own_view = stream_display.BaseView
+
+
+def make_view(*args):
+    """StreamDisplay's window; for the app's own stage it is put there before it is ever shown."""
+    view = own_view(*args)
+    if Display.next_stage is not None:
+        view.setWindowFlags(Qt.WindowType.Widget)
+        Display.next_stage.adopt(view)
+    return view
+
+
+stream_display.BaseView = make_view
 
 
 def describe_video(cp_session):
@@ -584,14 +614,21 @@ class Display(StreamDisplay):
     normal_place = None  # the window's last size and place when neither full screen, maximised nor mini
     place_timer = None
     mini_was_maximized = False
+    stage = None        # the app's own window's (stage.py), when it is shown there
+    next_stage = None   # set while a display is made for the app's own window (stage.py)
 
-    def __init__(self, session, preferences=None, state_dir=None):
+    def __init__(self, session, preferences=None, state_dir=None, stage=None):
         self.preferences = preferences = validate(preferences or {})
         self.mic_on = False
         self.sound_on = preferences['sound']
         # StreamDisplay builds and starts the controller reader and audio output itself.
         ControllerPoller.preferences = PlayerSound.preferences = preferences
-        super().__init__(session)
+        self.stage, Display.next_stage = stage, stage
+        try:
+            super().__init__(session)
+        finally:
+            Display.next_stage = None
+        host = stage.window() if stage is not None else self.window
         self.controller_thread.mic_pressed = self.toggle_mic
         # A copy started with --state-dir names its folder, so each PS5's window can be told apart.
         name = copy_name(state_dir)
@@ -610,11 +647,12 @@ class Display(StreamDisplay):
                                              lambda: describe_video(session.cp_session),
                                              lambda: describe_loss(session.cp_session))
         self.window._stats_box.start()
-        self.inputs = PlayerInputs(self.window, self.window.video, getattr(session, 'keys', session.cp_session),
+        self.inputs = PlayerInputs(host, self.window.video, getattr(session, 'keys', session.cp_session),
                                    keymap=preferences['keys'], command=self.command,
                                    mouse_aim=preferences['mouse_aim'],
-                                   sensitivity=preferences['mouse_sensitivity'], mouse_session=getattr(session, 'mouse', None))
-        self.pointer = PointerHider(self.window, self.window.video, self.inputs.aim)
+                                   sensitivity=preferences['mouse_sensitivity'], mouse_session=getattr(session, 'mouse', None),
+                                   **({'active': stage.playing} if stage is not None else {}))
+        self.pointer = PointerHider(host, self.window.video, self.inputs.aim)
         self.text_entry = None
         if preferences['keyboard']:
             self.text_entry = TextEntry(self.window.video, session.cp_session, self.return_to_video)
@@ -623,10 +661,19 @@ class Display(StreamDisplay):
         if preferences['remote_control']:
             # Other apps on this computer press buttons through a private channel, whichever app has focus.
             try:
-                self.remote = RemoteControl(session.cp_session, state_dir, self.window)
+                self.remote = RemoteControl(session.cp_session, state_dir, host)
                 self.remote.start()
             except OSError:
                 self.remote = None  # another player holds this folder's socket
+        self.state_dir = state_dir if stage is None else None      # the app's window keeps its own place
+        self.awake = KeepAwake()
+        self.awake.start()
+        if stage is not None:
+            self.player_bar = stage.bar
+            self.player_bar.set_sound(self.sound_on)
+            self.player_bar.set_mic(False)
+            self.window.video.setFocus(Qt.FocusReason.OtherFocusReason)
+            return
         bar = self.window.statusBar()
         bar.setSizeGripEnabled(False)
         self.player_bar = PlayerBar(self.window, self.inputs.show_controls, self.toggle_stats,
@@ -636,7 +683,6 @@ class Display(StreamDisplay):
         bar.addWidget(self.player_bar, 1)
         self.window._stats_box.visibility_changed.connect(self.player_bar.stats.setChecked)
         self.was_maximized = False
-        self.state_dir = state_dir
         # A move or resize counts once the window has stayed normal for a moment, so the
         # steps of going full screen or maximised are not kept as its place.
         self.place_timer = QTimer(self)
@@ -649,8 +695,6 @@ class Display(StreamDisplay):
         if preferences['fullscreen']:
             # Once the window is on screen, so leaving full screen goes back to its place.
             QTimer.singleShot(0, self.toggle_fullscreen)
-        self.awake = KeepAwake()
-        self.awake.start()
         self.window.activateWindow()
         self.window.video.setFocus(Qt.FocusReason.ActiveWindowFocusReason)
 
@@ -694,13 +738,17 @@ class Display(StreamDisplay):
         elif action == 'mic':
             self.toggle_mic()
         elif action == 'fullscreen':
-            self.toggle_fullscreen()
+            self.stage.toggle_fullscreen() if self.stage is not None else self.toggle_fullscreen()
         elif action == 'sound':
             self.toggle_sound()
         elif action == 'picture':
             self.next_picture()
-        elif action == 'mini':
+        elif action == 'mini' and self.stage is None:
             self.toggle_mini()
+
+    def set_controls(self, on):
+        self.inputs.set_on(on)
+        self.controller_thread.set_on(on)
 
     def next_picture(self):
         """Fit, then fill, then stretch, for the rest of this stream."""

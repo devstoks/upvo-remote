@@ -22,7 +22,7 @@ from .settings import defaults, validate
 
 # Firmware this beta has been checked on with real hardware. Others may work.
 TESTED_FIRMWARE = ('13.60',)
-DIAGNOSTICS = N_('Export diagnostics from Console setup → Profile & connection options')
+DIAGNOSTICS = N_('Export diagnostics from My PS5 → Profile & connection options')
 LINK_KEY = re.compile(r'[A-Za-z0-9+/]{43}=')
 # Set up from anywhere: the console's home address is unknown until the PS5 reports it, and
 # requests go through Orbit Link meanwhile; this stands in and is never connected to.
@@ -185,6 +185,13 @@ class Service:
         self.probe = Probe(check_command)
         # Friends: on this PS5, and this person on a friend's.
         self.room, self.visit = Room(self), Visit(self)
+        # The player: on this window's own stage when there is one (inner.py), or apart, as a process.
+        self.inner = None
+        self.switching = False
+        # What the person chose for it. Controls come back on with every new game.
+        kept = self.saved.get('player_view')
+        kept = kept if isinstance(kept, dict) else {}
+        self.view = {'apart': kept.get('apart') is True, 'sharp': kept.get('sharp') is True, 'controls': True}
 
     def _save(self):
         with self.save_lock:
@@ -203,7 +210,7 @@ class Service:
                         self_update=self.update_target is not None and updater.package_tag() is not None,
                         local=self.local_snapshot(), consoles=self.consoles_snapshot(), autostart=self._autostart_state(),
                         games=list(self.games or []), game=self._chosen_game(), language=i18n.language(),
-                        room=self.room.snapshot(), friend=self.visit.snapshot())
+                        room=self.room.snapshot(), friend=self.visit.snapshot(), view=dict(self.view, inner=self.inner is not None and not self.view['apart']))
 
     def record(self, operation, result, native=None, key=None, step=None, code=None):
         # Callers supply fixed identifiers, never exception text or connection data.
@@ -271,7 +278,7 @@ class Service:
                 self.state['stage'] = 'pair'
 
     def start(self, action, values):
-        if action in ('passcode', 'update_check', 'update_look', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'language'):
+        if action in ('passcode', 'update_check', 'update_look', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'language', 'player_view'):
             # These answer or configure the running app, so they never wait for it.
             getattr(self, action)(values)
             return
@@ -329,6 +336,28 @@ class Service:
         finally:
             with self.lock:
                 self.busy = False
+
+    def player_view(self, values):
+        """How the picture is shown on this computer: in a window apart, sharper, with or without the controls."""
+        if not values or any(key not in self.view or type(value) is not bool for key, value in values.items()):
+            raise FlowError('action', tr('Unknown action.'))
+        moved = values.get('apart', self.view['apart']) != self.view['apart']
+        self.view.update(values)
+        self.saved['player_view'] = {key: self.view[key] for key in ('apart', 'sharp')}
+        self._save()
+        if moved:
+            with self.lock:
+                playing = self.busy and self.state['stage'] == 'playing'
+                self.switching = playing
+                if playing:
+                    self.cancel.set()
+            self.visit.move_picture()
+
+    def make_player(self):
+        if self.inner is not None and not self.view['apart']:
+            return self.inner()
+        return subprocess.Popen(engine_command(), cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, text=True)
 
     def check_cancel(self):
         if self.cancel.is_set():
@@ -743,7 +772,7 @@ class Service:
             # The device list arrives once connected; a PS5 missing from it then is not coming back.
             if server == 'removed' or (settled and server == 'connected' and not peer):
                 raise FlowError('link_removed', tr('This computer is no longer in your PS5’s Orbit Link network. At home, '
-                                'turn on play away from home again in Console setup.'))
+                                'turn on play away from home again in My PS5.'))
             # Connected to the server, which does not see the PS5: it is off, or its helper isn't running.
             if settled and server == 'connected' and not (peer and peer.get('online')):
                 raise FlowError('away_offline', tr('Your PS5 isn’t online for play away from home. Keep it on (not in '
@@ -1225,7 +1254,7 @@ class Service:
                         raise FlowError('pair_rejected', tr('The PS5 rejected pairing. {hint}', hint=self._rejection_hint(application_reason)))
                     raise FlowError('pair_failed', tr('Pairing did not finish. Keep the selected PS5 profile logged in and try again.'))
                 self.record('engine_pair', 'worker_failed', process.returncode)
-                raise FlowError('engine', tr('The pairing engine on this computer could not finish. Export diagnostics from Console setup → Profile & connection options.'))
+                raise FlowError('engine', tr('The pairing engine on this computer could not finish. Export diagnostics from My PS5 → Profile & connection options.'))
             return output
         finally:
             self._terminate(process)
@@ -1329,8 +1358,8 @@ class Service:
             return tr('Under Settings → System → Remote Play, turn on Enable Remote Play, then pair.')
         if self.firmware not in TESTED_FIRMWARE or self.live_repair is False:
             return tr('Upvo remote could not prepare the live connection for this profile. Restart the PS5, run the '
-                      'helper again and retry. Export diagnostics from Console setup → Profile & connection options if it still fails.')
-        return tr('Check Remote Play availability for this profile. Export diagnostics from Console setup → Profile & connection options before retrying.')
+                      'helper again and retry. Export diagnostics from My PS5 → Profile & connection options if it still fails.')
+        return tr('Check Remote Play availability for this profile. Export diagnostics from My PS5 → Profile & connection options before retrying.')
 
     def _session_review(self, expected):
         # Wait for the native pairing worker to release its temporary state.
@@ -1405,8 +1434,7 @@ class Service:
 
     def _stream(self):
         self.check_cancel()
-        process = subprocess.Popen(engine_command(), cwd=ROOT, stdin=subprocess.PIPE,
-                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        process = self.make_player()
         with self.lock:
             self.player = process
         markers = queue.Queue()
@@ -1486,7 +1514,7 @@ class Service:
                     if process.returncode or not connected:
                         message = {4: tr('Another Remote Play session is using the console.'),
                                    6: tr('The console and streaming engine versions are incompatible.'),
-                                   3: tr('The PS5 declined the connection. Check the active profile. Export diagnostics from Console setup → Profile & connection options.')
+                                   3: tr('The PS5 declined the connection. Check the active profile. Export diagnostics from My PS5 → Profile & connection options.')
                                    }.get(reason, tr('The player stopped. Check your controller, audio device and PS5, then retry.'))
                         if application_reason == 0x80108b12:
                             message = tr('The PS5 rejected the live Remote Play permission. {hint}', hint=self._rejection_hint())
@@ -1768,7 +1796,7 @@ class Service:
         wanted = console_name(wanted, 80)
         rows = self.consoles_snapshot()
         if not rows:
-            raise FlowError('shortcut', tr('No PS5 is saved on this computer yet. Connect one in Console setup, then use the shortcut again.'))
+            raise FlowError('shortcut', tr('No PS5 is saved on this computer yet. Connect one in My PS5, then use the shortcut again.'))
         if not wanted:
             selected = [row['host'] for row in rows if row['selected']]
             return selected[0] if selected else rows[0]['host']
@@ -1777,7 +1805,7 @@ class Service:
         if len(named) == 1:
             return named[0]
         raise FlowError('shortcut', tr('More than one saved PS5 is called “{wanted}”. Use its address in the shortcut instead.', wanted=wanted) if named else
-                        tr('No saved PS5 is called “{wanted}”. Use a name or address from Saved consoles in Console setup.', wanted=wanted))
+                        tr('No saved PS5 is called “{wanted}”. Use a name or address from Saved consoles in My PS5.', wanted=wanted))
 
     def shortcut(self, values):
         """A shortcut's whole play (--play): find the saved PS5, play, and close the app once the
@@ -1787,7 +1815,7 @@ class Service:
         with self.lock:
             ready = self.state['stage'] == 'ready'
         if not ready:
-            raise FlowError('shortcut', tr('This PS5 is not paired on this computer yet. Pair it in Console setup, then use the shortcut again.'))
+            raise FlowError('shortcut', tr('This PS5 is not paired on this computer yet. Pair it in My PS5, then use the shortcut again.'))
         title = values.get('game')
         if title:
             if not isinstance(title, str) or not any(game['id'] == title for game in self.games or []):
@@ -1830,6 +1858,7 @@ class Service:
         title, self.game_once = self.game_once or self._chosen_game(), None
         power_off, self.power_off_once = self.preferences['power_off'] or self.power_off_once, False
         # Only a game the PS5 still lists is started, once, when the stream first opens.
+        self.view['controls'] = True
         self.game_pending = title if any(game['id'] == title for game in self.games or []) else None
         self.stream_connected = False
         try:
@@ -1841,11 +1870,20 @@ class Service:
                     with self.lock:
                         self.state.update(stage='reconnecting' if attempt else 'connecting', passcode_incorrect=False,
                                           message=tr('Reconnecting ({attempt}/3)…', attempt=attempt) if attempt else '')
-                    try:
-                        self._open_session(before)
-                        self._stream()
-                    finally:
-                        self._release_session()
+                    while True:
+                        try:
+                            self._open_session(before)
+                            self._stream()
+                            break
+                        except FlowError as error:
+                            if error.code != 'cancelled' or not self.switching:
+                                raise
+                            self.cancel.clear()     # only moved to its other place
+                            with self.lock:
+                                self.state.update(stage='connecting', message='')
+                        finally:
+                            self.switching = False
+                            self._release_session()
                     break
                 except FlowError as error:
                     retryable = error.code == 'disconnected' or (attempt > 0 and error.code == 'unreachable')

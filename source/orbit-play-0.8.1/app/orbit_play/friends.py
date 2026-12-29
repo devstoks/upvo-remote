@@ -256,6 +256,9 @@ def make_guest(store, owner):
     class Guest(Service):
         ticket = None
 
+        def make_player(self):
+            return owner.make_player()
+
         def _stream_request(self, registration):
             address, port = self.helper.via or (self.helper.host, PORT)
             settings = dict(self.preferences, keyboard=False, remote_control=False, power_off=False)
@@ -288,14 +291,12 @@ def make_guest(store, owner):
 
         def watch_shared(self):
             """Runs the player. None when this person closed it, or why there is no screen."""
-            from .runtime import ROOT
-            from .service import engine_command
             self.cancel.clear()
             with self.lock:
                 self.state.update(stage='connecting', message='')
             address, port = self.helper.via or (self.helper.host, PORT)
             settings = dict(owner.preferences, keyboard=False, remote_control=False, power_off=False)
-            process = subprocess.Popen(engine_command(), cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            process = owner.make_player()
             why = ['connection']
 
             def read():
@@ -309,7 +310,7 @@ def make_guest(store, owner):
                         why[0] = line.split(':')[1] if line.split(':')[1] in SCREEN_REASONS else 'connection'
             reader = threading.Thread(target=read, daemon=True)
             try:
-                process.stdin.write(json.dumps({'action': 'watch', 'settings': settings, 'language': i18n.language(),
+                process.stdin.write(json.dumps({'action': 'watch', 'settings': settings, 'language': i18n.language(), 'sharp': owner.view['sharp'],
                                                 'friend': {'address': address, 'port': port, 'ticket': self.ticket}}) + '\n')
                 process.stdin.flush()
                 reader.start()
@@ -363,6 +364,7 @@ class Visit:
         self.cancel = threading.Event()
         self.thread = None
         self.watching = False
+        self.moving = self.keeping = False      # the picture goes to its other place; it closes and the visit goes on
         self.state = self._blank()
 
     @staticmethod
@@ -410,6 +412,9 @@ class Visit:
         elif action == 'friend_pad':
             self.say(chosen='pad', message='', error=False)
         elif action == 'friend_picture_stop':
+            self.close_picture()
+        elif action == 'friend_picture_off':
+            self.keeping = self.watching
             self.close_picture()
         elif action == 'friend_join':
             self.join(values)
@@ -546,8 +551,9 @@ class Visit:
             detail = link.way(guest.link_node.status()) if guest.link_node.running() else ''
             self.say(blocked=failure.code == 'away_blocked')
             self.service.record('friend_path', 'failed', code=failure.code)
+            blocked = tr('The code worked, but your internet and your friend’s could not connect directly. On the router where the PS5 is, your friend can turn on UPnP or forward UDP port 41701 to the PS5. Or try from another network.') + (f' [{detail}]' if detail else '')
             raise {'away_offline': FlowError('friend_offline', tr('Your friend’s PS5 is not online. It has to be on, connected and with Upvo remote open.')),
-                   'away_blocked': FlowError('friend_blocked', tr('The code worked, but your internet and your friend’s could not connect directly. On the router where the PS5 is, your friend can turn on UPnP or forward UDP port 41701 to the PS5. Or try from another network.') + (f' [{detail}]' if detail else '')),
+                   'away_blocked': FlowError('friend_blocked', blocked),
                    'link_removed': FlowError('friend_code', tr('You are no longer on that PS5’s list. Ask your friend for a new friend code.'))}.get(failure.code, failure) from None
         guest.helper = guest.helper_factory(self.PLACE, '')
         guest.helper.via, guest.route = ('127.0.0.1', PORT), 'away'
@@ -584,6 +590,7 @@ class Visit:
         controller itself: the player's window is where the friend is then."""
         address, port = guest.helper.via or (guest.helper.host, PORT)
         self.say(stage='in', message='')
+        self.service.view['controls'] = True
         if self.state['chosen'] == 'screen':
             self.open_picture()
         while True:
@@ -603,7 +610,7 @@ class Visit:
                     if time.monotonic() - asked > 1:
                         asked = time.monotonic()
                         self.service.probe.start()
-                    channel.set(PAD, pad_state(self.service.probe.read(), self.service.preferences['pad']))
+                    channel.set(PAD, pad_state(self.service.probe.read() if self.service.view['controls'] else {}, self.service.preferences['pad']))
                     time.sleep(.008)
             finally:
                 with self.lock:
@@ -623,10 +630,23 @@ class Visit:
         if self.watching:
             self.guest_.cancel.set()
 
+    def move_picture(self):
+        if self.watching:
+            self.moving = True
+            self.guest_.cancel.set()
+
     def _picture(self):
         guest = self.guest_
         try:
-            guest.watch()
+            while True:
+                try:
+                    guest.watch()
+                    break
+                except FlowError as failure:
+                    if failure.code != 'cancelled' or not self.moving or self.cancel.is_set():
+                        raise
+                finally:
+                    self.moving = False
         except FlowError as failure:
             code = failure.code
             if code != 'cancelled':
@@ -639,9 +659,9 @@ class Visit:
             self.say(error=True, chosen='pad', message=tr('The picture could not be opened. Your controller still works.'))
             self.service.record('friend_picture', 'internal')
         finally:
-            self.watching = False
+            self.watching, keeping, self.keeping = False, self.keeping, False
             # Closing one's own player is leaving; a friend goes on with the controller.
-            if self.state['own'] and not self.state['error']:
+            if self.state['own'] and not self.state['error'] and not keeping:
                 self.leave()
             elif self.state['chosen'] == 'screen':
                 self.say(chosen='pad')
@@ -688,11 +708,12 @@ class Room:
         self.service = service
         self.people, self.available = [], None
         self.screen, self.code, self.code_failed, self.viewers = True, '', False, 0
+        self.picture = None     # its quality, and how it comes now; None with a helper that has no choice of it
         self.wake = threading.Event()
 
     def snapshot(self):
         return {'available': self.available, 'people': [dict(p) for p in self.people],
-                'screen': self.screen, 'code': self.code, 'code_failed': self.code_failed, 'viewers': self.viewers}
+                'screen': self.screen, 'code': self.code, 'code_failed': self.code_failed, 'viewers': self.viewers, 'picture': dict(self.picture) if self.picture else None}
 
     def together(self):
         """Whether friends are playing here now, and share the screen."""
@@ -732,6 +753,8 @@ class Room:
         self.code_failed, self.screen = room.get('code_failed') is True, room.get('screen') is not False
         self.viewers = room['viewers'] if type(room.get('viewers')) is int else 0
         self.people, self.available = people, True
+        numbers = {key: room[key] for key in ('quality', 'kbps', 'height') if type(room.get(key)) is int}
+        self.picture = dict(numbers, hevc=room.get('hevc') is True, live=room.get('picture') == 2) if len(numbers) == 3 and 0 <= numbers['quality'] < 3 else None
 
     def watch(self):
         while not self.service.updates_stop.is_set():
@@ -748,6 +771,10 @@ class Room:
             if type(number) is not int or not isinstance(order, str) or not re.fullmatch(r'allow|remove|permit-[0-7]', order):
                 raise FlowError('action', tr('Unknown action.'))
             threading.Thread(target=self._order, args=(number, order), daemon=True).start()
+        elif action == 'room_quality':
+            if values.get('quality') not in (0, 1, 2):
+                raise FlowError('action', tr('Unknown action.'))
+            threading.Thread(target=self._post, args=(f"quality-{int(values['quality'])}",), daemon=True).start()
         elif action == 'room_screen':
             threading.Thread(target=self._post, args=(f"screen-{int(values.get('on') is True)}",), daemon=True).start()
 

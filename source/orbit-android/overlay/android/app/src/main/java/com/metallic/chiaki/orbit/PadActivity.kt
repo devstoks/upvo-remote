@@ -275,7 +275,7 @@ class PadActivity: Activity()
 		if(watch != true || !surfaceReady || player != null || !::route.isInitialized || leaving)
 			return
 		say(getString(R.string.friend_picture_opening))
-		val made = ScreenPlayer(RoomScreen(route.address, route.token), surface.holder.surface) { on ->
+		val made = ScreenPlayer(RoomScreen(route.address, route.token, hevc = ScreenPlayer.HEVC), surface.holder.surface) { on ->
 			runOnUiThread {
 				live = on
 				say(if(on) "" else getString(R.string.friend_screen_again))

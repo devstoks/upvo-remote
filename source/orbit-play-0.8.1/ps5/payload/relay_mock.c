@@ -52,8 +52,10 @@ int source_run(void) {
     FILE *file = fopen(path, "rb");
     if (!file) return RELAY_CONNECTION;
     static uint8_t data[1 << 20]; bool began = false;
-    const char *made_for = getenv("SF_TEST_SCREEN_KBPS"); int kbps = relay_kbps();
+    const char *made_for = getenv("SF_TEST_SCREEN_KBPS"); struct relay_ask ask = relay_wanted(); int kbps = ask.kbps;
+    if (ask.hevc) { fclose(file); strcat(path, "-hevc"); if (!(file = fopen(path, "rb"))) return RELAY_CONNECTION; }
     if (made_for) { char seen[1040]; snprintf(seen, sizeof seen, "%s/asked-kbps", getenv("SF_TEST_ROOT")); FILE *f = fopen(seen, "a"); if (f) { fprintf(f, "%d\n", kbps); fclose(f); } }
+    { char seen[1040]; snprintf(seen, sizeof seen, "%s/asked", getenv("SF_TEST_ROOT")); FILE *f = fopen(seen, "a"); if (f) { fprintf(f, "%d %d %s\n", kbps, ask.height, ask.hevc ? "hevc" : "h264"); fclose(f); } }
     char cut[1040]; snprintf(cut, sizeof cut, "%s-cut", path);
     while (!stop) {
         if (!access(cut, F_OK)) { unlink(cut); break; }          /* as when the PS5 ends it */

@@ -1,9 +1,11 @@
 """The screen of a friend's PS5, as its helper passes it on to everyone there (ps5/payload/relay.c).
 
-Runs as the player process. The picture (H.264) and the sound (Opus) arrive as the PS5 made them
-and are decoded here with FFmpeg (PyAV); the controls go to this person's own controller there.
+Shown inside Upvo remote's window (stage.py), or by the player process in a window of its own. The
+picture (H.264, or HEVC where everyone here can show it) and the sound (Opus) arrive as the PS5 made
+them and are decoded here with FFmpeg (PyAV); the controls go to this person's own controller there.
 """
 from collections import deque
+from fractions import Fraction
 import socket
 import struct
 import sys
@@ -22,11 +24,19 @@ class Gone(Exception):
     """The PS5 ended or refused this viewer, with a name from REASONS."""
 
 
+def can_hevc():
+    try:
+        import av
+    except ImportError:
+        return False
+    return 'hevc' in av.codecs_available
+
+
 def connect(address, port, ticket, timeout=8):
     made = socket.create_connection((address, port), timeout=timeout)
     made.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     made.sendall((f'POST /v1/room/watch HTTP/1.1\r\nHost: {address}:{port}\r\nX-Orbit-Play-Client: 1\r\n'
-                  f'X-Upvo-Picture: datagrams\r\nAuthorization: Bearer {ticket}\r\n\r\n').encode('ascii'))
+                  f'X-Upvo-Picture: datagrams\r\n' + ('X-Upvo-Video: hevc\r\n' if can_hevc() else '') + f'Authorization: Bearer {ticket}\r\n\r\n').encode('ascii'))
     head = b''
     while not head.endswith(b'\r\n\r\n'):
         got = made.recv(1)
@@ -104,6 +114,20 @@ def _connection_packets(connection):
         yield head[:1], data
 
 
+def codec_of(data):
+    """'h264' or 'hevc', from the parameter sets or whole picture that data begins with; '' for neither."""
+    at = data[:64].find(b'\0\0\1')
+    if at < 0 or at + 4 >= len(data):
+        return ''
+    first, second = data[at + 3], data[at + 4]
+    if not first & 0x81 and second == 1 and (16 <= first >> 1 <= 21 or 32 <= first >> 1 <= 34):
+        return 'hevc'
+    return 'h264' if first & 31 in (5, 7) else ''
+
+
+SETS = {'h264': b'\0\0\1\x67', 'hevc': b'\0\0\1\x40'}      # how the parameter sets begin
+
+
 class Decoder:
     """Turns the pieces into pictures and sound, and gives them to `picture` and `sound`."""
 
@@ -111,6 +135,7 @@ class Decoder:
         import av
         self.av, self.picture, self.sound, self.sound_format = av, picture, sound, sound_format
         self.video = self.audio = self.header = None
+        self.codec, self.sharp, self.enhance = '', False, None
 
     def feed(self, kind, data):
         if kind == b'H':
@@ -118,17 +143,20 @@ class Decoder:
                 self.video = None       # another stream
             self.header = data
         elif kind == b'V' and data:
+            if self.video is not None and data[0] and codec_of(data[1:]) not in ('', self.codec):
+                self.video = None       # the PS5 changed to the other kind
             if self.video is None:
                 if not data[0]:
                     return      # begins with a whole picture
-                self.video = self.av.CodecContext.create('h264', 'r')
+                self.codec = codec_of(data[1:]) or codec_of(self.header or b'') or 'h264'
+                self.video = self.av.CodecContext.create(self.codec, 'r')
                 self.video.thread_type = 'SLICE'
                 self.video.options = {'flags': 'low_delay'}
-                if b'\0\0\1\x67' not in data[:64]:
+                if SETS[self.codec] not in data[:64]:
                     data = b'\1' + (self.header or b'') + data[1:]
             try:
                 for frame in self.video.decode(self.av.Packet(data[1:])):
-                    self.picture(frame)
+                    self.picture(self._better(frame) if self.sharp else frame)
             except self.av.FFmpegError:
                 self.video = None   # from the next whole picture on
         elif kind == b'I' and len(data) == 5 and self.sound is not None:
@@ -147,6 +175,23 @@ class Decoder:
                         self.sound(bytes(part.planes[0])[:part.samples * 4])
             except self.av.FFmpegError:
                 pass
+
+    def _better(self, frame):
+        """The same picture with its edges brought out, on this computer only (FFmpeg's CAS)."""
+        shape = frame.width, frame.height, frame.format.name
+        try:
+            if self.enhance is None or self.enhance[0] != shape:
+                graph = self.av.filter.Graph()
+                steps = [graph.add_buffer(width=frame.width, height=frame.height, format=frame.format, time_base=Fraction(1, 60)),
+                         graph.add('cas', 'strength=0.6'), graph.add('buffersink')]
+                graph.link_nodes(*steps).configure()
+                self.enhance = shape, graph
+            frame.pts = None
+            self.enhance[1].push(frame)
+            return self.enhance[1].pull()
+        except (self.av.FFmpegError, ValueError):
+            self.sharp = False      # without it, then
+            return frame
 
 
 class Speaker:
@@ -208,162 +253,42 @@ class Silent:
 
 
 def watch(request):
-    """The player: returns the process's exit code. Says CONNECTED, or UPVO_SCREEN and why not."""
-    from types import SimpleNamespace
-    from PyQt6.QtCore import QObject, QRectF, Qt, pyqtSignal
-    from PyQt6.QtGui import QColor, QIcon, QImage, QPainter
-    from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget
-    from .display import ControllerPoller, quit_on_terminate
-    from .friends import Channel, FriendSession
-    from .i18n import tr
-    from .inputs import PlayerInputs, PointerHider
+    """The player in a window of its own: returns the process's exit code. Says CONNECTED, or UPVO_SCREEN and why not."""
+    from PyQt6.QtCore import Qt
+    from PyQt6.QtGui import QIcon
+    from PyQt6.QtWidgets import QApplication, QMainWindow
+    from .display import quit_on_terminate
     from .runtime import ROOT
-    from .settings import validate
+    from .viewer import Viewer
 
-    friend, preferences = request['friend'], validate(request.get('settings', {}))
     app = QApplication.instance() or QApplication(['Upvo remote'])
-
-    class Bridge(QObject):
-        shown, ended, again = pyqtSignal(), pyqtSignal(str), pyqtSignal(bool)
-
-    class Screen(QWidget):
-        def __init__(self):
-            super().__init__()
-            self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
-            self.frame = self.words = None
-
-        def paintEvent(self, event):
-            painter = QPainter(self)
-            painter.fillRect(self.rect(), QColor('black'))
-            if self.frame is None:
-                painter.setPen(QColor('#F8F5FF'))
-                painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.words or '')
-                return
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
-            width, height = self.width(), self.height()
-            across, down = width / self.frame.width(), height / self.frame.height()
-            if preferences['picture'] != 'stretch':
-                across = down = (max if preferences['picture'] == 'fill' else min)(across, down)
-            size = self.frame.width() * across, self.frame.height() * down
-            painter.drawImage(QRectF((width - size[0]) / 2, (height - size[1]) / 2, *size), self.frame)
-            if self.words:
-                painter.fillRect(self.rect(), QColor(0, 0, 0, 150))
-                painter.setPen(QColor('#F8F5FF'))
-                painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, self.words)
-
-    window, screen, bridge, speaker = QMainWindow(), Screen(), Bridge(), Speaker()
-    opening = screen.words = tr('Opening the screen…')
-    window.video = screen
-    window.setCentralWidget(screen)
+    window, code = QMainWindow(), [0]
     window.setWindowTitle('Upvo remote Player')
     window.setWindowIcon(QIcon(str(ROOT / 'assets/brand/icon.png')))
     window.setStyleSheet('QMainWindow { background: black; } QWidget { font-size: 17px; }')
     window.resize(1280, 720)
-    speaker.muted = not preferences['sound']
-    newest = [None, False]      # the latest picture, and whether the window was told of it
-    lock, stopping, code = threading.Lock(), threading.Event(), [0]
 
-    def picture(frame):
-        rgb = frame.reformat(format='bgra')
-        plane = rgb.planes[0]
-        image = QImage(bytes(plane), rgb.width, rgb.height, plane.line_size, QImage.Format.Format_RGB32)
-        with lock:
-            newest[0], told, newest[1] = image.copy(), newest[1], True
-        if not told:
-            bridge.shown.emit()
-
-    def show():
-        with lock:
-            screen.frame, newest[1] = newest[0], False
-        if screen.words == opening:
-            screen.words = ''
-        screen.update()
-
-    def receive():
-        why = 'connection'
-        try:
-            connection[0] = connect(friend['address'], friend['port'], friend['ticket'])
-            decoder, said = Decoder(picture, speaker.add, speaker.start), False
-            for kind, data in packets(connection[0]):
-                if kind == b'S' and len(data) == 2:
-                    if data[0] == LIVE and not said:
-                        said = True
-                        connection[0].settimeout(40)
-                        print('ORBIT_PLAY_CONNECTED', flush=True)
-                    elif data[0] == FAILED:
-                        why = REASONS[data[1]] if data[1] < len(REASONS) else why
-                        break
-                    elif said and data[0] == 0:
-                        why = 'ended'
-                    elif said and data[0] == LIVE:
-                        bridge.again.emit(False)
-                    elif said:
-                        bridge.again.emit(True)     # the PS5 ended it; its helper is opening it again
-                else:
-                    decoder.feed(kind, data)
-            else:
-                why = 'ended' if said else why
-        except Gone as gone:
-            why = str(gone)
-        except OSError:
-            pass
-        except Exception as error:
-            why = 'decoder'
-            print('UPVO_SCREEN_ERROR:' + type(error).__name__, file=sys.stderr, flush=True)
-        if not stopping.is_set():
-            bridge.ended.emit(why)
-
-    def again(waiting):
-        screen.words = tr('The screen is coming back…') if waiting else ''
-        screen.update()
+    def full():
+        window.showNormal() if window.isFullScreen() else window.showFullScreen()
+        viewer.hider.set_active(window.isFullScreen())
+    viewer = Viewer(request, window, full)
+    window.video = viewer.screen
+    window.setCentralWidget(viewer.screen)
 
     def ended(why):
         print('UPVO_SCREEN:' + why, flush=True)
         code[0] = 2
         app.quit()
-
-    def command(action):
-        if action == 'fullscreen':
-            window.showNormal() if window.isFullScreen() else window.showFullScreen()
-            hider.set_active(window.isFullScreen())
-        elif action == 'sound':
-            speaker.muted = not speaker.muted
-
-    connection = [None]
-    bridge.shown.connect(show)
-    bridge.ended.connect(ended)
-    bridge.again.connect(again)
-    channel = Channel(friend['address'], friend['port'], friend['ticket'], lambda: bridge.ended.emit('ended')).start()
-    session = FriendSession(SimpleNamespace(cp_session=Silent(), is_active=True), channel)
-    ControllerPoller.preferences = preferences
-    poller = None
-    try:
-        poller = ControllerPoller(session)
-        poller.start()
-    except Exception:
-        poller = None       # the keyboard still plays
-    inputs = PlayerInputs(window, screen, session.keys, keymap=preferences['keys'], command=command, mouse_aim=preferences['mouse_aim'],
-                          sensitivity=preferences['mouse_sensitivity'], mouse_session=session.mouse)
-    hider = PointerHider(window, screen, inputs.aim)
-    window.showFullScreen() if preferences['fullscreen'] else window.show()
-    hider.set_active(window.isFullScreen())
-    screen.setFocus()
+    viewer.connected.connect(lambda: print('ORBIT_PLAY_CONNECTED', flush=True))
+    viewer.ended.connect(ended)
+    window.showFullScreen() if viewer.preferences['fullscreen'] else window.show()
+    viewer.hider.set_active(window.isFullScreen())
+    viewer.screen.setFocus(Qt.FocusReason.OtherFocusReason)
     quit_on_terminate(app)
     app.setQuitOnLastWindowClosed(True)
-    threading.Thread(target=receive, daemon=True).start()
+    viewer.start()
     try:
         app.exec()
     finally:
-        stopping.set()
-        inputs.close()
-        hider.close()
-        if poller is not None:
-            poller.stop()
-        channel.stop()
-        if connection[0] is not None:
-            try:
-                connection[0].shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
-        speaker.close()
+        viewer.close()
     return code[0]

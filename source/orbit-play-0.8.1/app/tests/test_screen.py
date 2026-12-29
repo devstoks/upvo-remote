@@ -71,7 +71,8 @@ class ScreenTests(unittest.TestCase):
         self.until(lambda: self.batata.visit.snapshot()['picture'] == 'open', 25)
         self.stoks.room.look()
         self.until(lambda: (self.stoks.room.look(), self.stoks.room.viewers)[1] == 1)
-        self.until(lambda: self.pad()[0] == '1')
+        # They play with the controller the screen brings to the PS5, or with one of their own.
+        self.until(lambda: self.pad()[0] == '1' or (self.root / 'ps5/pad-remote').exists())
         # The owner sees it at the same time, beside the friend, on this same picture.
         self.assertTrue(self.stoks.room.together())
         self.stoks.saved['registration'] = {'host': PS5}

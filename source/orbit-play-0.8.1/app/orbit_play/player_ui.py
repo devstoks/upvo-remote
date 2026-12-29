@@ -40,7 +40,7 @@ def logo(size, parent=None):
 
 BUTTON_STYLE = f'''
     QPushButton {{ color: {CREAM}; background: transparent; border: 1px solid #3B2F4C;
-        padding: 8px 14px; border-radius: 11px; }}
+        padding: 8px 16px; border-radius: 18px; font-size: 16px; }}
     QPushButton:hover, QPushButton:checked {{ color: {YELLOW}; border-color: {YELLOW}; }}
     QPushButton:focus {{ border: 1px solid {CREAM}; background: #100A19; }}
     QPushButton#resume {{ background: #873BFF; color: white; border: 2px solid #873BFF; }}
@@ -93,7 +93,9 @@ class ControlsGuide(QDialog):
         self.setWindowIcon(QIcon(str(ROOT / 'assets/brand/icon.png')))
         self.setWindowModality(Qt.WindowModality.WindowModal)
         self.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
-        self.setStyleSheet(f'QDialog {{ background: {INK}; }} QLabel {{ color: {CREAM}; }}' + BUTTON_STYLE)
+        self.setStyleSheet(f'QDialog {{ background: {INK}; }} QLabel {{ color: {CREAM}; background: transparent; font-size: 16px; }}'
+                           f'QLabel#guideTitle {{ font-family: "Outfit SemiBold"; font-size: 30px; }}'
+                           f'QLabel#guideHeading {{ font-family: "Outfit SemiBold"; font-size: 18px; color: {YELLOW}; }}' + BUTTON_STYLE)
         self.texture = QPixmap(str(ROOT / 'assets/brand/bitpress-background.png'))
         self.setFont(pixel_font(19))
         layout = QVBoxLayout(self)
@@ -101,21 +103,19 @@ class ControlsGuide(QDialog):
         layout.setSpacing(18)
         header = QHBoxLayout()
         header.addWidget(logo(42))
-        eyebrow = QLabel(tr('PLAYER / FIELD GUIDE'))
-        eyebrow.setStyleSheet(f'color: {YELLOW};')
-        header.addWidget(eyebrow)
+        title = QLabel(tr('Controls'))
+        title.setObjectName('guideTitle')
+        header.addWidget(title)
         header.addStretch()
         layout.addLayout(header)
-        title = QLabel(tr('Make your move.'))
-        title.setFont(pixel_font(42, True))
-        layout.addWidget(title)
+        layout.addSpacing(6)
         columns = QHBoxLayout()
         columns.setSpacing(36)
         for heading, rows in guide_groups(keymap, mouse_aim):
             group = QVBoxLayout()
             group.setSpacing(16)
-            label = QLabel(heading)
-            label.setStyleSheet(f'color: {YELLOW};')
+            label = QLabel(heading.capitalize())
+            label.setObjectName('guideHeading')
             group.addWidget(label)
             grid = QGridLayout()
             grid.setHorizontalSpacing(18)
@@ -123,7 +123,7 @@ class ControlsGuide(QDialog):
             for row, (key, action) in enumerate(rows):
                 key_label = QLabel(key)
                 key_label.setObjectName('key')
-                key_label.setStyleSheet('background: rgba(255,255,255,30); border-radius: 9px; padding: 6px 10px;')
+                key_label.setStyleSheet('background: rgba(255,255,255,30); border-radius: 15px; padding: 6px 14px; font-weight: bold;')
                 grid.addWidget(key_label, row, 0)
                 action_label = QLabel(action)
                 action_label.setStyleSheet(f'color: {MUTED};')
@@ -137,12 +137,12 @@ class ControlsGuide(QDialog):
                       + ' ' + tr('Inputs release when you switch away.'))
         note.setWordWrap(True)
         note.setFont(pixel_font(17))
-        note.setStyleSheet(f'color: {MUTED}; background: {INK}; padding: 10px;')
+        note.setStyleSheet(f'color: {MUTED}; padding: 4px 0;')
         layout.addWidget(note)
         footer = QHBoxLayout()
         footer.addWidget(QLabel('Esc  ' + tr('Back to game')))
         footer.addStretch()
-        self.resume = QPushButton(tr('Back to game') + '  →')
+        self.resume = QPushButton(tr('Back to game'))
         self.resume.setObjectName('resume')
         self.resume.setDefault(True)
         self.resume.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
@@ -150,7 +150,7 @@ class ControlsGuide(QDialog):
         footer.addWidget(self.resume)
         layout.addLayout(footer)
         for widget in self.findChildren(QLabel) + self.findChildren(QPushButton):
-            if widget not in (title, note):
+            if widget not in (title, note) and widget.objectName() != 'guideHeading':
                 widget.setFont(pixel_font(18))
         # Outfit draws 5 like an S, so key names use the system font.
         for widget in self.findChildren(QLabel, 'key'):

@@ -89,9 +89,9 @@ def main():
             traceback.print_exc()
             sys.exit(1)
         return
-    from chiaki_py import HostRegistration, register_host, Session
-    from chiaki_py.lib import Target
     if request["action"] == "register":
+        from chiaki_py import register_host
+        from chiaki_py.lib import Target
         registration = register(request, register_host, Target.PS5_1)
         sys.stdout.write(registration.model_dump_json())
         return
@@ -101,6 +101,20 @@ def main():
     from .i18n import set_language
     set_language(request.get("language"))
     from .display import show_stream
+
+    def closed():
+        from PyQt6.QtCore import QMetaObject, Qt
+        from PyQt6.QtWidgets import QApplication
+        app = QApplication.instance()
+        if app is not None:
+            QMetaObject.invokeMethod(app, 'quit', Qt.ConnectionType.QueuedConnection)
+    sys.exit(stream(request, lambda line: print(line, flush=True), show_stream, passcodes_from(sys.stdin), closed))
+
+
+def stream(request, say, show, listen, closed, opened=lambda session: None):
+    """A stream from start to end: returns the exit code. `say` takes the lines the app reads,
+    `show` shows the session until it is over, `listen` waits for a login passcode."""
+    from chiaki_py import HostRegistration, Session
     friend = request.get("friend")
     registration = HostRegistration.model_validate(request["registration"])
     # The parent enforces a connection deadline. The marker contains no secrets.
@@ -114,7 +128,7 @@ def main():
             reasons.append(int(reason))
     subscription = session.cp_session.on_session_quit().subscribe(ended)
     passcode = session.cp_session.on_login_pin_requested().subscribe(
-        lambda incorrect: request_passcode(session.cp_session, bool(incorrect)))
+        lambda incorrect: (say('ORBIT_PLAY_LOGIN_PIN:' + ('1' if incorrect else '0')), listen(session.cp_session)))
     diagnostic = RegistrationDiagnostics()
     logger = logging.getLogger('chiaki_py.lib')
     handlers, level, propagate = logger.handlers[:], logger.level, logger.propagate
@@ -124,61 +138,56 @@ def main():
     logger.propagate = False
     logging.disable(logging.NOTSET)
     try:
+        opened(session)
         with session:
-            print("ORBIT_PLAY_CONNECTED", flush=True)
+            say("ORBIT_PLAY_CONNECTED")
             if friend is not None:
-                result = play_on_friends(session, friend, show_stream, preferences, request.get('state_dir'))
+                result = play_on_friends(session, friend, show, preferences, request.get('state_dir'), closed)
             else:
-                result = show_stream(session, preferences, request.get('state_dir'))
+                result = show(session, preferences, request.get('state_dir'))
         if reasons:
-            print("ORBIT_PLAY_QUIT:" + str(reasons[0]), flush=True)
-            sys.exit(2)
-        sys.exit(result)
+            say("ORBIT_PLAY_QUIT:" + str(reasons[0]))
+            return 2
+        return result or 0
     except SessionConnectError as error:
-        print("ORBIT_PLAY_QUIT:" + str(int(error.reason)), flush=True)
-        sys.exit(2)
+        say("ORBIT_PLAY_QUIT:" + str(int(error.reason)))
+        return 2
     finally:
         if diagnostic.reason is not None:
-            print('ORBIT_PLAY_STREAM_REASON:' + format(diagnostic.reason, '08x'), flush=True)
+            say('ORBIT_PLAY_STREAM_REASON:' + format(diagnostic.reason, '08x'))
         logging.disable(disabled)
         logger.handlers[:], logger.level, logger.propagate = handlers, level, propagate
         # Keep the callback subscriptions alive until the session is closed.
         del subscription, passcode
 
 
-def play_on_friends(session, friend, show_stream, preferences, state_dir):
+def play_on_friends(session, friend, show, preferences, state_dir, closed):
     """A friend's PS5: the picture is the console's, and the inputs go to this person's own
     controller there. Being taken out of the PS5 closes the player."""
-    from PyQt6.QtCore import QMetaObject, Qt
-    from PyQt6.QtWidgets import QApplication
     from .friends import Channel, FriendSession
-
-    def closed():
-        app = QApplication.instance()
-        if app is not None:
-            QMetaObject.invokeMethod(app, 'quit', Qt.ConnectionType.QueuedConnection)
     channel = Channel(friend['address'], friend['port'], friend['ticket'], closed).start()
     try:
-        return show_stream(FriendSession(session, channel), preferences, state_dir)
+        return show(FriendSession(session, channel), preferences, state_dir)
     finally:
         channel.stop()
 
 
-_passcodes = None
+def passcodes_from(source):
+    """Waits, once, for the login passcode the parent sends on this stream, and answers the console with it."""
+    waiting = []
 
+    def listen(cp_session):
+        if waiting:
+            return
 
-def request_passcode(cp_session, incorrect):
-    """Ask the parent for the profile's login passcode and answer the console with it."""
-    global _passcodes
-    print('ORBIT_PLAY_LOGIN_PIN:' + ('1' if incorrect else '0'), flush=True)
-    if _passcodes is None:
         def read():
-            for line in sys.stdin:
+            for line in source:
                 match = re.fullmatch(r'LOGIN_PIN:([0-9]{4})', line.strip())
                 if match:
                     cp_session.set_login_pin(match[1])
-        _passcodes = threading.Thread(target=read, daemon=True)
-        _passcodes.start()
+        waiting.append(threading.Thread(target=read, daemon=True))
+        waiting[0].start()
+    return listen
 
 
 def run():

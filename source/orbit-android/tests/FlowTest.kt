@@ -114,6 +114,8 @@ fun main(args: Array<String>)
 	val folder = java.io.File(System.getProperty("ps5")); java.io.File(folder, "screen").renameTo(java.io.File(folder, "screen-off")); java.io.File(folder, "screen-cut").createNewFile()
 	waitFor("o PS5 libera o Uso Remoto") { try { owner.request("GET", "/v1/session"); true } catch(e: OrbitException) { false } }
 	waitFor("e o controle continua, de outro tipo") { farPad.pad == RoomChannel.Pad.LIVE && java.io.File(folder, "pad-0").readText().startsWith("1 ") }
+	fun kind(vararg b: Int) = RoomScreen.isHevc(ByteArray(b.size) { b[it].toByte() })
+	check(kind(0, 0, 0, 1, 0x40, 1) == true && kind(0, 0, 1, 0x26, 1) == true && kind(0, 0, 0, 1, 0x67, 0x42) == false && kind(0, 0, 0, 1, 0x65, 0x88) == false && kind(0, 0, 0, 1, 0x41, 1) == null && kind(0, 0) == null); println("ok  HEVC e H.264 reconhecidos")
 	check(Updates.newer("0.9.1", "0.9.0") && Updates.newer("0.10.0", "0.9.9") && Updates.newer("0.9.0", "0.9.0-beta1") && !Updates.newer("0.9.0", "0.9.0") && !Updates.newer("x", "0.9.0")); println("ok  comparação de versões")
 	val farLease = OrbitLease(far, null); farLease.open()
 	waitFor("Uso Remoto aberto durante a transmissão") { remotePlay() }

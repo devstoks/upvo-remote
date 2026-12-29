@@ -350,6 +350,72 @@ class RoomTests(unittest.TestCase):
         owner = self.unlock()
         self.until(lambda: self.request('GET', '/v1/session', owner)[0] == 200, 6)
 
+    def test_a_better_picture_is_the_owners_choice(self):
+        """High and Best ask the PS5 for more, as HEVC; an older app brings H.264 back for everyone,
+        and Automatic is what it always was."""
+        def record(kind, data):
+            return kind + struct.pack('>I', len(data)) + data
+        root = Path(self.temp.name)
+        (root / 'screen').write_bytes(record(b'H', b'\0\0\0\1\x67set') + b''.join(
+            record(b'V', b'\0\0\0\1' + (b'\x65' if n % 30 == 0 else b'\x41') + bytes(300)) for n in range(60)))
+        (root / 'screen-hevc').write_bytes(record(b'H', b'\0\0\0\1\x40\1vps\0\0\1\x42\1sps') + b''.join(
+            record(b'V', b'\0\0\0\1' + (b'\x26\1' if n % 30 == 0 else b'\x02\1') + bytes(300)) for n in range(60)))
+        asked = lambda: (root / 'asked').read_text().split('\n')[:-1] if (root / 'asked').exists() else []
+        token = self.unlock()
+        room = lambda: self.request('GET', '/v1/room', token)[1]
+        order = lambda what: self.request('POST', '/v1/room/' + what, token)[0]
+
+        def watch(ticket, extra=''):
+            made = socket.create_connection(('127.0.0.1', PORT), timeout=5)
+            self.addCleanup(made.close)
+            made.sendall(f'POST /v1/room/watch HTTP/1.1\r\nHost: x\r\nX-Orbit-Play-Client: 1\r\n{extra}Authorization: Bearer {ticket}\r\n\r\n'.encode())
+            stream = made.makefile('rb')
+            while stream.readline() not in (b'\r\n', b''):
+                pass
+            return stream
+
+        def whole(stream):
+            """The first whole picture there is."""
+            for _ in range(400):
+                head = stream.read(5)
+                data = stream.read(struct.unpack('>I', head[1:])[0])
+                if head[:1] == b'V' and data[0]:
+                    return data[5]
+            self.fail('no whole picture')
+        hevc = 'X-Upvo-Video: hevc\r\n'
+        ana, _ = self.inside('Ana')
+        first = watch(ana, hevc)
+        self.assertEqual(whole(first), 0x65)
+        self.assertEqual((asked()[0], room()['quality'], room()['kbps'], room()['hevc']), ('3000 720 h264', 0, 3000, False))
+        self.assertEqual((order('quality-3'), order('quality-x')), (409, 409))
+        self.assertEqual(order('quality-1'), 200)
+        self.until(lambda: asked()[-1] == '6000 720 hevc', 8)
+        self.until(lambda: whole(first) == 0x26, 5)
+        self.assertEqual((room()['quality'], room()['height'], room()['hevc']), (1, 720, True))
+        # Somebody with an app that can't show it.
+        bia, _ = self.inside('Bia')
+        second = watch(bia)
+        self.assertEqual(whole(second), 0x65)
+        self.assertEqual(asked()[-1], '6000 720 h264')
+        self.until(lambda: whole(first) == 0x65, 5)
+        self.assertEqual(self.page('/friends/quality-2', 'POST')[0], 200)
+        self.until(lambda: asked()[-1] == '10000 1080 h264', 8)
+        self.assertEqual((root / 'orbit-play/screen-quality' if (root / 'orbit-play/screen-quality').exists() else next(root.rglob('screen-quality'))).read_text(), '0 2 0\n')
+        self.assertEqual(order('quality-0'), 200)
+        self.until(lambda: asked()[-1] == '3000 720 h264', 8)
+
+    def test_hevc_that_does_not_come_is_given_up(self):
+        (Path(self.temp.name) / 'screen').write_bytes(b'H' + struct.pack('>I', 8) + b'\0\0\0\1\x67set' + b'V' + struct.pack('>I', 105) + b'\0\0\0\1\x65' + bytes(100))
+        token = self.unlock()
+        ticket, _ = self.inside()
+        self.assertEqual(self.request('POST', '/v1/room/quality-2', token)[0], 200)
+        made = socket.create_connection(('127.0.0.1', PORT), timeout=5)
+        self.addCleanup(made.close)
+        made.sendall(f'POST /v1/room/watch HTTP/1.1\r\nHost: x\r\nX-Orbit-Play-Client: 1\r\nX-Upvo-Video: hevc\r\nAuthorization: Bearer {ticket}\r\n\r\n'.encode())
+        asked = Path(self.temp.name) / 'asked'
+        self.until(lambda: asked.exists() and asked.read_text().endswith('10000 1080 h264\n'), 10)
+        self.until(lambda: self.request('GET', '/v1/room', token)[1]['picture'] == 2, 5)
+
     def test_the_owner_turns_the_screen_off(self):
         self.screen()
         ticket, _ = self.inside()

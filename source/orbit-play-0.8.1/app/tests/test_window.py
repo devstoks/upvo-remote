@@ -104,6 +104,8 @@ class WindowTests(unittest.TestCase):
         self.click(home.play)
         self.assertEqual(self.sent[-1][0], 'play')
         self.state(stage='playing', busy=True, cancellable=True)
+        self.assertEqual(self.window.screen, 'stage')           # it opened by itself
+        self.window.open('home')
         self.assertEqual(home.play.text(), 'Stop playing')
         self.click(home.play)
         self.assertEqual(self.sent[-1][0], 'stop')
@@ -292,15 +294,14 @@ class WindowTests(unittest.TestCase):
                 return lambda *values: self.append((name, *values))
         pressed = self.service.visit.keys = Pressed()
         friend = {**self.service.snapshot()['friend'], 'stage': 'in', 'connected': True, 'pad': 'live', 'chosen': 'pad'}
-        self.window.open('friends')
         self.state(friend=friend)
-        page = self.window.pages['friends']
+        page = self.window.pages['stage']
         QTest.keyPress(self.window, Qt.Key.Key_Return)
         self.assertEqual(pressed[-1], ('press_cross',))
         QTest.keyRelease(self.window, Qt.Key.Key_Return)
         self.assertEqual(pressed[-1], ('release_cross',))
         QTest.keyClick(self.window, Qt.Key.Key_Escape)  # a button there, not a way out of here
-        self.assertEqual(self.window.screen, 'friends')
+        self.assertEqual(self.window.screen, 'stage')
         self.assertIn(('press_circle',), pressed)
         QTest.keyPress(self.window, Qt.Key.Key_Return)
         self.window.open('home')
@@ -323,18 +324,33 @@ class WindowTests(unittest.TestCase):
 
     def test_coming_in_asks_for_the_screen_or_the_controller_alone(self):
         friend = {**self.service.snapshot()['friend'], 'stage': 'in', 'connected': True, 'pad': 'live'}
-        self.window.open('friends')
-        page = self.window.pages['friends']
         self.state(friend=friend)
+        self.assertEqual(self.window.screen, 'stage')           # opened by itself
+        page = self.window.pages['stage']
         self.assertTrue(page.see.isVisible() and page.only.isVisible())
-        self.assertFalse(page.picture.isVisible())
         self.click(page.only)
         self.assertEqual(self.sent[-1][0], 'friend_pad')
         self.click(page.see)
         self.assertEqual(self.sent[-1][0], 'friend_picture')
         self.state(friend={**friend, 'chosen': 'pad'})
-        self.assertFalse(page.see.isVisible())
-        self.assertEqual(page.picture.text(), 'See the screen')
+        self.assertFalse(page.only.isVisible())
+        self.assertEqual(page.see.text(), 'Turn the screen on')
+        self.click(page.leave)
+        self.assertEqual(self.sent[-1][0], 'friend_leave')
+        self.state(friend={**friend, 'stage': 'out'})
+        self.assertEqual(self.window.screen, 'home')
+        self.assertFalse(self.window.nav['stage'].isVisible())
+
+    def test_the_owner_chooses_the_quality_for_everyone(self):
+        picture = {'quality': 0, 'kbps': 3000, 'height': 720, 'hevc': False, 'live': False}
+        self.window.open('friends')
+        page = self.window.pages['friends']
+        self.state(stage='ready', room=self.ROOM)
+        self.assertFalse(page.quality_box.isVisible())          # an older helper has no choice of it
+        self.state(stage='ready', room={**self.ROOM, 'picture': picture})
+        self.click(page.quality.buttons[2])
+        self.assertEqual(self.sent[-1], ('room_quality', {'quality': 2}))
+        self.assertIn('1080p', page.quality_words.text())
 
     def test_updates_are_one_button(self):
         self.window.open('settings')
@@ -374,6 +390,11 @@ class WindowTests(unittest.TestCase):
                 self.window.open(screen)
                 self.app.processEvents()
                 area = self.window.stack.currentWidget()
+                if screen == 'stage':
+                    room = self.window.width() - area.minimumSizeHint().width() - self.window.rail.width() - 64
+                    if room < 0:
+                        wide.append((code, screen, -room))
+                    continue
                 if area.widget().width() > area.viewport().width() + 1:
                     wide.append((code, screen, area.widget().width() - area.viewport().width()))
         self.assertEqual(wide, [])

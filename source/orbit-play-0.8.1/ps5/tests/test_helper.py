@@ -1206,7 +1206,7 @@ class HelperTests(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertIn("action='/away-code'",body)
         self.assertIn('Get a code',body)
-        self.assertIn('Console setup →<br>Not at home? Set up from anywhere',body,'the app\'s own label')
+        self.assertIn('My PS5 →<br>Not at home? Set up from anywhere',body,'the app\'s own label')
         self.assertIn(self.code,body,'the trust code is on the same screen')
         self.assertNotIn('ABCD-EFGH',body)
 
