@@ -51,8 +51,10 @@ static int port_fd = -1;
 static const struct { int kbps, height; } levels[] = {{10000, 1080}, {6000, 720}, {3000, 720}, {2000, 720}, {1300, 720}, {900, 720}};
 #define LEVELS (int)(sizeof levels / sizeof *levels)
 #define USUAL 2                 /* the level any connection is expected to take: where QUALITY_AUTO begins */
-static const int begins_at[QUALITIES] = {USUAL, 1, 0};
+static const int begins_at[QUALITIES] = {USUAL, 1, 0, 4};
 static int level = -1, lowered, quality;
+/* The least is a smaller picture as well: 540 lines look cleaner than 720 with so little to draw them. */
+static int height_of(int at) { return quality == QUALITY_LEAST ? 540 : levels[at].height; }
 /* The better ones are HEVC, which shows more with as much, unless a viewer can't take it. */
 static bool hevc_now, no_hevc;
 static double pressed_since, pressed_at, calm_since, received_since; static bool pressed; static size_t received;
@@ -173,7 +175,7 @@ struct relay_ask relay_wanted(void) {
     read_level();
     hevc_now = level < USUAL && !no_hevc;
     for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && !viewers[i].hevc) hevc_now = false;
-    struct relay_ask ask = {levels[level].kbps, levels[level].height * 16 / 9, levels[level].height, hevc_now};
+    struct relay_ask ask = {levels[level].kbps, height_of(level) * 16 / 9, height_of(level), hevc_now};
     pthread_mutex_unlock(&lock);
     if (ask.kbps != levels[USUAL].kbps) relay_log(ask.hevc ? "screen: asking for HEVC, kbps" : "screen: asking for H.264, kbps", ask.kbps);
     return ask;
@@ -181,7 +183,7 @@ struct relay_ask relay_wanted(void) {
 int relay_quality(void) { pthread_mutex_lock(&lock); read_level(); int chosen = quality; pthread_mutex_unlock(&lock); return chosen; }
 void relay_picture(int *kbps, int *height, bool *hevc) {
     pthread_mutex_lock(&lock); read_level();
-    *kbps = levels[level].kbps; *height = levels[level].height; *hevc = hevc_now;
+    *kbps = levels[level].kbps; *height = height_of(level); *hevc = hevc_now;
     pthread_mutex_unlock(&lock);
 }
 double relay_pressure(void) { pthread_mutex_lock(&lock); double part = pressed ? .1 : 0; pthread_mutex_unlock(&lock); return part; }
@@ -195,10 +197,10 @@ bool relay_choose(int chosen) {
     if (chosen < 0 || chosen >= QUALITIES) return false;
     pthread_mutex_lock(&lock);
     read_level();
-    int before = level;
+    int before = level, lines = height_of(level);
     /* Chosen again, it is tried again from the top. */
     quality = chosen; level = begins_at[chosen]; lowered = 0; no_hevc = false;
-    if (running && level != before) again = true;
+    if (running && (level != before || height_of(level) != lines)) again = true;
     int now_at = level;
     pthread_mutex_unlock(&lock);
     save_level(now_at);

@@ -33,8 +33,8 @@ o vídeo (60 quadros; H.264 em 720p a 3 Mbps, ou HEVC quando o dono pede mais) e
 - Se o PS5 não aceitar a conexão dele mesmo, o app cai para a imagem direta, que é uma pessoa por vez.
 
 ## Limites
-- Cada pessoa de longe vendo a tela usa uns 4 Mbps de **envio** da internet do dono: três amigos, uns 12 Mbps. Na qualidade Alta são uns 7 por pessoa e, na Máxima, uns 11.
-- `POST /v1/room/quality-0|1|2` (dono) escolhe Automática, Alta (6000 kbps, 720p) ou Máxima (10000 kbps, 1080p). O aparelho que abre HEVC manda `X-Upvo-Video: hevc`; se alguém não mandar, todos recebem H.264.
+- Cada pessoa de longe vendo a tela usa uns 4 Mbps de **envio** da internet do dono: três amigos, uns 12 Mbps. Na qualidade Mínima são uns 2 por pessoa, na Alta uns 7 e, na Excelente, uns 11.
+- `POST /v1/room/quality-0|1|2|3` (dono) escolhe Recomendada (3000 kbps, 720p), Alta (6000 kbps, 720p), Excelente (10000 kbps, 1080p) ou Mínima (1300 kbps, 540p). O aparelho que abre HEVC manda `X-Upvo-Video: hevc`; se alguém não mandar, todos recebem H.264.
 - A imagem e o som vão em UDP, na porta 34179 do auxiliar, com pedaços de sobra (Reed-Solomon) que refazem os perdidos;
   o que ainda faltar é pedido de novo por até 200 ms. Se o UDP não passar, a conexão TCP carrega a tela como antes.
 - Quando a conexão de pelo menos metade de quem vê enche, o auxiliar avisa o PS5. Se não bastar, a tela reabre com

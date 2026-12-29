@@ -15,7 +15,7 @@ from unittest.mock import Mock, patch
 from orbit_play import __version__
 from orbit_play.helper import FlowError, lan_address
 from orbit_play.service import Service, identity
-from orbit_play.settings import defaults
+from orbit_play.settings import defaults, validate
 from orbit_play.storage import Store
 
 
@@ -1192,6 +1192,24 @@ class ServiceTests(unittest.TestCase):
         self.service.forget({})
         self.assertEqual(Service(self.store).snapshot()["settings"],defaults()|prefs)
         self.assertNotIn("token",self.store.load())
+
+    def test_a_quality_from_the_hub_begins_the_stream_again(self):
+        from orbit_play.service import OWN_QUALITIES
+        with self.service.lock:
+            self.service.busy = True
+            self.service.state['stage'] = 'playing'
+        self.service.start('own_quality', {'quality': 'high'})
+        self.assertEqual((self.service.preferences['resolution'], self.service.preferences['bitrate'], self.service.preferences['codec']), (1080, 20000, 'hevc'))
+        self.assertTrue(self.service.switching and self.service.cancel.is_set())
+        self.service.switching = False
+        self.service.cancel.clear()
+        self.service.start('own_quality', {'quality': 'high'})          # the same: nothing to begin again
+        self.assertFalse(self.service.switching or self.service.cancel.is_set())
+        with self.assertRaises(FlowError):
+            self.service.start('own_quality', {'quality': 'other'})
+        for values in OWN_QUALITIES.values():
+            validate(values)
+        self.service.busy = False
 
     def test_invalid_settings_do_not_write(self):
         for prefs in [{"resolution":True},{"fps":24},{"bitrate":50001},{"reconnect":"yes"},{"command":"unsafe"}]:

@@ -311,7 +311,7 @@ def make_guest(store, owner):
                         why[0] = line.split(':')[1] if line.split(':')[1] in SCREEN_REASONS else 'connection'
             reader = threading.Thread(target=read, daemon=True)
             try:
-                process.stdin.write(json.dumps({'action': 'watch', 'settings': settings, 'language': i18n.language(), 'sharp': owner.view['sharp'],
+                process.stdin.write(json.dumps({'action': 'watch', 'settings': settings, 'language': i18n.language(), 'sharp': owner.view['sharp'], 'light': owner.view['light'],
                                                 'friend': {'address': address, 'port': port, 'ticket': self.ticket}}) + '\n')
                 process.stdin.flush()
                 reader.start()
@@ -773,7 +773,7 @@ class Room:
         self.viewers = room['viewers'] if type(room.get('viewers')) is int else 0
         self.people, self.available = people, True
         numbers = {key: room[key] for key in ('quality', 'kbps', 'height') if type(room.get(key)) is int}
-        self.picture = dict(numbers, hevc=room.get('hevc') is True, live=room.get('picture') == 2) if len(numbers) == 3 and 0 <= numbers['quality'] < 3 else None
+        self.picture = dict(numbers, hevc=room.get('hevc') is True, live=room.get('picture') == 2) if len(numbers) == 3 and 0 <= numbers['quality'] < 4 else None
 
     def watch(self):
         while not self.service.updates_stop.is_set():
@@ -791,7 +791,7 @@ class Room:
                 raise FlowError('action', tr('Unknown action.'))
             threading.Thread(target=self._order, args=(number, order), daemon=True).start()
         elif action == 'room_quality':
-            if values.get('quality') not in (0, 1, 2):
+            if values.get('quality') not in (0, 1, 2, 3):
                 raise FlowError('action', tr('Unknown action.'))
             threading.Thread(target=self._post, args=(f"quality-{int(values['quality'])}",), daemon=True).start()
         elif action == 'room_screen':

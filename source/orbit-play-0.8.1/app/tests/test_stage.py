@@ -10,9 +10,10 @@ from unittest import mock
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 try:
     import av
-    from PyQt6.QtCore import QCoreApplication, QEvent, Qt
-    from PyQt6.QtGui import QKeyEvent
-    from PyQt6.QtWidgets import QApplication
+    from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, QPointF, Qt
+    from PyQt6.QtGui import QKeyEvent, QMouseEvent
+    from PyQt6.QtWidgets import QAbstractButton, QApplication
+    from orbit_play.stage import ask_quality
 except ImportError:
     av = None
 from orbit_play import i18n
@@ -46,6 +47,14 @@ def moving(encoder='libx264', size='1280x720', seconds=2, kbps=6000):
                 header, data = header or data[:at], data[at:]
             out.append(record(b'V', data))
     return record(b'I', struct.pack('>IB', 48000, 2)) + record(b'H', header) + b''.join(out)
+
+
+def mouse(page, kind, at, button=Qt.MouseButton.NoButton):
+    QCoreApplication.sendEvent(page, QMouseEvent(kind, QPointF(at), QPointF(page.mapToGlobal(at)), button, button, Qt.KeyboardModifier.NoModifier))
+
+
+def press(page, at):
+    mouse(page, QEvent.Type.MouseButtonPress, at, Qt.MouseButton.LeftButton)
 
 
 @unittest.skipUnless(av and HELPER.is_file(), 'needs PyAV and make test in ps5/')
@@ -127,9 +136,22 @@ class StageTests(unittest.TestCase):
         self.assertEqual(stage.size(), self.window.size())
         count = stage.player.count
         self.until(lambda: stage.player.count > count + 20)
+        # Only a small button stays over the game: moving the mouse opens nothing, and it opens the hub.
+        self.assertTrue(page.opener.isVisible() and not page.hub.isVisible())
+        mouse(page, QEvent.Type.MouseMove, QPoint(200, 300))
+        self.assertFalse(page.hub.isVisible())
+        page.opener.click()
+        self.assertTrue(page.hub.isVisible())
+        self.assertFalse(page.hub.geometry().intersects(page.opener.geometry()))
+        press(page, page.rect().center())                       # elsewhere: it closes, and the game gets no click
+        self.assertFalse(page.hub.isVisible())
+        self.assertNotIn('4000', self.buttons())
+        page.opener.click()
         page.tuck_away()
+        self.assertFalse(page.hub.isVisible())
+        page.opener.click()
         page.wide.click()
-        self.until(lambda: not self.window.isFullScreen() and self.window.rail.isVisible() and page.hub.isVisible())
+        self.until(lambda: not self.window.isFullScreen() and self.window.rail.isVisible() and page.hub.isVisible() and not page.opener.isVisible())
         # Another page and back: the same picture goes on, and keys type there instead.
         player = stage.player
         self.window.open('friends')
@@ -183,6 +205,19 @@ class StageTests(unittest.TestCase):
         count = self.window.stage.player.count
         self.until(lambda: self.window.stage.player.count > count + 30)
         self.assertTrue(self.window.stage.player.decoder.sharp)
+
+    def test_a_lighter_picture_on_this_computer_only(self):
+        self.see()
+        player = self.window.stage.player
+        ask_quality(self.window)
+        next(made for made in self.window.sheet.findChildren(QAbstractButton) if made.text() == 'Light').click()
+        self.until(lambda: player.screen.frame.height() == 540)
+        self.assertEqual((player.screen.frame.width(), self.batata.view['light'], self.batata.view['sharp']), (960, True, False))
+        self.stoks.room.look()
+        self.assertEqual(self.stoks.room.picture['height'], 720)        # the PS5 goes on as it was
+        next(made for made in self.window.sheet.findChildren(QAbstractButton) if made.text() == 'Same as the PS5').click()
+        self.until(lambda: player.screen.frame.height() == 720)
+        self.window.sheet.close()
 
     def test_closing_the_app_with_the_screen_open(self):
         self.see()

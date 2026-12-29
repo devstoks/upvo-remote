@@ -109,6 +109,14 @@ def saved_consoles(value):
     return consoles
 
 
+# What the hub offers for a stream of one's own; Settings → Picture has every number apart.
+OWN_QUALITIES = {
+    'least': {'resolution': 540, 'bitrate': 4000, 'codec': 'h264'},
+    'usual': {'resolution': 720, 'bitrate': 10000, 'codec': 'h264'},
+    'high': {'resolution': 1080, 'bitrate': 20000, 'codec': 'hevc'},
+    'best': {'resolution': 1080, 'bitrate': 50000, 'codec': 'hevc'}}
+
+
 class Service:
     def __init__(self, store, helper_factory=Helper, latest_release=updates.fetch_latest,
                  open_url=webbrowser.open, clock=time.time, link_node=None):
@@ -191,7 +199,7 @@ class Service:
         # What the person chose for it. Controls come back on with every new game.
         kept = self.saved.get('player_view')
         kept = kept if isinstance(kept, dict) else {}
-        self.view = {'apart': kept.get('apart') is True, 'sharp': kept.get('sharp') is True, 'controls': True}
+        self.view = {'apart': kept.get('apart') is True, 'sharp': kept.get('sharp') is True, 'light': kept.get('light') is True, 'controls': True}
 
     def _save(self):
         with self.save_lock:
@@ -278,7 +286,7 @@ class Service:
                 self.state['stage'] = 'pair'
 
     def start(self, action, values):
-        if action in ('passcode', 'update_check', 'update_look', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'language', 'player_view'):
+        if action in ('passcode', 'update_check', 'update_look', 'open_update', 'controller_open', 'controller_close', 'controller_rumble', 'language', 'player_view', 'own_quality'):
             # These answer or configure the running app, so they never wait for it.
             getattr(self, action)(values)
             return
@@ -343,7 +351,7 @@ class Service:
             raise FlowError('action', tr('Unknown action.'))
         moved = values.get('apart', self.view['apart']) != self.view['apart']
         self.view.update(values)
-        self.saved['player_view'] = {key: self.view[key] for key in ('apart', 'sharp')}
+        self.saved['player_view'] = {key: self.view[key] for key in ('apart', 'sharp', 'light')}
         self._save()
         if moved:
             with self.lock:
@@ -352,6 +360,20 @@ class Service:
                 if playing:
                     self.cancel.set()
             self.visit.move_picture()
+
+    def own_quality(self, values):
+        """The picture of this computer's own stream: one of OWN_QUALITIES. An open stream begins again with it."""
+        chosen = OWN_QUALITIES.get(values.get('quality'))
+        if chosen is None:
+            raise FlowError('action', tr('Unknown action.'))
+        with self.lock:
+            changed = any(self.preferences[key] != value for key, value in chosen.items())
+            self.preferences = validate(dict(self.preferences, **chosen))
+            self.saved['settings'] = self.preferences
+            if changed and self.busy and self.state['stage'] == 'playing':
+                self.switching = True
+                self.cancel.set()
+        self._save()
 
     def make_player(self):
         if self.inner is not None and not self.view['apart']:

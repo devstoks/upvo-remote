@@ -387,7 +387,7 @@ class RoomTests(unittest.TestCase):
         first = watch(ana, hevc)
         self.assertEqual(whole(first), 0x65)
         self.assertEqual((asked()[0], room()['quality'], room()['kbps'], room()['hevc']), ('3000 720 h264', 0, 3000, False))
-        self.assertEqual((order('quality-3'), order('quality-x')), (409, 409))
+        self.assertEqual((order('quality-4'), order('quality-x')), (409, 409))
         self.assertEqual(order('quality-1'), 200)
         self.until(lambda: asked()[-1] == '6000 720 hevc', 8)
         self.until(lambda: whole(first) == 0x26, 5)
@@ -401,6 +401,9 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(self.page('/friends/quality-2', 'POST')[0], 200)
         self.until(lambda: asked()[-1] == '10000 1080 h264', 8)
         self.assertEqual((root / 'orbit-play/screen-quality' if (root / 'orbit-play/screen-quality').exists() else next(root.rglob('screen-quality'))).read_text(), '0 2 0\n')
+        self.assertEqual(order('quality-3'), 200)               # the least: a smaller picture too
+        self.until(lambda: asked()[-1] == '1300 540 h264', 8)
+        self.assertEqual((room()['quality'], room()['height'], room()['kbps']), (3, 540, 1300))
         self.assertEqual(order('quality-0'), 200)
         self.until(lambda: asked()[-1] == '3000 720 h264', 8)
 

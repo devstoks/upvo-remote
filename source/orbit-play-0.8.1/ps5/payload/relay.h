@@ -16,7 +16,7 @@ enum { RELAY_OK, RELAY_BUSY, RELAY_SETUP, RELAY_PASSCODE, RELAY_PAIRING, RELAY_C
 int  relay_watch(int fd, int id, bool datagrams, bool hevc);
 /* What the owner chose for everyone's picture: as much as any connection takes, or more. A lower
  * one is used while the connections here can't take it. */
-enum { QUALITY_AUTO, QUALITY_HIGH, QUALITY_BEST, QUALITIES };
+enum { QUALITY_AUTO, QUALITY_HIGH, QUALITY_BEST, QUALITY_LEAST, QUALITIES };
 int  relay_quality(void);
 bool relay_choose(int quality);
 /* The picture as it is now. */

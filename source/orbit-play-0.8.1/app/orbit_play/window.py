@@ -424,7 +424,7 @@ class FriendsPage(Page):
         quality.addWidget(frame('rule'))
         quality.addSpacing(6)
         quality.addWidget(text(tr('Picture quality for everyone')))
-        self.quality = Segments([(n, tr(name)) for n, name in enumerate(QUALITIES)], tr('Picture quality'))
+        self.quality = Segments([(n, tr(name)) for n, name in QUALITIES.items()], tr('Picture quality'))
         self.quality.group.buttonClicked.connect(lambda *_: self.choose_quality())
         quality.addWidget(self.quality)
         self.quality_words = text('', 'small')

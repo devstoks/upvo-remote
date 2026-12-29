@@ -854,7 +854,9 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
     }
     if (!count) snprintf(list, room, "<div class='box'><p class='away-help'>%s</p></div>", T("Nobody is here yet. When a friend asks to join, their name appears here."));
     if (screen_shared) {
-        const char *const names[] = {T("Automatic"), T("High"), T("Best")}; int now_is = relay_quality(), next = (now_is + 1) % QUALITIES;
+        /* From the least to the best, and around. */
+        const char *const names[] = {T("Recommended"), T("High"), T("Excellent"), T("Minimum")}; static const int after[] = {QUALITY_HIGH, QUALITY_BEST, QUALITY_LEAST, QUALITY_AUTO};
+        int now_is = relay_quality(), next = after[now_is];
         size_t at = strlen(list);
         snprintf(list + at, room - at, "<div class='person'><p class='who'>%s %s</p><form method='post' action='/friends/quality-%d'><button class='quiet' type='submit'>%s %s</button></form></div>",
                  T("Picture quality:"), names[now_is], next, T("Change to:"), names[next]);

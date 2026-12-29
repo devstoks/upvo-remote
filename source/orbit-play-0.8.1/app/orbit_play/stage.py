@@ -1,17 +1,26 @@
 """Where a game is played inside Upvo remote's window: the picture, and the hub with everything about it."""
-from PyQt6.QtCore import QEvent, QPoint, QSize, Qt, QTimer
-from PyQt6.QtGui import QCursor
+from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QColor, QCursor, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QApplication, QStackedLayout, QToolButton, QWidget
 
 from .i18n import N_, tr
 from .inputs import COMMANDS, InputState, bindings
-from .widgets import Segments, SwitchRow, button, column, frame, icon, rename, row, text
+from .service import OWN_QUALITIES
+from .widgets import ASSETS, Segments, button, column, frame, icon, rename, row, text
 
-QUALITIES = (N_('Automatic'), N_('High'), N_('Best'))
-QUALITY_WORDS = (
-    N_('What works on nearly any connection: 720p, about 4 Mbps of your upload for each friend.'),
-    N_('A cleaner picture in fast scenes: about 7 Mbps of your upload for each friend.'),
-    N_('1080p: about 11 Mbps of your upload for each friend. For good connections on both sides.'))
+# By the number the PS5's helper knows each by, and in the order they are shown, least first.
+QUALITIES = {3: N_('Minimum'), 0: N_('Recommended'), 1: N_('High'), 2: N_('Excellent')}
+QUALITY_WORDS = {
+    3: N_('540p, about 2 Mbps of your upload for each friend. For slow connections.'),
+    0: N_('What works on nearly any connection: 720p, about 4 Mbps of your upload for each friend.'),
+    1: N_('A cleaner picture in fast scenes: about 7 Mbps of your upload for each friend.'),
+    2: N_('1080p: about 11 Mbps of your upload for each friend. For good connections on both sides.')}
+# The same for a stream of one's own (service.OWN_QUALITIES).
+OWN = (('least', N_('Minimum'), N_('540p at 4 Mbps. For slow connections.')), ('usual', N_('Recommended'), N_('720p at 10 Mbps.')),
+       ('high', N_('High'), N_('1080p at 20 Mbps, in HEVC.')), ('best', N_('Excellent'), N_('1080p at 50 Mbps, in HEVC. For a cable or good Wi-Fi at home.')))
+# What each person sees on their own computer, whatever comes from the PS5.
+LOOKS = (('light', N_('Light'), N_('540p at 30 fps on your screen. For a computer that stutters.')), ('same', N_('Same as the PS5'), N_('The picture as it comes.')),
+         ('sharp', N_('Sharper'), N_('Brings out the edges, so it looks less soft on a large screen. Uses a little more of your computer.')))
 
 
 class HubButton(QToolButton):
@@ -43,6 +52,29 @@ class HubButton(QToolButton):
         self.setIcon(self.pictures[on is False])
         self.setEnabled(enabled)
         rename(self, 'hub' if on is None else 'hubOn' if on else 'hubOff')
+
+
+class Opener(QToolButton):
+    """The small Upvo button over a full-screen game, as on the phone: the hub is behind it."""
+
+    def __init__(self, parent):
+        super().__init__(parent)
+        self.setFixedSize(46, 46)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setToolTip(tr('Show the options'))
+        self.setAccessibleName(tr('Show the options'))
+        self.mark = QPixmap(str(ASSETS / 'brand/orbit-mark.png'))
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setOpacity(1 if self.underMouse() or self.isDown() else .45)      # there, and out of the way
+        painter.setPen(QPen(QColor(255, 255, 255, 64), 1))
+        painter.setBrush(QColor(11, 6, 22, 179))
+        painter.drawEllipse(QRectF(self.rect()).adjusted(1, 1, -1, -1))
+        size = self.mark.size().scaled(24, 24, Qt.AspectRatioMode.KeepAspectRatio)
+        painter.drawPixmap(QRectF((46 - size.width()) / 2, (46 - size.height()) / 2, size.width(), size.height()), self.mark, QRectF(self.mark.rect()))
 
 
 class Bar:
@@ -176,7 +208,7 @@ class Stage(QWidget):
 
 class StagePage(QWidget):
     """The window's page while there is a game, yours or a friend's."""
-    HIDE_MS = 2600
+    HIDE_MS = 6000      # an open hub over a full-screen game goes away by itself
 
     def __init__(self, window):
         super().__init__()
@@ -240,11 +272,13 @@ class StagePage(QWidget):
                 made.clicked.connect(lambda *_, action=action: action())
                 line.addWidget(made)
         self.outer.addWidget(self.hub, 0, Qt.AlignmentFlag.AlignHCenter)
+        self.opener = Opener(self)
+        self.opener.hide()
+        self.opener.clicked.connect(self.toggle_hub)
         self.hiding = QTimer(self)
         self.hiding.setSingleShot(True)
         self.hiding.setInterval(self.HIDE_MS)
         self.hiding.timeout.connect(self.tuck_away)
-        self.pointer = None
 
     # Which game this is
 
@@ -313,7 +347,7 @@ class StagePage(QWidget):
     def ask_quality(self):
         ask_quality(self.window_)
 
-    # Full screen: the picture alone, with the hub over it while the mouse moves
+    # Full screen: the picture alone, with a small button that opens the hub over it
 
     def set_full(self, on):
         if on == self.full:
@@ -325,10 +359,13 @@ class StagePage(QWidget):
         rename(self.box, 'stageFull' if on else 'stage')
         if on:
             self.outer.removeWidget(self.hub)
-            self.hub.raise_()
-            self.come_up()
+            self.hub.hide()
+            self.place_hub()
+            self.opener.show()
+            self.opener.raise_()
         else:
             self.hiding.stop()
+            self.opener.hide()
             self.outer.addWidget(self.hub, 0, Qt.AlignmentFlag.AlignHCenter)
             self.hub.show()
         rename(self.hub, 'hubFloat' if on else 'hubBar')
@@ -338,7 +375,14 @@ class StagePage(QWidget):
 
     def place_hub(self):
         size = self.hub.sizeHint()
-        self.hub.setGeometry((self.width() - size.width()) // 2, self.height() - size.height() - 26, size.width(), size.height())
+        self.hub.setGeometry((self.width() - size.width()) // 2, 64, size.width(), size.height())
+        self.opener.move((self.width() - self.opener.width()) // 2, 10)
+
+    def toggle_hub(self):
+        if self.hub.isVisible():
+            self.hub.hide()
+        else:
+            self.come_up()
 
     def come_up(self):
         self.place_hub()
@@ -373,11 +417,11 @@ class StagePage(QWidget):
 
     def eventFilter(self, target, event):
         kind = event.type()
-        if self.full and kind == QEvent.Type.MouseMove:
-            at = QCursor.pos()
-            if at != self.pointer:
-                self.pointer = QPoint(at)
-                self.come_up()
+        if self.full and kind == QEvent.Type.MouseButtonPress and self.hub.isVisible() and self.window_.sheet is None:
+            at = self.mapFromGlobal(event.globalPosition().toPoint())
+            if not self.hub.geometry().contains(at) and not self.opener.geometry().contains(at):
+                self.hub.hide()     # a click elsewhere closes it, and is not a button in the game
+                return True
         if self.typing is None:
             return False
         if kind in (QEvent.Type.ApplicationDeactivate, QEvent.Type.WindowDeactivate):
@@ -468,10 +512,24 @@ def ask_quality(window):
     owner = room.get('picture') if friend['stage'] == 'out' or friend['own'] else None
     direct = StagePage.kind(state) == 'mine'
     if direct:
-        add(text(tr('This stream is only yours: its resolution and bitrate are under Settings → Picture, and apply to the next one.'), 'soft'))
+        add(text(tr('For the picture that comes from your PS5'), 'heading'))
+        own = Segments([(key, tr(name)) for key, name, _ in OWN], tr('Picture quality'))
+        about = {key: words for key, _, words in OWN}
+        now_is = next((key for key, value in OWN_QUALITIES.items() if all(state['settings'].get(k) == v for k, v in value.items())), None)
+        own.choose(now_is)
+        told = text(tr(about[now_is]) if now_is else tr('Your own numbers, from Settings → Picture.'), 'soft')
+
+        def take():
+            told.setText(tr(about[own.value()]))
+            window.act('own_quality', {'quality': own.value()})
+            sheet.place()
+        own.group.buttonClicked.connect(lambda *_: take())
+        add(own)
+        add(told)
+        add(text(tr('The screen goes away for a few seconds when it changes. If it stutters, choose a lower one.'), 'small'))
     elif owner:
         add(text(tr('For everyone who sees the screen of your PS5'), 'heading'))
-        choice = Segments([(n, tr(name)) for n, name in enumerate(QUALITIES)], tr('Picture quality'))
+        choice = Segments([(n, tr(name)) for n, name in QUALITIES.items()], tr('Picture quality'))
         choice.choose(owner['quality'])
         words = text(tr(QUALITY_WORDS[owner['quality']]), 'soft')
 
@@ -489,16 +547,25 @@ def ask_quality(window):
         add(text(tr('The owner of the PS5 chooses it for everyone, in Upvo remote → Friends on the PS5 or here on their computer.') if friend['stage'] == 'in'
                  else tr('Connect to your PS5 to choose it. An older helper has to be replaced first.'), 'soft'))
     if not direct:
-        sharp = SwitchRow(tr('Bring out the edges'), tr('Only on this computer, and it uses no internet: the picture looks less soft on a large screen.'))
-        sharp.box.setChecked(state['view']['sharp'])
+        add(text(tr('Only on your screen'), 'heading'))
+        look = Segments([(key, tr(name)) for key, name, _ in LOOKS], tr('Only on your screen'))
+        words_ = {key: words for key, _, words in LOOKS}
+        seen = 'light' if state['view']['light'] else 'sharp' if state['view']['sharp'] else 'same'
+        look.choose(seen)
+        note = text(tr(words_[seen]), 'soft')
 
-        def sharpen():
-            on = sharp.box.isChecked()
+        def see():
+            chosen = {'light': look.value() == 'light', 'sharp': look.value() == 'sharp'}
+            note.setText(tr(words_[look.value()]))
             if hasattr(window.stage.player, 'set_sharp'):
-                window.stage.player.set_sharp(on)
-            window.act('player_view', {'sharp': on})
-        sharp.box.clicked.connect(lambda *_: sharpen())
-        add(sharp)
+                window.stage.player.set_sharp(chosen['sharp'])
+                window.stage.player.set_light(chosen['light'])
+            window.act('player_view', chosen)
+            sheet.place()
+        look.group.buttonClicked.connect(lambda *_: see())
+        add(look)
+        add(note)
+        add(text(tr('It changes nothing for the others. The internet used stays the same: the PS5 sends one picture for everybody.'), 'small'))
     line = row()
     line.addWidget(button(tr('Done'), 'solid', sheet.close))
     line.addStretch(1)

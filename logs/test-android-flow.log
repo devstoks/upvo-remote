@@ -1,4 +1,4 @@
-Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=42387 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=36975 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
 Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
 source/orbit-android/overlay/android/app/src/main/java/com/metallic/chiaki/orbit/Updates.kt:38:14: warning: 'constructor URL(String!)' is deprecated. Deprecated in Java
 		val made = URL(address).openConnection() as HttpURLConnection
@@ -6,7 +6,7 @@ source/orbit-android/overlay/android/app/src/main/java/com/metallic/chiaki/orbit
 source/orbit-android/tests/FlowTest.kt:77:47: warning: name shadowed: pin
 	val friendPin = visit().pair(inside) { host, pin, _ -> check(host == ps5); pin }; check(friendPin.length == 8); println("ok  pareamento do amigo")
                                               ^
-Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=42387 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
+Picked up JAVA_TOOL_OPTIONS: -Djavax.net.ssl.trustStore=/etc/ssl/certs/java/cacerts -Djavax.net.ssl.trustStoreType=JKS -Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=36975 -Dhttp.nonProxyHosts=localhost|127.0.0.1|::1|127.*|0.*|::|169.254.*|api.anthropic.com|api-staging.anthropic.com|api-pr-preview.anthropic.com|mcp-proxy.anthropic.com|mcp-proxy-staging.anthropic.com|registry.npmjs.org|jsr.io|npm.jsr.io|pypi.org|files.pythonhosted.org|index.crates.io|proxy.golang.org|host.docker.internal|10.*|172.16.*|172.17.*|172.18.*|172.19.*|172.20.*|172.21.*|172.22.*|172.23.*|172.24.*|172.25.*|172.26.*|172.27.*|172.28.*|172.29.*|172.30.*|172.31.*|192.168.*|100.64.0.0/10|*.svc.cluster.local|*.svc.cluster.local -Djdk.http.auth.tunneling.disabledSchemes= -Djdk.http.auth.proxying.disabledSchemes=
 Picked up _JAVA_OPTIONS: -XX:+UnlockDiagnosticVMOptions -XX:DisableIntrinsic=_base64_encodeBlock,_base64_decodeBlock
 ok  endereço da internet -> address
 ok  código errado -> code
@@ -53,53 +53,53 @@ ok  mesmo amigo de novo, sem outro código
 ok  o próprio PS5 fora de casa continua funcionando depois da visita
 TUDO OK
 --- log do helper
-[1798582626] started 0.10.2 on firmware 14.23
-[1798582627] friends: no code from the server
-[1798582628] trust code: a wrong code was refused
-[1798582628] trust code: a computer was trusted
-[1798582628] trusted computers: a computer was saved
-[1798582628] pairing started (live repair on)
-[1798582629] pairing cancelled (code 0)
-[1798582629] stream started (live repair on, 0 ms)
-[1798582629] stream ended by the computer after 0 s
-[1798582630] stream started (live repair on, 0 ms)
-[1798582641] stream ended by the computer after 11 s
-[1798582642] friends: a code is ready
-[1798582642] friends: from outside, the router opened no port
-[1798582644] friends: number 1 asks to join
-[1798582644] friends: number 1 was refused or removed
-[1798582644] friends: number 2 asks to join
-[1798582644] friends: number 2 was let in
-[1798582645] friends: a friend's controller is ready (number 2, step 0, code 0)
-[1798582645] pairing started (live repair on)
-[1798582645] pairing cancelled (code 0)
-[1798582645] friends: number 2 left
-[1798582645] friends: a friend's controller was removed (number 2, step 0, code 0)
-[1798582646] trust code: a computer was trusted
-[1798582646] trusted computers: a computer was saved
-[1798582647] friends: number 3 asks to join
-[1798582647] friends: number 3 was let in
-[1798582647] friends: a code is ready
-[1798582647] friends: a friend's controller is ready (number 3, step 0, code 0)
-[1798582650] screen: signs in as profile 2 (in front, logged in), Remote Play permission on (step 6, code 0)
-[1798582650] pairing cancelled (code 0)
-[1798582650] screen: signs in as profile 2 (in front, logged in), Remote Play permission on (step 6, code 0)
-[1798582650] screen: live
-[1798582650] screen: first picture, milliseconds after it was wanted (202)
-[1798582650] friends: plays with the screen's own controller now (number 3, step 0, code 0)
-[1798582650] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
-[1798582650] screen: opening it again (1)
-[1798582651] screen: signs in as profile 2 (behind, logged in), Remote Play permission on (step 6, code 0)
-[1798582651] screen: live
-[1798582652] screen: profile 2 is in front on the PS5, the screen uses profile 2
-[1798582654] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
-[1798582654] screen: ended (6)
-[1798582654] friends: a friend's controller is ready (number 3, step 0, code 0)
-[1798582654] stream started (live repair on, 0 ms)
-[1798582654] stream ended by the computer after 0 s
-[1798582657] friends: number 3 was refused or removed
-[1798582657] friends: a friend's controller was removed (number 3, step 0, code 0)
-[1798582658] friends: number 4 asks to join
-[1798582658] friends: a code is ready
-[1798582658] friends: number 4 was let in
-[1798582659] friends: number 4 left
+[1798583874] started 0.11.0 on firmware 14.23
+[1798583874] friends: no code from the server
+[1798583876] trust code: a wrong code was refused
+[1798583876] trust code: a computer was trusted
+[1798583876] trusted computers: a computer was saved
+[1798583876] pairing started (live repair on)
+[1798583876] pairing cancelled (code 0)
+[1798583876] stream started (live repair on, 0 ms)
+[1798583876] stream ended by the computer after 0 s
+[1798583878] stream started (live repair on, 0 ms)
+[1798583889] stream ended by the computer after 11 s
+[1798583890] friends: a code is ready
+[1798583890] friends: from outside, the router opened no port
+[1798583892] friends: number 1 asks to join
+[1798583892] friends: number 1 was refused or removed
+[1798583892] friends: number 2 asks to join
+[1798583892] friends: number 2 was let in
+[1798583892] friends: a friend's controller is ready (number 2, step 0, code 0)
+[1798583893] pairing started (live repair on)
+[1798583893] pairing cancelled (code 0)
+[1798583893] friends: number 2 left
+[1798583893] friends: a friend's controller was removed (number 2, step 0, code 0)
+[1798583893] trust code: a computer was trusted
+[1798583893] trusted computers: a computer was saved
+[1798583894] friends: number 3 asks to join
+[1798583894] friends: number 3 was let in
+[1798583895] friends: a code is ready
+[1798583895] friends: a friend's controller is ready (number 3, step 0, code 0)
+[1798583897] screen: signs in as profile 2 (in front, logged in), Remote Play permission on (step 6, code 0)
+[1798583898] pairing cancelled (code 0)
+[1798583898] screen: signs in as profile 2 (in front, logged in), Remote Play permission on (step 6, code 0)
+[1798583898] screen: live
+[1798583898] screen: first picture, milliseconds after it was wanted (201)
+[1798583898] friends: plays with the screen's own controller now (number 3, step 0, code 0)
+[1798583898] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
+[1798583898] screen: opening it again (1)
+[1798583899] screen: signs in as profile 2 (behind, logged in), Remote Play permission on (step 6, code 0)
+[1798583899] screen: live
+[1798583900] screen: profile 2 is in front on the PS5, the screen uses profile 2
+[1798583902] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
+[1798583902] screen: ended (6)
+[1798583902] friends: a friend's controller is ready (number 3, step 0, code 0)
+[1798583902] stream started (live repair on, 0 ms)
+[1798583902] stream ended by the computer after 0 s
+[1798583905] friends: number 3 was refused or removed
+[1798583905] friends: a friend's controller was removed (number 3, step 0, code 0)
+[1798583906] friends: number 4 asks to join
+[1798583906] friends: number 4 was let in
+[1798583906] friends: a code is ready
+[1798583906] friends: number 4 left

@@ -173,7 +173,7 @@ O PS5 aceita quatro controles: por exemplo, uma pessoa na TV e três a distânci
 | **Qualidade** | Nitidez da imagem. Veja [Qualidade para os amigos](#qualidade-para-os-amigos) |
 | **Ver controles** | Mostra as teclas e os botões |
 | **Abrir em janela** | Passa o jogo para uma janela separada. O app lembra da escolha |
-| **Tela cheia** | O hub some e volta quando você mexe o mouse |
+| **Tela cheia** | Só o jogo, com um botão pequeno no topo que abre o hub |
 | **Sair** | Encerra a transmissão ou sai do PS5 do amigo |
 
 **Meu PS5.** Conecta o app ao seu PS5 em três passos.
@@ -211,11 +211,16 @@ O dono escolhe, e vale para todos: em **Amigos**, no hub ou na página Amigos do
 
 | Opção | Imagem | Envio do dono, por amigo |
 | --- | --- | --- |
-| **Automática** (padrão) | 720p, 3 Mbps | uns 4 Mbps |
+| **Mínima** | 540p, 1,3 Mbps | uns 2 Mbps |
+| **Recomendada** (padrão) | 720p, 3 Mbps | uns 4 Mbps |
 | **Alta** | 720p, 6 Mbps, HEVC | uns 7 Mbps |
-| **Máxima** | 1080p, 10 Mbps, HEVC | uns 11 Mbps |
+| **Excelente** | 1080p, 10 Mbps, HEVC | uns 11 Mbps |
 
-Se a internet não aguentar, a qualidade baixa sozinha. O HEVC só é usado quando todos que estão vendo conseguem abrir. **Realçar os contornos** é de cada computador e não gasta internet.
+Se a internet não aguentar, a qualidade baixa sozinha. O HEVC só é usado quando todos que estão vendo conseguem abrir. 
+
+**Só na sua tela.** Cada pessoa também escolhe, no próprio computador, entre **Leve** (540p a 30 quadros, para computador fraco), **Igual ao PS5** e **Mais nítida**. Isso não muda a imagem dos outros nem o uso de internet: o PS5 manda uma imagem só para todos.
+
+**No seu próprio PS5,** jogando sozinho, o mesmo botão troca a imagem que vem do console, de 540p a 1080p, sem sair do jogo.
 
 **Configurações > Imagem.** Para quando você joga sozinho: resolução, quadros, codec, taxa de bits, formato da imagem, som, vibração e gatilhos. Também tem reconexão automática e desligar o PS5 ao parar.
 
@@ -294,8 +299,9 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |
 | Aparece um jogador que ninguém controla | É o controle que o Uso Remoto cria. A partir da 0.9.5 ele fica com um dos amigos. Atualize o auxiliar do PS5 |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
-| A imagem trava ou perde qualidade | Sozinho, diminua a taxa de bits em **Configurações > Imagem**. Com amigos, volte a qualidade para **Automática**. Cabo ou Wi-Fi de 5 GHz também ajudam |
-| A imagem dos amigos está pixelada | O dono pode escolher **Alta** ou **Máxima** em [Qualidade para os amigos](#qualidade-para-os-amigos), se tiver envio de sobra |
+| A imagem trava ou perde qualidade | Sozinho, diminua a taxa de bits em **Configurações > Imagem**. Com amigos, volte a qualidade para **Recomendada** ou **Mínima**. Cabo ou Wi-Fi de 5 GHz também ajudam |
+| "Uso remoto conectado" fica na tela do jogo | É um aviso do próprio PS5. No console, abra **Configurações > Sistema > Uso remoto** e ligue **Ocultar status de conexão do Uso remoto** |
+| A imagem dos amigos está pixelada | O dono pode escolher **Alta** ou **Excelente** em [Qualidade para os amigos](#qualidade-para-os-amigos), se tiver envio de sobra |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |
 
 Se não resolver, [abra uma issue](https://github.com/devstoks/upvo-remote/issues) com uma foto da página **Registro** do PS5 ou com o arquivo de **Meu PS5 >
@@ -343,7 +349,7 @@ Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [p
 | Controles virtuais dos amigos na mesma rede | Funcionou no mesmo PS5, com um programa de teste |
 | Amigos entrando pelo app, com a tela para todos | Funcionou no mesmo PS5 com um Mac e celulares, na 0.9.1 |
 | Imagem em UDP e qualidade automática, da 0.9.9 | Medidas em rede simulada, com o túnel real, e usadas em partida real entre dois estados |
-| Tela dentro do app e qualidades Alta e Máxima, da 0.10.0 | Testes simulados; falta confirmar no console, no Mac e no Windows |
+| Tela dentro do app e qualidades para os amigos, da 0.10.0 e da 0.11.0 | Testes simulados; falta confirmar no console, no Mac e no Windows |
 | Quatro jogadores e a volta automática da tela | Testes simulados; falta confirmar no console |
 | Windows | O app abre e se conecta ao servidor em PCs reais. A ligação de longe depende da rede de cada um |
 | Outros firmwares | Não testados por este projeto |

@@ -17,6 +17,9 @@ from .inputs import PlayerInputs, PointerHider
 from .settings import validate
 
 
+LIGHT = 540       # lines of the light picture
+
+
 class Screen(QWidget):
     """The latest picture, scaled to the widget, or words in its place."""
 
@@ -60,6 +63,8 @@ class Viewer(QObject):
         self.screen.words = self.opening = tr('Opening the screen…')
         self.speaker.muted = not self.preferences['sound']
         self.sharp = request.get('sharp') is True
+        self.light = request.get('light') is True       # a smaller picture, half as often: for a slow computer
+        self.skipped = False
         self.decoder = self.connection = None
         self.newest, self.told, self.count = None, False, 0      # the latest picture, whether the window knows of it, and how many came
         self.lock, self.stopping, self.closed = threading.Lock(), threading.Event(), False
@@ -109,6 +114,9 @@ class Viewer(QObject):
         if self.decoder is not None:
             self.decoder.sharp = on
 
+    def set_light(self, on):
+        self.light = on
+
     def details(self):
         """The picture's size, its kind, and how many came so far."""
         frame = self.screen.frame
@@ -118,7 +126,12 @@ class Viewer(QObject):
 
     def _picture(self, frame):
         """On the receiving thread: a copy the window can draw, always the latest."""
-        rgb = frame.reformat(format='bgra')
+        if self.light:
+            self.skipped = not self.skipped
+            if self.skipped:
+                return
+        height = min(LIGHT, frame.height) if self.light else frame.height
+        rgb = frame.reformat(width=round(frame.width * height / frame.height / 2) * 2, height=height, format='bgra')
         plane = rgb.planes[0]
         content = bytes(plane)
         image = QImage(content, rgb.width, rgb.height, plane.line_size, QImage.Format.Format_RGB32)
