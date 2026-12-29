@@ -456,6 +456,19 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(self.pad(1)[0], '1')
         self.assertEqual(friends[0].told()[1], 1)
 
+    def test_the_record_is_on_the_tv_for_a_photo(self):
+        viewer, got = self.watch(self.inside('Marcelo')[0]), [(b'', b'')]
+        while got[-1][0] is not None:                           # no screen here
+            got.append(self.piece(viewer))
+        self.until(lambda: 'reason 5' in self.live()[1])
+        status, body = self.page('/log')
+        self.assertEqual(status, 200)
+        self.assertIn('screen: signs in as profile 2 (in front, logged in), Remote Play permission on', body)
+        self.assertLessEqual(body.split('<pre>')[1].split('</pre>')[0].count('\n'), 20)
+        self.assertNotIn(self.code, body.split('<pre>')[1])
+        self.assertNotIn('Marcelo', body)
+        self.assertEqual(self.page('/log', headers={'Host': 'evil'})[0], 403)
+
     def paired_with(self, *profiles):
         """Pairings of the screen from an earlier day, as the helper keeps them."""
         (Path(self.temp.name) / 'screen-key').write_text(''.join(f'{p}-1234567890abcdef 0 0\n' for p in profiles))

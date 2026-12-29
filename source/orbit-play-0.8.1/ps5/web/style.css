@@ -76,3 +76,4 @@ footer .here{background:#873BFF;border-color:#873BFF}
 /* The friends page has more to say beside the list. */
 .friends ~ .scene .logo { display: none; }
 .friend-code + form { margin-bottom: .6vw; }
+.record{justify-content:flex-start}.record pre{margin:.8vw 0 0;font:500 1.12vw/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;color:#F2ECFF}

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import re
+import sys
 import threading
 import time
 
@@ -416,6 +417,8 @@ class FriendsPage(Page):
         self.body.addLayout(line)
         self.message = text('', 'soft')
         self.body.addWidget(self.message)
+        self.firewall = button(tr('Allow in Windows Firewall'), 'solid', lambda: window.act('friend_firewall'))
+        self.body.addWidget(self.firewall, 0, Qt.AlignmentFlag.AlignLeft)
         # Yours
         self.mine = QWidget()
         self.mine.setObjectName('clear')
@@ -523,6 +526,7 @@ class FriendsPage(Page):
         self.message.setVisible(bool(friend['message']) and stage in ('out', 'in'))
         self.message.setText(friend['message'])
         rename(self.message, 'error' if friend['error'] else 'soft')
+        self.firewall.setVisible(out and sys.platform == 'win32' and friend.get('blocked') is True)
         self.mine.setVisible(out)
         self.share.setVisible(state['room']['available'] is True)
         if state['room']['screen'] != getattr(self, 'shared', None):

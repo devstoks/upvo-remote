@@ -30,7 +30,7 @@ build/generated/launcher.h: tools/embed-launcher.py launcher/sce_sys/param.json 
 	$(PYTHON) tools/embed-launcher.py
 build/generated/version.h: ../VERSION ../tools/version-header.py
 	$(PYTHON) ../tools/version-header.py ../VERSION $@
-build/generated/web.h: tools/embed-web.py payload/main.c $(wildcard ../i18n/*.json) web/index.html web/live.js web/friends.html web/away.html web/computers.html web/style.css ../assets/brand/orbit-mark.png ../assets/brand/orbit-play-wordmark.png ../assets/brand/bitpress-background.png ../assets/fonts/Outfit.ttf
+build/generated/web.h: tools/embed-web.py payload/main.c $(wildcard ../i18n/*.json) web/index.html web/live.js web/friends.html web/away.html web/computers.html web/log.html web/style.css ../assets/brand/orbit-mark.png ../assets/brand/orbit-play-wordmark.png ../assets/brand/bitpress-background.png ../assets/fonts/Outfit.ttf
 	$(PYTHON) tools/embed-web.py
 $(TEST_HELPER): build/generated/version.h build/generated/web.h payload/main.c payload/platform_mock.c payload/platform.h payload/preparation.c payload/preparation.h payload/live.h payload/link.h payload/link_mock.c payload/games.c payload/games.h payload/room.c payload/room.h payload/relay.h payload/relay.c payload/relay_mock.c payload/vpad_mock.c ../../vpad/vpad.h
 	@mkdir -p build

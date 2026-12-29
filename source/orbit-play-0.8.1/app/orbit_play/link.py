@@ -28,6 +28,30 @@ REMOTE_PLAY = (('tcp', 9295), ('udp', 9295), ('udp', 9296), ('udp', 9297), ('udp
 NODE_NAME = 'orbit-link-node.exe' if sys.platform == 'win32' else 'orbit-link-node'
 
 
+def allow_through_firewall(path=None):
+    """Windows only: asks Windows (with its own question to the person) to let the node receive
+    packets. A no to the Firewall's question the first time left a rule that blocks it: those go too."""
+    program = str(path or node_path())
+    if '"' in program or "'" in program or '%' in program:
+        raise ValueError('unexpected path')
+    rule = 'netsh advfirewall firewall'
+    steps = (f'{rule} delete rule name=all program="{program}" & '
+             f'{rule} add rule name="Upvo remote" dir=in action=allow protocol=udp profile=any program="{program}"')
+    import ctypes
+    # 42 or less: Windows, or the person, said no.
+    return ctypes.windll.shell32.ShellExecuteW(None, 'runas', 'cmd.exe', f'/d /s /c "{steps}"', None, 0) > 32
+
+
+def way(status):
+    """What a photo of the error needs to tell the networks apart: this side, then the PS5."""
+    server = status.get('server') if isinstance(status.get('server'), dict) else {}
+    seen = str(server.get('public_endpoint') or '').rpartition(':')[2]
+    peers = [p for p in status.get('peers') or [] if isinstance(p, dict) and p.get('kind') == 'ps5']
+    return ''.join((server.get('state', '?')[:4], '-', 'P' if seen and seen == str(status.get('local_port')) else 'S' if seen else '?',
+                    'U' if status.get('port_mapping') else 'N', '-', 'on' if any(p.get('online') for p in peers) else 'off',
+                    '-', str(next((p.get('path') for p in peers if p.get('path')), 'none'))[:6]))
+
+
 def node_path():
     """The bundled node, or a development build of ../link."""
     override = os.environ.get('ORBIT_PLAY_LINK_NODE')

@@ -367,7 +367,7 @@ class Visit:
 
     @staticmethod
     def _blank(message='', error=False):
-        return {'stage': 'out', 'message': message, 'error': error, 'chosen': None, 'own': False}
+        return {'stage': 'out', 'message': message, 'error': error, 'chosen': None, 'own': False, 'blocked': False}
 
     def say(self, **values):
         with self.lock:
@@ -401,7 +401,9 @@ class Visit:
         return self.guest_
 
     def act(self, action, values):
-        if action == 'friend_leave':
+        if action == 'friend_firewall':
+            self.firewall()
+        elif action == 'friend_leave':
             self.leave()
         elif action == 'friend_picture':
             self.open_picture()
@@ -411,6 +413,14 @@ class Visit:
             self.close_picture()
         elif action == 'friend_join':
             self.join(values)
+
+    def firewall(self):
+        try:
+            asked = link.allow_through_firewall()
+        except (OSError, ValueError, AttributeError):
+            asked = False
+        self.say(error=not asked, message=tr('Upvo remote asked Windows Firewall to let it through. Ask to join again.') if asked else
+                 tr('Windows did not allow the change. Choose Yes when it asks.'))
 
     # Asking
 
@@ -533,8 +543,11 @@ class Visit:
         try:
             guest._link_reach(saved['key'])
         except FlowError as failure:
+            detail = link.way(guest.link_node.status()) if guest.link_node.running() else ''
+            self.say(blocked=failure.code == 'away_blocked')
+            self.service.record('friend_path', 'failed', code=failure.code)
             raise {'away_offline': FlowError('friend_offline', tr('Your friend’s PS5 is not online. It has to be on, connected and with Upvo remote open.')),
-                   'away_blocked': FlowError('friend_blocked', tr('The code worked, but your internet and your friend’s could not connect directly. On the router where the PS5 is, your friend can turn on UPnP or forward UDP port 41701 to the PS5. Or try from another network.')),
+                   'away_blocked': FlowError('friend_blocked', tr('The code worked, but your internet and your friend’s could not connect directly. On the router where the PS5 is, your friend can turn on UPnP or forward UDP port 41701 to the PS5. Or try from another network.') + (f' [{detail}]' if detail else '')),
                    'link_removed': FlowError('friend_code', tr('You are no longer on that PS5’s list. Ask your friend for a new friend code.'))}.get(failure.code, failure) from None
         guest.helper = guest.helper_factory(self.PLACE, '')
         guest.helper.via, guest.route = ('127.0.0.1', PORT), 'away'
@@ -655,7 +668,8 @@ class Visit:
         guest.link_node.stop()
         guest.helper = guest.status = guest.ticket = None
         with self.lock:
-            self.state = self._blank(message, error)
+            blocked = self.state.get('blocked')
+            self.state = {**self._blank(message, error), 'blocked': blocked}
         if away and not self.service.updates_stop.is_set():
             self.service.start_link()
 

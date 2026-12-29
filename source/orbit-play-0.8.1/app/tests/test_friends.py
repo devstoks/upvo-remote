@@ -227,5 +227,30 @@ class FriendsTests(unittest.TestCase):
         self.until(lambda: (self.stoks.room.look(), self.stoks.room.screen)[1] is False)
 
 
+
+class FirewallTests(unittest.TestCase):
+    def test_windows_is_asked_once_for_the_node_only(self):
+        import ctypes
+        Mock = mock.Mock
+        from orbit_play import link
+        shell = Mock(return_value=42)
+        with mock.patch.object(ctypes, 'windll', Mock(shell32=Mock(ShellExecuteW=shell)), create=True):
+            self.assertTrue(link.allow_through_firewall(r'C:\Jogos\Upvo remote\orbit-link-node.exe'))
+            command = shell.call_args[0]
+            self.assertEqual(command[1:3], ('runas', 'cmd.exe'))
+            self.assertIn(r'program="C:\Jogos\Upvo remote\orbit-link-node.exe"', command[3])
+            with self.assertRaises(ValueError):
+                link.allow_through_firewall('C:\\a" & calc & "\\node.exe')
+            shell.return_value = 5
+            self.assertFalse(link.allow_through_firewall(r'C:\node.exe'))
+
+    def test_a_photo_of_the_error_tells_the_networks(self):
+        from orbit_play import link
+        status = {'server': {'state': 'connected', 'public_endpoint': '203.0.113.9:5555'}, 'local_port': 41701, 'port_mapping': None,
+                  'peers': [{'kind': 'ps5', 'online': True, 'path': 'none'}]}
+        self.assertEqual(link.way(status), 'conn-SN-on-none')
+        self.assertEqual(link.way({}), '?-?N-off-none')
+
+
 if __name__ == '__main__':
     unittest.main()

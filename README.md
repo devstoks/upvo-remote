@@ -84,7 +84,7 @@ Baixe em [Releases](https://github.com/devstoks/upvo-remote/releases/latest). O 
 **Windows**
 1. Extraia a pasta inteira do zip e abra `UPVORemote.exe`.
 2. Se o SmartScreen avisar, escolha **Mais informações > Executar assim mesmo**.
-3. Se o Firewall perguntar, permita em redes privadas.
+3. Se o Firewall perguntar, marque redes **privadas e públicas** e permita. Se já recusou, o app mostra **Liberar no Firewall do Windows** quando a conexão falha.
 
 **Android**
 1. Abra o APK e permita a instalação por essa fonte quando o Android pedir.
@@ -248,15 +248,16 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | O código do amigo não funciona | Cada código vale uma vez e por pouco tempo. No PS5, em **Amigos**, escolha **Gerar novo código** |
 | O código do amigo não aparece | O PS5 precisa de internet para criar o código |
 | De longe, o código funciona mas não conecta | As duas internets não se ligaram direto. No roteador do PS5, ligue o **UPnP** ou abra a porta **UDP 41701** para o endereço do PS5. Se a operadora usa **CGNAT**, peça um IP público |
+| No Windows não conecta, mas no celular sim | Escolha **Liberar no Firewall do Windows**, confirme com **Sim** e peça para entrar de novo |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
-| A tela do amigo não abre | O controle continua funcionando. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
+| A tela do amigo não abre | O controle continua funcionando. No PS5, abra **Registro** logo depois: ele diz em que passo parou. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
 | Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |
 | Aparece um jogador que ninguém controla | É o controle que o Uso Remoto cria. A partir da 0.9.5 ele fica com um dos amigos. Atualize o auxiliar do PS5 |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
 | A imagem trava ou perde qualidade | Diminua a taxa de bits em Reprodução, ou use cabo ou Wi-Fi de 5 GHz |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |
 
-Se não resolver, [abra uma issue](https://github.com/devstoks/upvo-remote/issues) com o arquivo de **Configuração do console >
+Se não resolver, [abra uma issue](https://github.com/devstoks/upvo-remote/issues) com uma foto da página **Registro** do PS5 ou com o arquivo de **Configuração do console >
 Opções de perfil e conexão > Exportar diagnóstico**. Leia o arquivo antes de publicar e **nunca** poste o código de 6 números.
 
 ## Como funciona

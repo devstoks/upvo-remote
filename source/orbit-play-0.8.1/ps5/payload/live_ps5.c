@@ -182,8 +182,12 @@ static int allowed_set(void *unused,int value) {(void)unused;return ((int(*)(int
 /* As on 13.60: turning it on needs the selected user in the foreground; putting
  * it back only needs that slot to still hold the same account. */
 static int allow_guard(void *unused) {(void)unused;return foreground_matches()||registry_matches()?-ESTALE:0;}
+/* The friends' screen signs in as a profile that is not the one in front on the TV: there the
+ * exported functions, which take the profile's number, need only its slot to hold that account. */
+static int background_guard(void *unused) {(void)unused;return registry_matches()?-ESTALE:0;}
 static int disallow_guard(void *unused) {(void)unused;return registry_matches()?-ESTALE:0;}
 static const struct permission_io allow_io={NULL,allow_guard,allowed_get,allowed_set};
+static const struct permission_io background_io={NULL,background_guard,allowed_get,allowed_set};
 static const struct permission_io disallow_io={NULL,disallow_guard,allowed_get,allowed_set};
 int sf_live_pending(void) {return active||permission_dirty||cache.armed||allowed.armed;}
 int sf_live_error(void) {return last_error;}
@@ -214,11 +218,11 @@ int sf_live_begin(const struct sf_user *user) {
     /* A test build: 13.60 takes the other firmware's path, to check it on known hardware. */
     partial=1;
 #endif
-    int rc=foreground_matches();if(rc)goto fail;
+    int rc=foreground_matches(),behind=rc&&partial;if(rc&&!behind)goto fail;
     rc=registry_matches();if(rc)goto fail;
     if(partial) {
         step=3;rc=permission_exports();if(rc)goto fail;
-        step=5;rc=permission_apply(&allowed,&allow_io);if(rc)goto fail;
+        step=5;rc=permission_apply(&allowed,behind?&background_io:&allow_io);if(rc)goto fail;
         active=1;step=6;return 0;
     }
     step=2;core=find_core();if(core<=1){rc=-ESRCH;goto fail;}

@@ -612,6 +612,38 @@ static bool link_start(int fd, struct link_job *job) {
     free(job);
     return false;
 }
+static void html_text(const char *text, char *out, size_t cap);
+/* The last lines of the log, for a photo of the TV. */
+static void log_page(int fd, int lang) {
+    enum { LINES = 20 };
+    char path[300], old[304], body[SF_PAGE_MAX + 8192], lines[8000] = {0}; size_t used = 0, size;
+    log_paths(path, old);
+    char *raw = calloc(1, 6001);
+    int file = raw ? open(path, O_RDONLY|O_NOFOLLOW) : -1;
+    if (file >= 0) {
+        off_t end = lseek(file, 0, SEEK_END);
+        lseek(file, end > 6000 ? end - 6000 : 0, SEEK_SET);
+        ssize_t n = read(file, raw, 6000); (void)n;
+        close(file);
+    }
+    size = raw ? strlen(raw) : 0;
+    size_t from = size; int count = 0;
+    while (from && !(raw[from - 1] == '\n' && from != size && ++count == LINES)) from--;
+    long now = (long)time(NULL);
+    for (char *line = raw ? raw + from : NULL, *next; line && *line; line = next) {
+        next = strchr(line, '\n'); if (next) *next++ = 0; else next = line + strlen(line);
+        long at = 0; char *words = strchr(line, ']'); char safe[1300];
+        if (sscanf(line, "[%ld]", &at) != 1 || !words) continue;
+        html_text(words + 2, safe, sizeof safe);
+        int n = snprintf(lines + used, sizeof lines - used, "%4ld s  %s\n", now - at, safe);
+        if (n < 0 || (size_t)n >= sizeof lines - used) break;
+        used += (size_t)n;
+    }
+    free(raw);
+    int written = snprintf(body, sizeof body, sf_log_pages[lang], lines, SF_VERSION);
+    if (written < 0 || (size_t)written >= sizeof body) { error_response(fd,500,"page"); return; }
+    response_data(fd,200,"text/html; charset=utf-8",body,(size_t)written);
+}
 /* The console page: address and trust code. */
 static void console_page(int fd, int lang) {
     char body[SF_PAGE_MAX + 1280],address[16]={0},network[1024];
@@ -790,7 +822,8 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
         html_text(known_user ? uses.name : "", name, sizeof name); html_text(front.name, here, sizeof here);
         relay_status(&stage, &why);
         const char *say; char words[900];
-        if (stage == RELAY_STARTING) say = T("Preparing the screen… Stay in this profile.");
+        if (stage == RELAY_FAILED && why != RELAY_ENDED) { fill(words, sizeof words, T("The screen did not open (reason {number}). Open Record below and take a photo."), "{number}", (const char[]){(char)('0' + why), 0}); say = words; }
+        else if (stage == RELAY_STARTING) say = T("Preparing the screen… Stay in this profile.");
         else if (ready && uses.id != front.id) { fill(words, sizeof words, T("The screen is ready with the profile {name}. On the TV, use any other."), "{name}", name); say = words; }
         else say = T("To play on this TV with friends watching, keep a second profile for the screen: log in with it and choose the button below.");
         used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s</p>", say);
@@ -970,6 +1003,7 @@ static void handle(int fd, const struct sockaddr_in *peer) {
     if (!strcmp(r.method,"GET") && local && !strcmp(r.host,local_host)) {
         int lang = r.lang;
         if (!strcmp(r.path,"/friends-live")) { friends_live(fd, lang); return; }
+        if (!strcmp(r.path,"/log")) { log_page(fd, lang); return; }
         if (!strcmp(r.path,"/") || !strcmp(r.path,"/friends") || !strncmp(r.path,"/friends/",9)) {
             /* Someone waiting for an answer comes before anything else. */
             struct room_person people[ROOM_PEOPLE]; int count = room_list(people); bool asking = false;
@@ -1335,6 +1369,9 @@ void relay_user(char identity[65], uint8_t account[8]) {
 static int relay_take(const struct sf_user *user) {
     bool repaired; int e = live_acquire(user, &repaired);
     if (e) { helper_log("screen: Remote Play could not be prepared (step %d, code %d)", sf_live_step(), sf_live_error()); (void)sf_live_end(); return RELAY_CONNECTION; }
+    { struct sf_user front, logged; int seen = sf_user(&front), in = sf_logged_in_user(user->id, &logged);
+      helper_log("screen: signs in as profile %d (%s, %s), Remote Play permission %s (step %d, code %d)", user->slot, !seen && front.id == user->id ? "in front" : "behind",
+                 in ? "logged out" : "logged in", repaired ? "on" : "not changed", sf_live_step(), sf_live_error()); }
     double now = monotonic_seconds();
     live_session.user = *user; live_session.active = true; live_session.guest = RELAY; live_session.repaired = repaired;
     live_session.started = now; live_session.until = now + SF_LIVE_TTL; live_session.check_at = now + 1; live_session.proof[0] = 0;

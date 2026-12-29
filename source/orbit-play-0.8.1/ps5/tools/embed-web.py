@@ -88,6 +88,7 @@ def main():
     for source, name, markers in (('index.html', 'sf_web_pages', ('NETWORK', 'TRUST_CODE', 'VERSION')),
                                   ('away.html', 'sf_away_pages', ('AWAY', 'TRUST_CODE', 'VERSION')),
                                   ('friends.html', 'sf_friends_pages', ('PEOPLE', 'INVITE', 'VERSION')),
+                                  ('log.html', 'sf_log_pages', ('LOG', 'VERSION')),
                                   ('computers.html', 'sf_computers_pages', ('COMPUTERS', 'VERSION'))):
         english = (ROOT / 'web' / source).read_text(encoding='utf-8')
         parts.append('static const char *const ' + name + '[SF_LANGUAGES] = {\n')
