@@ -712,6 +712,25 @@ static void warm_screen(void) {
     struct sf_user front, user;
     if (screen_shared && screen_user(&user) && !sf_user(&front) && front.id != user.id && screen_paired(&user)) relay_warm();
 }
+/* While friends are here the screen stays open between one look and the next, so seeing it again
+ * takes no time. Not when it plays as the profile on the TV: its controller comes back sooner. */
+static void keep_screen(void) {
+    static double looked;
+    struct room_person people[ROOM_PEOPLE]; struct sf_user front;
+    double now = monotonic_seconds();
+    if (now - looked < 1) return;
+    looked = now;
+#ifdef SF_TEST
+    if (!getenv("SF_TEST_WARM")) return;
+#endif
+    int here = 0, count = screen_shared ? room_list(people) : 0;
+    for (int i = 0; i < count; i++) here += people[i].here;
+    if (!here || sf_user(&front)) return;
+    pthread_mutex_lock(&pair_lock);
+    bool apart = live_session.active && live_session.guest == RELAY && live_session.user.id != front.id;
+    pthread_mutex_unlock(&pair_lock);
+    if (apart) relay_keep();
+}
 bool room_carrier(bool *starting) { return relay_carries(starting); }
 bool room_carry(const void *state) { return relay_pad(state); }
 /* The code a friend somewhere else types. It is always at hand while someone looks at the friends
@@ -1657,6 +1676,7 @@ int main(void) {
     while(!stopping){
         live_tick();
         room_tick();
+        keep_screen();
         link_guard_tick();
         /* A connection waits here until its request begins to arrive, so a slow one, as over a
          * phone's network, never holds the others. */

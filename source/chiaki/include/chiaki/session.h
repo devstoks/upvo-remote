@@ -228,6 +228,7 @@ typedef struct chiaki_session_t
 	uint32_t mtu_in;
 	uint32_t mtu_out;
 	uint64_t rtt_us;
+	bool skip_senkusha; /* Upvo remote */
 	bool dontfrag;
 	ChiakiECDH ecdh;
 

@@ -21,6 +21,8 @@ void relay_status(int *state, int *reason);
 void relay_stop(void);
 /* Starts the stream before anybody watches, so the screen is there when they do. */
 void relay_warm(void);
+/* Keeps a stream that is open ready a while longer, though nobody watches it now. */
+void relay_keep(void);
 /* Remote Play brings a controller of its own, one of the PS5's four: this plays with it. False
  * when there is no stream to carry it. */
 bool relay_pad(const vpad_state *state);

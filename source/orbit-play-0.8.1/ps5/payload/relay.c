@@ -25,6 +25,7 @@ static struct viewer viewers[VIEWERS];
 static struct packet *header, *sound;       /* what a decoder needs before anything else */
 static int state, reason, watching;
 static bool running, want_key, stopping, risky, leaving, again, renewing;
+static double asked_at;        /* when this stream was wanted, until its first picture */
 static double last_viewer, last_key, live_since, last_pad;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
@@ -106,9 +107,12 @@ bool relay_video(const uint8_t *data, size_t size) {
     }
     drop(p);
     if (key) want_key = false;
+    int took = key && asked_at ? (int)((now() - asked_at) * 1000) : 0;
+    if (key) asked_at = 0;
     bool ask = want_key && now() - last_key > .7;
     if (ask) last_key = now();
     pthread_mutex_unlock(&lock);
+    if (took) relay_log("screen: first picture, milliseconds after it was wanted", took);
     return !ask;
 }
 void relay_audio_info(uint32_t rate, uint8_t channels) {
@@ -165,6 +169,8 @@ static void *run(void *unused) {
             bool worked = live_since != before, changed = renewing;
             renewing = false;
             if (worked && now() - live_since > 60) tries = 0;
+            /* Someone came while it was closing for lack of viewers: it opens for them. */
+            if (leaving && !stopping && present()) { leaving = false; changed = true; asked_at = now(); }
             bool back = !leaving && !stopping && (changed || (why == RELAY_ENDED && worked && ++tries <= AGAIN));
             pthread_mutex_unlock(&lock);
             /* Not when somebody at the TV took the screen's own profile: opening it again would
@@ -243,7 +249,7 @@ static bool begin(void) {
     pthread_attr_t attributes; pthread_t thread;
     if (running || stopping) return running;
     running = true; leaving = again = renewing = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
-    last_viewer = now();
+    last_viewer = asked_at = now();
     pthread_attr_init(&attributes);
     pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
     pthread_attr_setstacksize(&attributes, 1 << 20);
@@ -252,6 +258,7 @@ static bool begin(void) {
     return running;
 }
 void relay_warm(void) { pthread_mutex_lock(&lock); begin(); last_viewer = now(); pthread_mutex_unlock(&lock); }
+void relay_keep(void) { pthread_mutex_lock(&lock); if (running && !leaving) last_viewer = now(); pthread_mutex_unlock(&lock); }
 void relay_again(void) { pthread_mutex_lock(&lock); again = running; pthread_mutex_unlock(&lock); }
 bool relay_carries(bool *starting) {
     pthread_mutex_lock(&lock); *starting = running && state == RELAY_STARTING; bool live = running && state == RELAY_LIVE; pthread_mutex_unlock(&lock);

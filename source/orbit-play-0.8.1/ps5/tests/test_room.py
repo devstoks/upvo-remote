@@ -469,6 +469,27 @@ class RoomTests(unittest.TestCase):
         self.assertNotIn('Marcelo', body)
         self.assertEqual(self.page('/log', headers={'Host': 'evil'})[0], 403)
 
+    def test_the_screen_stays_open_while_friends_are_here(self):
+        """Closing the picture and opening it again takes no time, and it ends once they all left."""
+        self.screen()
+        self.paired_with(43)
+        (Path(self.temp.name) / 'screen-profile').write_text('43 1234567890abcdef\n')
+        self.relaunch(SF_TEST_WARM='1')
+        ticket = self.inside()[0]
+        friend = Friend(ticket)
+        def record():
+            return (Path(self.temp.name) / 'helper.log').read_text()
+        viewer = self.watch(ticket)
+        self.picture(viewer)
+        self.assertIn('first picture, milliseconds after it was wanted', record())
+        viewer.socket.close()
+        time.sleep(3)                       # three times the wait that closes it here
+        self.assertNotIn('screen: ended', record())
+        self.picture(self.watch(ticket))
+        friend.socket.close()
+        self.request('POST', '/v1/room/leave', {'Authorization': 'Bearer ' + ticket})
+        self.until(lambda: 'screen: ended' in record())
+
     def paired_with(self, *profiles):
         """Pairings of the screen from an earlier day, as the helper keeps them."""
         (Path(self.temp.name) / 'screen-key').write_text(''.join(f'{p}-1234567890abcdef 0 0\n' for p in profiles))

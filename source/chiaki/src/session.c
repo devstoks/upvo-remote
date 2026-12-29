@@ -609,6 +609,18 @@ ctrl_failed:
 	}
 
 #ifdef ENABLE_SENKUSHA
+	/* Upvo remote: inside the console there is no network to measure. The values below are the ones
+	 * used here when the measuring fails. */
+	if(session->skip_senkusha)
+	{
+		CHIAKI_LOGI(session->log, "Without Senkusha");
+		session->mtu_in = 1454;
+		session->mtu_out = 1454;
+		session->rtt_us = 1000;
+		session->dontfrag = false;
+		goto measured;
+	}
+
 	CHIAKI_LOGI(session->log, "Starting Senkusha");
 
 	ChiakiSenkusha senkusha;
@@ -637,6 +649,7 @@ ctrl_failed:
 		session->rtt_us = 1000;
 		session->dontfrag = false;
 	}
+measured:;
 #endif
 	if(session->rudp)
 	{

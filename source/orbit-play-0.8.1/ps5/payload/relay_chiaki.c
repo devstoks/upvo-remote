@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #define WIDTH 1280
@@ -29,11 +30,20 @@ static bool cancelled, connected, quit, passcode, fresh_pad;
 static ChiakiQuitReason quit_reason;
 static int registered;      /* 0 waiting, 1 done, -1 refused */
 static struct keys fresh;
+static bool measure;        /* the PS5 would not stream without Chiaki's network test first */
+/* When each step of a connection was reached, in milliseconds, for the log. */
+static double step_from; static int steps[3];
+static double clock_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec * 1e3 + (double)t.tv_nsec / 1e6; }
 
 /* Only failures, and only plain words: never a key, a header or an address. */
 static void log_line(ChiakiLogLevel level, const char *text, void *user) {
     char line[110]; size_t n = snprintf(line, sizeof line, "screen: "); int run = 0;
     (void)user;
+    if (level == CHIAKI_LOG_INFO) {
+        static const char *const reached[] = {"Session request successful", "Senkusha", "StreamConnection sending big"};
+        for (int i = 0; i < 3; i++) if (!steps[i] && strstr(text, reached[i])) steps[i] = (int)(clock_ms() - step_from);
+        return;
+    }
     if (level != CHIAKI_LOG_ERROR) return;
     for (; *text && *text != '\n' && n < sizeof line - 1; text++) {
         bool digit = (*text >= '0' && *text <= '9') || (*text >= 'a' && *text <= 'f');
@@ -43,7 +53,7 @@ static void log_line(ChiakiLogLevel level, const char *text, void *user) {
     line[n] = 0;
     relay_log(line, 0);
 }
-static ChiakiLog chatter = {CHIAKI_LOG_ERROR, log_line, NULL};
+static ChiakiLog chatter = {CHIAKI_LOG_ERROR | CHIAKI_LOG_INFO, log_line, NULL};
 
 static bool wait_for(bool (*ready)(void), int seconds) {
     bool yes;
@@ -147,15 +157,23 @@ static int stream(const char *host, const struct keys *keys, bool *began) {
     pthread_mutex_lock(&lock); connected = quit = passcode = false; quit_reason = CHIAKI_QUIT_REASON_NONE; pthread_mutex_unlock(&lock);
     *began = false;
     if (chiaki_session_init(&made, &info, &chatter) != CHIAKI_ERR_SUCCESS) return RELAY_CONNECTION;
+    made.skip_senkusha = !measure;
+    step_from = clock_ms(); memset(steps, 0, sizeof steps);
     ChiakiAudioSink sink = {NULL, on_sound_format, on_sound};
     chiaki_session_set_event_cb(&made, on_event, NULL);
     chiaki_session_set_video_sample_cb(&made, on_video, NULL);
     chiaki_session_set_audio_sink(&made, &sink);
     if (chiaki_session_start(&made) != CHIAKI_ERR_SUCCESS) { chiaki_session_fini(&made); return RELAY_CONNECTION; }
     pthread_mutex_lock(&lock); session = &made; pthread_mutex_unlock(&lock);
-    bool answered = wait_for(settled, 25);
+    bool answered = wait_for(settled, measure ? 25 : 15);
     pthread_mutex_lock(&lock);
     *began = connected;
+    int took = (int)(clock_ms() - step_from), asked = steps[0], signed_in = steps[1], open_way = steps[2];
+    pthread_mutex_unlock(&lock);
+    char line[110];
+    snprintf(line, sizeof line, "screen: %s in %d ms (asked %d, signed in %d, stream %d)", *began ? "connected" : "did not connect", took, asked, signed_in, open_way);
+    relay_log(line, 0);
+    pthread_mutex_lock(&lock);
     while (answered && connected && !quit && !cancelled) { pthread_mutex_unlock(&lock); usleep(100000); pthread_mutex_lock(&lock); }
     pthread_mutex_unlock(&lock);
     chiaki_session_stop(&made);
@@ -167,6 +185,20 @@ static int stream(const char *host, const struct keys *keys, bool *began) {
     pthread_mutex_unlock(&lock);
     chiaki_session_fini(&made);
     relay_log(*began ? "screen: the stream ended" : "screen: no stream", code);
+    return why;
+}
+
+/* The same, where trying again helps: Remote Play still closing the last connection, or a PS5 that
+ * wants the network test after all. */
+static int open_stream(const char *host, const struct keys *keys, bool *began) {
+    int why = stream(host, keys, began);
+    for (int i = 0; why == RELAY_BUSY && i < 6 && !cancelled; i++) { usleep(1000000); why = stream(host, keys, began); }
+    if (!*began && !cancelled && !measure && (quit_reason == CHIAKI_QUIT_REASON_STREAM_CONNECTION_UNKNOWN || quit_reason == CHIAKI_QUIT_REASON_STREAM_CONNECTION_REMOTE_DISCONNECTED)) {
+        relay_log("screen: again, with the network test", 0);
+        measure = true;
+        why = stream(host, keys, began);
+        if (!*began) measure = false;
+    }
     return why;
 }
 
@@ -241,7 +273,7 @@ int source_run(void) {
         int i = n ? !first : first;
         if (!hosts[i][0]) continue;
         relay_log("screen: trying address", i + 1);
-        why = stream(hosts[i], &keys, &began);
+        why = open_stream(hosts[i], &keys, &began);
         if (quit_reason != CHIAKI_QUIT_REASON_NONE) reason = quit_reason;
         if (began && i != last) way(i);
         if (began || why == RELAY_PASSCODE || why == RELAY_BUSY) return cancelled && !began ? RELAY_ENDED : why;
@@ -254,7 +286,7 @@ int source_run(void) {
         if (!hosts[i][0]) continue;
         relay_log("screen: pairing on address", i + 1);
         if ((why = pair(hosts[i], identity, account, &keys)) != RELAY_OK) { if (why == RELAY_BUSY || why == RELAY_SETUP) return why; continue; }
-        why = stream(hosts[i], &keys, &began);
+        why = open_stream(hosts[i], &keys, &began);
         if (began && i != last) way(i);
         if (why == RELAY_PASSCODE || why == RELAY_BUSY) break;
     }
