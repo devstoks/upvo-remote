@@ -9,6 +9,10 @@ export ORBIT_LINK_PUBLIC_SERVER=${ORBIT_LINK_PUBLIC_SERVER-https://link.orbitpla
 bash ../link/ps5/build.sh build/link
 bash ../../chiaki/build.sh build/screen "$sdk/bin/prospero-clang" "$sdk/bin/prospero-ar" -DMBEDTLS_NO_PLATFORM_ENTROPY -DMBEDTLS_ENTROPY_HARDWARE_ALT
 "$sdk/bin/prospero-clang" -std=c11 -O2 -Wall -Wextra -DCHIAKI_LIB_ENABLE_MBEDTLS -Ipayload -I../../vpad -I../../chiaki/include -I../../chiaki/third-party/mbedtls/include -c payload/relay_chiaki.c -o build/relay_chiaki.o
+# Made again every time: a leftover header once gave a new helper the version before it.
+python3 tools/embed-launcher.py
+python3 ../tools/version-header.py ../VERSION build/generated/version.h
+python3 tools/embed-web.py
 mapfile -t link_flags < build/link/link-flags
 # The Orbit Link adapters' syscall trampolines (build/link/platform-syscalls.o)
 # also cover the *at calls the helper wraps, so every caller shares one set.
@@ -21,3 +25,4 @@ mapfile -t link_flags < build/link/link-flags
   "${link_flags[@]}" -Wl,--gc-sections -lpthread -ldl -lunwind
 "$sdk/bin/prospero-strip" --strip-debug build/orbit-play.elf
 python3 tools/check-elf.py build/orbit-play.elf
+grep -aqF "\"version\":\"$(cat ../VERSION)\"" build/orbit-play.elf || { echo "The helper does not say it is version $(cat ../VERSION)" >&2; rm build/orbit-play.elf; exit 1; }

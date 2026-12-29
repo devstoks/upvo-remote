@@ -177,6 +177,8 @@ def new_files(folder, helper, version):
     shutil.copytree(REPOSITORY / 'i18n', folder / 'i18n')
     (folder / 'VERSION').write_text(version + '\n')
     resources = folder / 'resources'
+    if f'"version":"{version}"'.encode() not in helper.read_bytes():
+        raise SystemExit(f'{helper} does not say it is version {version}: build it again')
     shutil.copy2(helper, resources / 'orbit-play.elf')
     digest = hashlib.sha256(helper.read_bytes()).hexdigest()
     (resources / 'helper.json').write_text(json.dumps({'sha256': digest, 'version': version, 'hardware_verified': False}, indent=2) + '\n')

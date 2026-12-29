@@ -17,6 +17,7 @@ command -v git >/dev/null || falta "instale o git: xcode-select --install"
 command -v gh >/dev/null || falta "instale o GitHub CLI: brew install gh"
 gh auth status >/dev/null 2>&1 || falta "entre na sua conta do GitHub: gh auth login"
 for f in "$MAC" "$WIN" "$ELF"; do [ -f "$f" ] || falta "não achei $f"; done
+LC_ALL=C grep -aqF "\"version\":\"$VERSION\"" "$ELF" || falta "o arquivo do PS5 não se apresenta como $VERSION"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || falta "há mudanças sem commit; veja com: git status"
 grep -q "versionName \"$VERSION\"" source/orbit-android/momiji.patch || falta "a versão do Android não é $VERSION"
 gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1 && falta "a versão $VERSION já está publicada"
