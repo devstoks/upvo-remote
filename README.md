@@ -1,8 +1,9 @@
 <p align="center"><img src="docs/imagens/icone.png" width="128" alt="Ícone do Upvo remote"></p>
 <h1 align="center">Upvo remote</h1>
 <p align="center">
-  Jogue no seu PS5 desbloqueado pelo Mac, Windows ou Android, em casa ou fora, sem entrar na PSN.<br>
-  E chame os amigos: cada um entra da própria internet, com um controle só dele.
+  <b>Seu PS5 onde você estiver.</b><br>
+  Jogue pelo Mac, Windows ou Android: de outro cômodo, fora de casa ou sem internet.<br>
+  Sozinho ou com até três amigos, sem entrar na PSN.
 </p>
 <p align="center">
   <a href="https://github.com/devstoks/upvo-remote/releases/latest"><b>Baixar a versão mais nova</b></a> ·
@@ -35,11 +36,13 @@
 - [Acompanhe](#acompanhe)
 
 ## Objetivo
-O Uso Remoto oficial exige uma conta da PSN e atende um aparelho por vez. O Upvo remote nasceu para resolver as duas
-coisas em um PS5 desbloqueado:
+O Uso Remoto oficial exige uma conta da PSN e atende um aparelho por vez. O Upvo remote nasceu para mudar isso em um
+PS5 desbloqueado. São quatro jeitos de jogar, todos com um perfil local e sem entrar na PSN:
 
-1. **Jogar a distância com um perfil local**, sem entrar na PSN.
-2. **Reunir os amigos no mesmo PS5**, cada um na sua casa, como se todos estivessem no sofá com um controle na mão.
+1. **De outro cômodo:** a TV está ocupada e você continua no quarto, pela rede da casa.
+2. **Fora de casa:** o PS5 fica ligado em casa e você joga de onde estiver.
+3. **Sem internet:** se ela cair, ligue o **Modo local**. Basta o roteador ligado, em jogos que rodam sem internet.
+4. **Com os amigos no mesmo PS5**, cada um na sua casa, como se todos estivessem no sofá com um controle na mão.
 
 Ele é uma versão modificada do [Orbit Play](https://github.com/saawant12/orbit-play-ps5), com app Android baseado no
 [Momiji](https://github.com/yazanj082/momiji). Veja os [créditos](#créditos-e-licenças).
