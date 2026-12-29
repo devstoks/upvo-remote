@@ -22,7 +22,7 @@ Ao entrar, escolhe entre ver a tela e usar só o controle.
 
 ## Tela para todos
 O Uso Remoto do PS5 atende um aparelho por vez. Por isso o helper é esse aparelho: conecta no próprio console, recebe
-o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos dados a cada um, sem recomprimir.
+o vídeo (H.264, 720p, 60 quadros, 3 Mbps) e o som (Opus) e repassa os mesmos dados a cada um, sem recomprimir.
 - `POST /v1/room/watch` com o ticket devolve registros: 1 byte de tipo, 4 de tamanho, dados. `S` estado, `H` cabeçalho,
   `V` imagem, `I` formato do som, `A` som. Quem entra começa sempre numa imagem inteira.
 - `POST /v1/room/screen-0|1` (dono) desliga ou liga. Ligada por padrão.
@@ -33,7 +33,12 @@ o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos da
 - Se o PS5 não aceitar a conexão dele mesmo, o app cai para a imagem direta, que é uma pessoa por vez.
 
 ## Limites
-- Cada pessoa de longe vendo a tela usa uns 6 Mbps de **envio** da internet do dono: três amigos, uns 20 Mbps.
+- Cada pessoa de longe vendo a tela usa uns 4 Mbps de **envio** da internet do dono: três amigos, uns 12 Mbps.
+- A imagem e o som vão em UDP, na porta 34179 do auxiliar, com pedaços de sobra (Reed-Solomon) que refazem os perdidos;
+  o que ainda faltar é pedido de novo por até 200 ms. Se o UDP não passar, a conexão TCP carrega a tela como antes.
+- Quando a conexão de pelo menos metade de quem vê enche, o auxiliar avisa o PS5. Se não bastar, a tela reabre com
+  menos qualidade: 3000, 2000, 1300 ou 900 kbps. A escolha fica guardada em `screen-quality` e volta a subir
+  depois de 5 minutos sem problema, na próxima vez que a tela abrir.
 - De longe, a conexão é direta entre as duas redes. Algumas (CGNAT dos dois lados, redes de empresa) não deixam.
 - Três amigos por vez; com o dono, os quatro jogadores do PS5.
 - "Teclado" e "mouse" são declarados pelo app do visitante. Tirar tudo, ou remover, vale para qualquer app.

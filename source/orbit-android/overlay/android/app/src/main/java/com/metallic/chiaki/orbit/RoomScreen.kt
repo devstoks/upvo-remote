@@ -6,6 +6,7 @@ import java.io.DataInputStream
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
+import java.util.concurrent.LinkedBlockingQueue
 
 /**
  * The screen of a friend's PS5, as its helper passes it on to everyone there (ps5/payload/relay.c):
@@ -30,10 +31,15 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 		/** Why there is no screen, in the helper's order (relay.h) */
 		private val REASONS = listOf("ended", "busy", "setup", "passcode", "pairing", "connection", "ended")
 		private const val LARGEST = 8 shl 20
+		private const val END = '\u0000'
 	}
 
+	private class Packet(val kind: Char, val data: ByteArray, val direct: Boolean = false, val whole: Boolean = false)
+
 	private val socket = Socket()
+	private val arrived = LinkedBlockingQueue<Packet>()
 	@Volatile private var stopped = false
+	@Volatile private var over = false
 
 	/** Blocks until the screen ends. Returns why, or null after [stop]. */
 	fun run(listener: Listener): String?
@@ -46,7 +52,7 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 				socket.tcpNoDelay = true
 				// The PS5 may have to pair with itself first, once
 				socket.soTimeout = 40000
-				socket.getOutputStream().write(("POST /v1/room/watch HTTP/1.1\r\nHost: $address:$port\r\nX-Orbit-Play-Client: 1\r\n" +
+				socket.getOutputStream().write(("POST /v1/room/watch HTTP/1.1\r\nHost: $address:$port\r\nX-Orbit-Play-Client: 1\r\nX-Upvo-Picture: datagrams\r\n" +
 					"Authorization: Bearer $ticket\r\n\r\n").toByteArray(Charsets.US_ASCII))
 				val input = DataInputStream(socket.getInputStream().buffered(1 shl 16))
 				val head = StringBuilder()
@@ -62,15 +68,39 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 					"409" -> return "off"
 					else -> return "ended"
 				}
+				Thread({ read(input) }, "Upvo screen").start()
+				// The picture and sound come in datagrams where those get through, and otherwise over the connection
+				var direct = false
+				var picture = 0L
 				while(true)
 				{
-					val kind = input.readByte().toInt().toChar()
-					val size = input.readInt()
-					if(size < 0 || size > LARGEST)
-						throw IOException("unexpected data")
-					val data = ByteArray(size).also { input.readFully(it) }
+					val packet = arrived.take()
+					val kind = packet.kind
+					val data = packet.data
+					val size = data.size
+					if(kind == 'V' || kind == 'A')
+					{
+						val now = System.nanoTime() / 1000000
+						if(packet.direct)
+						{
+							if(!direct && !packet.whole)
+								continue
+							direct = true
+							picture = now
+							if(kind == 'V') listener.picture(data, packet.whole) else listener.sound(data)
+							continue
+						}
+						if(direct && (kind == 'A' || size == 0 || data[0].toInt() != 1 || now - picture < 500))
+							continue
+						direct = false
+					}
+					if(kind == 'S' && data.getOrNull(0)?.toInt() == 1)
+						direct = false
 					when(kind)
 					{
+						END -> throw IOException("closed")
+						'U' -> if(size == 8)
+							Thread({ RoomPicture().receive(address, port, data, { over }) { arrived.put(Packet(it.kind, it.data, true, it.whole)) } }, "Upvo picture in").start()
 						'S' -> when(data.getOrNull(0)?.toInt())
 						{
 							2 -> { live = true; listener.live() }
@@ -90,6 +120,27 @@ class RoomScreen(private val address: String, private val ticket: String, privat
 		{
 			return if(stopped) null else if(live) "ended" else "connection"
 		}
+		finally
+		{
+			over = true
+		}
+	}
+
+	private fun read(input: DataInputStream)
+	{
+		try
+		{
+			while(true)
+			{
+				val kind = input.readByte().toInt().toChar()
+				val size = input.readInt()
+				if(size < 0 || size > LARGEST)
+					break
+				arrived.put(Packet(kind, ByteArray(size).also { input.readFully(it) }))
+			}
+		}
+		catch(e: IOException) { }
+		arrived.put(Packet(END, ByteArray(0)))
 	}
 
 	/** Returns at once; also from the main thread */

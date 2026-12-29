@@ -319,6 +319,11 @@ class OrbitFlow(private val store: OrbitStore, private val link: () -> LinkEngin
 				.filter { it.optString("peer") == key && (it.isNull("error") || it.optString("error").isEmpty()) }
 				.map { it.optString("protocol") + ":" + it.optInt("port") }
 		}
+		// The shared screen's datagrams. Without this forward, its connection carries the picture.
+		val forwards = act("status").optJSONArray("forwards")
+		if((0 until (forwards?.length() ?: 0)).mapNotNull { forwards?.optJSONObject(it) }
+				.none { it.optString("peer") == key && it.optString("protocol") == "udp" && it.optInt("port") == OrbitHelper.PORT })
+			act("add-forward", mapOf("peer" to key, "protocol" to "udp", "port" to OrbitHelper.PORT.toString()))
 		if(missing().isEmpty())
 			return
 		act("add-forward", mapOf("peer" to key, "preset" to "remote-play"))

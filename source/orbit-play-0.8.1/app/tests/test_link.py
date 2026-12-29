@@ -89,6 +89,8 @@ class FakeNode:
             self.configured = True
             return {'ok': True}
         if action == 'add-forward':
+            if fields == {'peer': PS5_KEY, 'protocol': 'udp', 'port': '34179'}:      # the shared screen's datagrams
+                return {'ok': True}
             assert fields == {'peer': PS5_KEY, 'preset': 'remote-play'}
             self.forwards = [{'peer': PS5_KEY, 'protocol': p, 'port': n, 'error': self.port_error if n == 9295 else None}
                              for p, n in link.REMOTE_PLAY]
@@ -222,7 +224,7 @@ class AwayFromHomeTests(unittest.TestCase):
         self.node.act = act
         self.service.link_setup({})
         self.assertNotIn(('POST', 'setup'), [c[:2] for c in LinkHelper.calls_link])
-        self.assertEqual([c[0] for c in self.node.calls], ['leave', 'setup', 'add-forward'])
+        self.assertEqual([c[0] for c in self.node.calls], ['leave', 'setup', 'add-forward', 'add-forward'])
 
     def test_setup_only_at_home(self):
         with self.assertRaises(FlowError) as error:

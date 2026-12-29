@@ -15,6 +15,7 @@ typedef struct chiaki_congestion_control_t
 {
 	ChiakiTakion *takion;
 	ChiakiPacketStats *stats;
+	double extra; /* Upvo remote: the part to report as lost besides, when what comes after can't take this much */
 	ChiakiThread thread;
 	ChiakiBoolPredCond stop_cond;
 	double packet_loss;

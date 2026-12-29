@@ -7,7 +7,9 @@ from collections import deque
 import socket
 import struct
 import sys
+import queue
 import threading
+import time
 
 LIVE, FAILED = 2, 3
 # Why there is no picture (relay.h), as the app is told.
@@ -24,7 +26,7 @@ def connect(address, port, ticket, timeout=8):
     made = socket.create_connection((address, port), timeout=timeout)
     made.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
     made.sendall((f'POST /v1/room/watch HTTP/1.1\r\nHost: {address}:{port}\r\nX-Orbit-Play-Client: 1\r\n'
-                  f'Authorization: Bearer {ticket}\r\n\r\n').encode('ascii'))
+                  f'X-Upvo-Picture: datagrams\r\nAuthorization: Bearer {ticket}\r\n\r\n').encode('ascii'))
     head = b''
     while not head.endswith(b'\r\n\r\n'):
         got = made.recv(1)
@@ -40,7 +42,54 @@ def connect(address, port, ticket, timeout=8):
 
 
 def packets(connection):
-    """Each piece as (type, content), until the PS5 hangs up."""
+    """Each piece as (type, content), until the PS5 hangs up. The picture and the sound come in
+    datagrams where those get through (picture.py), and otherwise over the connection."""
+    from . import picture
+    arrived, over = queue.Queue(), threading.Event()
+    address = connection.getpeername()[:2]
+    last = [0.0, False]         # the last picture in datagrams, and whether those are what is shown
+
+    def reader():
+        problem = None
+        try:
+            for kind, data in _connection_packets(connection):
+                if kind == b'U' and len(data) == 8:
+                    threading.Thread(target=picture.receive, args=(*address, data, datagram, over.is_set), daemon=True).start()
+                else:
+                    arrived.put((kind, data, False))
+        except (OSError, ValueError) as error:
+            problem = error
+        arrived.put((None, problem, False))
+
+    def datagram(kind, data):
+        arrived.put((kind, data, True))
+
+    threading.Thread(target=reader, daemon=True).start()
+    try:
+        while True:
+            kind, data, direct = arrived.get()
+            if kind is None:
+                if data is not None:
+                    raise data
+                return
+            if kind == b'S' and data[:1] == b'\1':
+                last[1] = False
+            elif kind in (b'V', b'A'):
+                now = time.monotonic()
+                if direct:
+                    if not last[1] and (kind == b'A' or not data[0]):
+                        continue            # begins with a whole picture
+                    last[:] = now, True
+                elif last[1]:
+                    if kind == b'A' or not data[:1] == b'\1' or now - last[0] < .5:
+                        continue
+                    last[1] = False         # datagrams stopped coming, and the connection took over
+            yield kind, data
+    finally:
+        over.set()
+
+
+def _connection_packets(connection):
     stream = connection.makefile('rb', buffering=1 << 16)
     while True:
         head = stream.read(5)
@@ -65,7 +114,9 @@ class Decoder:
 
     def feed(self, kind, data):
         if kind == b'H':
-            self.header, self.video = data, None
+            if self.header is not None and data != self.header:
+                self.video = None       # another stream
+            self.header = data
         elif kind == b'V' and data:
             if self.video is None:
                 if not data[0]:
@@ -73,7 +124,8 @@ class Decoder:
                 self.video = self.av.CodecContext.create('h264', 'r')
                 self.video.thread_type = 'SLICE'
                 self.video.options = {'flags': 'low_delay'}
-                data = b'\1' + (self.header or b'') + data[1:]
+                if b'\0\0\1\x67' not in data[:64]:
+                    data = b'\1' + (self.header or b'') + data[1:]
             try:
                 for frame in self.video.decode(self.av.Packet(data[1:])):
                     self.picture(frame)

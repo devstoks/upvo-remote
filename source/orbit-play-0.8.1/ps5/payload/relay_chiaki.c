@@ -21,7 +21,6 @@
 #define WIDTH 1280
 #define HEIGHT 720
 #define FPS 60
-#define KBPS 6000       /* every friend takes this much of the owner's upload */
 
 struct keys { char regist[16]; uint8_t morning[16]; };
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
@@ -143,7 +142,7 @@ static void on_event(ChiakiEvent *event, void *user) {
     if (event->type == CHIAKI_EVENT_QUIT) { pthread_mutex_lock(&lock); quit_reason = event->quit.reason; quit = true; pthread_mutex_unlock(&lock); if (event->quit.reason_str) log_line(CHIAKI_LOG_ERROR, event->quit.reason_str, NULL); }
 }
 static ChiakiSession *session_in_use(void);
-static bool on_video(uint8_t *data, size_t size, int32_t lost, bool recovered, void *user) { (void)lost; (void)recovered; (void)user; if (relay_video(data, size)) stream_connection_send_idr_request(&session_in_use()->stream_connection); return true; }
+static bool on_video(uint8_t *data, size_t size, int32_t lost, bool recovered, void *user) { (void)lost; (void)recovered; (void)user; session_in_use()->stream_connection.congestion_control.extra = relay_pressure(); if (relay_video(data, size)) stream_connection_send_idr_request(&session_in_use()->stream_connection); return true; }
 static void on_sound_format(ChiakiAudioHeader *h, void *user) { (void)user; relay_audio_info(h->rate, h->channels); }
 static void on_sound(uint8_t *data, size_t size, void *user) { (void)user; relay_audio(data, size); }
 static bool settled(void) { return connected || quit || passcode; }
@@ -155,7 +154,7 @@ static int stream(const char *host, const struct keys *keys, bool *began) {
     ChiakiConnectInfo info = {.ps5 = true, .host = host, .packet_loss_max = .05};
     memcpy(info.regist_key, keys->regist, 16);
     memcpy(info.morning, keys->morning, 16);
-    info.video_profile = (ChiakiConnectVideoProfile){.width = WIDTH, .height = HEIGHT, .max_fps = FPS, .bitrate = KBPS, .codec = CHIAKI_CODEC_H264};
+    info.video_profile = (ChiakiConnectVideoProfile){.width = WIDTH, .height = HEIGHT, .max_fps = FPS, .bitrate = (unsigned)relay_kbps(), .codec = CHIAKI_CODEC_H264};
     pthread_mutex_lock(&lock); connected = quit = passcode = false; quit_reason = CHIAKI_QUIT_REASON_NONE; pthread_mutex_unlock(&lock);
     *began = false;
     if (chiaki_session_init(&made, &info, &chatter) != CHIAKI_ERR_SUCCESS) return RELAY_CONNECTION;

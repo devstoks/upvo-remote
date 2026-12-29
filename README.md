@@ -62,7 +62,7 @@ Ele é uma versão modificada do [Orbit Play](https://github.com/saawant12/orbit
 | **Windows** | Windows 10 ou 11, 64 bits |
 | **Android** | Android 7 ou mais novo, processador ARM |
 | **Rede** | Na primeira vez, o PS5 e o app na mesma rede. Cabo ou Wi-Fi de 5 GHz deixam a imagem mais estável |
-| **Internet** | Para jogar fora de casa ou com amigos. Cada amigo vendo a tela usa cerca de **6 Mbps de envio** da internet do dono |
+| **Internet** | Para jogar fora de casa ou com amigos. Cada amigo vendo a tela usa cerca de **4 Mbps de envio** da internet do dono. Se faltar, a qualidade baixa sozinha |
 
 Um controle é opcional: dá para jogar com teclado e mouse no computador ou com os botões na tela do celular.
 
@@ -251,6 +251,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | O app do Windows baixa a atualização e volta na versão antiga | Até a 0.9.7 o Windows não deixava trocar a pasta. Baixe o zip da versão nova uma vez; daí em diante o botão funciona |
 | No Windows não conecta, mas no celular sim | Escolha **Liberar no Firewall do Windows**, confirme com **Sim** e peça para entrar de novo |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
+| O controle do amigo parece atrasado | Quase sempre é a imagem que chega tarde. Use a 0.9.9 ou mais nova nos dois lados, o PS5 no cabo e Wi-Fi de 5 GHz ou cabo no amigo. Pause downloads e envios na casa do dono |
 | A tela demora para abrir | [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez): assim ela já fica aberta enquanto houver amigos na sala. O **Registro** do PS5 mostra quanto cada etapa levou |
 | A tela do amigo não abre | O controle continua funcionando. No PS5, abra **Registro** logo depois: ele diz em que passo parou. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
 | Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |

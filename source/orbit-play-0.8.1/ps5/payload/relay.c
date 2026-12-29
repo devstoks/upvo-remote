@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 #include "relay.h"
+#include "fec.h"
 #include <errno.h>
+#include <fcntl.h>
+#include <netinet/in.h>
+#include <stdio.h>
 #include <poll.h>
 #include <pthread.h>
 #include <stdlib.h>
@@ -13,17 +17,41 @@
 #endif
 #define VIEWERS 6
 #define AGAIN 3                 /* times in a row a stream the PS5 ended is opened again */
-#define BEHIND (1200 * 1024)    /* a viewer this far behind skips to a whole picture */
+#define BEHIND (200 * 1024)     /* a viewer this far behind skips to a whole picture: about half a second */
+/* Datagrams. Over a connection (TCP) one lost piece holds back every picture after it. A viewer
+ * that says X-Upvo-Picture: datagrams is given a secret in a 'U' packet, and shows it from the
+ * address where it wants the picture. If nothing comes through, the connection carries it as before.
+ *   to a viewer    V, block, piece, k, picture, blocks, whole, size, number, sent (ms), content
+ *                  A, 0, 0, 0, sound, ... , then the last two sounds, each with its length
+ *   from a viewer  U, secret, flags, lost (per thousand; 65535: only asks for pieces), late (ms), n, n of: picture, block, piece */
+#define PIECE 1180
+#define HEAD 22
+#define KEPT 64                 /* pictures that can still be sent again: about a second */
+#define NEED_WHOLE 1
+#define NOTHING_CAME 4
+#define ALL_PIECES 255
 
 /* One piece of the stream, shared by every viewer's queue. */
-struct packet { int users; size_t size; uint8_t data[]; };
-struct item { struct packet *packet; struct item *next; };
-struct viewer { bool used, closing, waiting_key, fresh; double since; int fd, id; size_t queued; struct item *first, *last; pthread_cond_t wake; };
+struct packet { int users; size_t size; uint32_t id; int blocks, k, m; size_t piece, whole; uint8_t *pieces; uint8_t data[]; };
+struct item { struct packet *packet; struct item *next; bool datagrams; };
+struct viewer { bool used, closing, waiting_key, fresh; double since; int fd, id;
+    /* Datagrams: asked for, being changed to, in use, or given up. */
+    bool offered, turning, direct, refused; uint8_t secret[8]; struct sockaddr_in at; uint32_t number;
+    double heard, direct_since, whole_at, quiet_until, full_since, full_at, lost, alive, hold; int unheard; size_t queued; struct item *first, *last; pthread_cond_t wake; };
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct viewer viewers[VIEWERS];
 static struct packet *header, *sound;       /* what a decoder needs before anything else */
 static int state, reason, watching;
+static struct packet *kept[KEPT];
+static uint32_t pictures, sounds;
+static struct packet *last_sound;
+static int port_fd = -1;
+/* How much the PS5 is asked for. Lower ones are for connections that can't take the first. */
+static const int levels[] = {3000, 2000, 1300, 900};
+#define LEVELS (int)(sizeof levels / sizeof *levels)
+static int level = -1, lowered;
+static double pressed_since, pressed_at, calm_since, received_since; static bool pressed; static size_t received;
 static bool running, want_key, stopping, risky, leaving, again, renewing, only_pair;
 static double asked_at;        /* when this stream was wanted, until its first picture */
 static double last_renewed = -60;
@@ -37,23 +65,24 @@ static struct packet *make(char type, const void *before, size_t extra, const vo
     size_t length = extra + size;
     struct packet *p = malloc(sizeof *p + 5 + length);
     if (!p) return NULL;
-    p->users = 1; p->size = 5 + length;
+    *p = (struct packet){.users = 1, .size = 5 + length};
     p->data[0] = (uint8_t)type;
     for (int i = 0; i < 4; i++) p->data[1 + i] = (uint8_t)(length >> (24 - 8 * i));
     if (extra) memcpy(p->data + 5, before, extra);
     if (size) memcpy(p->data + 5 + extra, data, size);
     return p;
 }
-static void drop(struct packet *p) { if (p && !--p->users) free(p); }
-static void push(struct viewer *v, struct packet *p) {
+static void drop(struct packet *p) { if (p && !--p->users) { free(p->pieces); free(p); } }
+static void push_as(struct viewer *v, struct packet *p, bool datagrams) {
     struct item *item = p ? malloc(sizeof *item) : NULL;
     if (!item) return;
     p->users++;
-    *item = (struct item){p, NULL};
+    *item = (struct item){p, NULL, datagrams};
     if (v->last) v->last->next = item; else v->first = item;
     v->last = item; v->queued += p->size;
     pthread_cond_signal(&v->wake);
 }
+static void push(struct viewer *v, struct packet *p) { push_as(v, p, false); }
 static void clear(struct viewer *v) {
     while (v->first) { struct item *i = v->first; v->first = i->next; drop(i->packet); free(i); }
     v->last = NULL; v->queued = 0;
@@ -80,9 +109,87 @@ static void look(const uint8_t *data, size_t size, bool *set, bool *key) {
     }
 }
 
+/* Cuts a picture into pieces, with m spare ones for each block. The content follows the 6 bytes of its own header. */
+static int spare_pieces(int k, int spare) { return spare == 3 ? 1 + (k * 20 + 99) / 100 : spare == 2 ? (k * 15 + 99) / 100 : spare; }
+static void cut(struct packet *p, int spare) {
+    /* A whole picture brings the decoder's header: the connection's own may still be on its way. */
+    size_t before = p->data[5] && header ? header->size - 5 : 0, size = before + p->size - 6, count = (size + PIECE - 1) / PIECE;
+    if (!count) return;
+    int blocks = (int)((count + FEC_DATA - 1) / FEC_DATA), k = (int)((count + (size_t)blocks - 1) / (size_t)blocks);
+    size_t piece = (size + (size_t)(blocks * k) - 1) / (size_t)(blocks * k);
+    int m = spare_pieces(k, spare);
+    if (blocks > 200 || m > FEC_SPARE) return;
+    p->pieces = calloc((size_t)(blocks * (k + m)), piece);
+    if (!p->pieces) return;
+    for (int b = 0; b < blocks; b++) {
+        uint8_t *start = p->pieces + (size_t)(b * (k + m)) * piece; size_t from = (size_t)(b * k) * piece, to = from + (size_t)k * piece;
+        if (to > size) to = size;
+        if (from < before) memcpy(start, header->data + 5 + from, (to < before ? to : before) - from);
+        if (to > before) { size_t at = from > before ? from : before; if (to > at) memcpy(start + (at - from), p->data + 6 + (at - before), to - at); }
+        for (int i = 0; i < m; i++) fec_spare(start, k, piece, i, start + (size_t)(k + i) * piece);
+    }
+    p->whole = size; p->blocks = blocks; p->k = k; p->m = m; p->piece = piece;
+}
+static void put32(uint8_t *to, uint32_t n) { for (int i = 0; i < 4; i++) to[i] = (uint8_t)(n >> (24 - 8 * i)); }
+/* number: the next datagram's, as this viewer counts them. The lock need not be held. */
+static void send_datagram(const struct sockaddr_in *at, uint32_t number, uint8_t *buffer, size_t size) {
+    uint16_t stamp = (uint16_t)(uint64_t)(now() * 1000);
+    put32(buffer + 14, number); buffer[18] = (uint8_t)(stamp >> 8); buffer[19] = (uint8_t)stamp;
+    sendto(port_fd, buffer, size, 0, (const struct sockaddr *)at, sizeof *at);
+}
+static void send_piece(const struct sockaddr_in *at, uint32_t number, const struct packet *p, int block, int piece) {
+    uint8_t buffer[HEAD + PIECE] = {'V', (uint8_t)block, (uint8_t)piece, (uint8_t)p->k};
+    put32(buffer + 4, p->id); buffer[8] = (uint8_t)p->blocks; buffer[9] = p->data[5];
+    put32(buffer + 10, (uint32_t)p->whole);
+    memcpy(buffer + HEAD, p->pieces + (size_t)(block * (p->k + p->m) + piece) * p->piece, p->piece);
+    send_datagram(at, number, buffer, HEAD + p->piece);
+}
+/* The spare pieces each viewer gets: none while its connection is full, as they would only fill it
+ * more; otherwise more where pieces get lost. */
+static int spare_for(const struct viewer *v) { return v->full_since ? 0 : v->lost > 30 ? 3 : v->lost > 4 ? 2 : 1; }
+
+int relay_kbps(void) {
+    char path[300]; int saved = 0;
+    pthread_mutex_lock(&lock);
+    if (level < 0) {
+        relay_quality_path(path);
+        FILE *file = fopen(path, "r");
+        if (file) { if (fscanf(file, "%d", &saved) != 1) saved = 0; fclose(file); }
+        level = saved > 0 && saved < LEVELS ? saved : 0;
+    }
+    int kbps = levels[level];
+    pthread_mutex_unlock(&lock);
+    return kbps;
+}
+double relay_pressure(void) { pthread_mutex_lock(&lock); double part = pressed ? .1 : 0; pthread_mutex_unlock(&lock); return part; }
+static void save_level(int kept_level) {
+    char path[300];
+    relay_quality_path(path);
+    FILE *file = fopen(path, "w");
+    if (file) { fprintf(file, "%d\n", kept_level); fclose(file); }
+}
+/* With the lock held. When most viewers' connections are full it is the owner's that is: the PS5
+ * is told to send less, and if that is not enough the stream begins again with a lower quality. */
+static bool too_much(void) {
+    double t = now(); int direct = 0, full = 0;
+    for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing) { direct++; full += viewers[i].full_since && t - viewers[i].full_since > .6; }
+    bool before = pressed;
+    pressed = state == RELAY_LIVE && full && full * 2 >= direct;
+    if (pressed) { if (t - pressed_at > 3) pressed_since = t; pressed_at = t; calm_since = t; }
+    int kbps = t - received_since > 1 ? (int)((double)received * 8 / 1000 / (t - received_since)) : 0;
+    static double told; if (pressed && !before && t - told > 10 && (told = t) > 0) relay_log("screen: the connection is full, kbps now", kbps);
+    if (t - received_since > 5) { received_since = t; received = 0; }
+    if (!(pressed && t - pressed_since > (t - live_since > 30 ? 10 : 3) && t - live_since > 3 && level >= 0 && level < LEVELS - 1 && lowered < LEVELS)) return false;
+    level++; lowered++; pressed = false; pressed_at = 0;
+    relay_log("screen: lower quality from now on, kbps", levels[level]);
+    return true;
+}
+
 void relay_live(void) {
     pthread_mutex_lock(&lock);
-    if (running && state == RELAY_STARTING) { live_since = now(); become(RELAY_LIVE, RELAY_OK); relay_log("screen: live", 0); }
+    if (running && state == RELAY_STARTING) { live_since = now();
+        for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && viewers[i].offered && !viewers[i].refused) viewers[i].hold = now() + 2.5;
+        become(RELAY_LIVE, RELAY_OK); relay_log("screen: live", 0); }
     pthread_mutex_unlock(&lock);
     relay_worked();
 }
@@ -98,19 +205,36 @@ bool relay_video(const uint8_t *data, size_t size) {
     }
     uint8_t flag = key;
     struct packet *p = make('V', &flag, 1, data, size);
+    double t = now(); int spare = -1;
+    received += size;
+    for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && (viewers[i].direct || viewers[i].turning) && spare_for(&viewers[i]) > spare) spare = spare_for(&viewers[i]);
+    if (p) {
+        p->id = ++pictures;
+        if (spare >= 0) cut(p, spare);
+        drop(kept[p->id % KEPT]); kept[p->id % KEPT] = p; p->users++;
+    }
     for (int i = 0; p && i < VIEWERS; i++) {
         struct viewer *v = &viewers[i];
         if (!v->used || v->closing) continue;
-        if (v->queued > BEHIND) { clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound); }
+        if (v->queued > BEHIND) { clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound); if (!v->full_since) v->full_since = t; v->full_at = t; }
+        else if (!v->direct && v->full_since && t - v->full_at > 3) v->full_since = 0;
+        if (v->direct && t - v->heard > 2) { v->direct = false; v->waiting_key = true; clear(v); push(v, header); if (sound) push(v, sound); }
+        if (t < v->quiet_until) continue;       /* what it is behind arrives first */
+        if (key && v->turning) { v->turning = false; v->direct = true; v->direct_since = t; }
+        if (v->turning) want_key = true;
+        if (!v->direct && t < v->hold) continue;    /* its datagrams are about to begin: nothing piles up before them */
+        if (key) v->whole_at = t;
+        if (v->direct && t - v->alive > 5) { struct packet *k = make('K', NULL, 0, NULL, 0); push(v, k); drop(k); v->alive = t; }    /* the connection isn't idle for long */
         if (v->waiting_key && !key) { want_key = true; continue; }
         v->waiting_key = v->fresh = false;
-        push(v, p);
+        push_as(v, p, v->direct && p->pieces);
+        if (v->direct) v->unheard++;
     }
     drop(p);
     if (key) want_key = false;
     int took = key && asked_at ? (int)((now() - asked_at) * 1000) + 1 : 0;
     if (key) asked_at = 0;
-    bool ask = want_key && now() - last_key > .7;
+    bool ask = want_key && now() - last_key > (pressed ? 1.2 : .5);
     if (ask) last_key = now();
     pthread_mutex_unlock(&lock);
     if (took) relay_log("screen: first picture, milliseconds after it was wanted", took);
@@ -126,9 +250,93 @@ void relay_audio_info(uint32_t rate, uint8_t channels) {
 void relay_audio(const uint8_t *data, size_t size) {
     pthread_mutex_lock(&lock);
     struct packet *p = make('A', NULL, 0, data, size);
-    if (p) to_all(p);
+    if (p && size < 2000) {
+        /* Each datagram has the sound before as well, so one that is lost is not missed. */
+        size_t before = last_sound && last_sound->id == sounds ? last_sound->size - 5 : 0;
+        p->id = ++sounds;
+        p->pieces = before + size + 4 <= PIECE ? malloc(before + size + 4) : NULL;
+        if (p->pieces) {
+            p->pieces[0] = (uint8_t)(size >> 8); p->pieces[1] = (uint8_t)size; memcpy(p->pieces + 2, data, size);
+            p->pieces[size + 2] = (uint8_t)(before >> 8); p->pieces[size + 3] = (uint8_t)before;
+            if (before) memcpy(p->pieces + size + 4, last_sound->data + 5, before);
+            p->piece = before + size + 4;
+        }
+        drop(last_sound); last_sound = p; p->users++;
+    }
+    for (int i = 0; p && i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && now() >= viewers[i].quiet_until) if (viewers[i].direct || now() >= viewers[i].hold) push_as(&viewers[i], p, viewers[i].direct && p->pieces);
     drop(p);
     pthread_mutex_unlock(&lock);
+}
+
+static uint32_t get32(const uint8_t *from) { return (uint32_t)from[0] << 24 | (uint32_t)from[1] << 16 | (uint32_t)from[2] << 8 | from[3]; }
+/* What viewers say back: how it arrives, and which pieces are missing. */
+static void heard(const uint8_t *data, size_t size, const struct sockaddr_in *from) {
+    struct { struct packet *packet; int block, piece; uint32_t number; } again_now[48]; int count = 0;
+    struct sockaddr_in at = *from;
+    if (size < 15 || data[0] != 'U' || size != 15 + 6 * (size_t)data[14]) return;
+    pthread_mutex_lock(&lock);
+    struct viewer *v = NULL;
+    for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && viewers[i].offered && !memcmp(viewers[i].secret, data + 1, 8)) v = &viewers[i];
+    if (v && !v->refused) {
+        double t = now(); int flags = data[9], lost = data[10] << 8 | data[11], late = data[12] << 8 | data[13];
+        v->heard = t; v->at = at;
+        if (!v->direct && !v->turning) { v->turning = true; want_key = true; }
+        if (v->direct) {
+            bool measured = lost != 65535;
+            if (measured) v->lost = v->lost * .8 + lost * .2; else late = 0;
+            if (!measured) {}
+            else if (late > 70 || v->lost > 200 || (v->lost > 30 && late > 30)) { if (!v->full_since) v->full_since = t; v->full_at = t; }
+            else if (v->full_since && t - v->full_at > 1) v->full_since = 0;
+            if (late > 200 && t >= v->quiet_until) {
+                clear(v); v->waiting_key = true;
+                v->quiet_until = t + (late > 1000 ? 1000 : late) / 1000.;
+            }
+            if ((flags & NEED_WHOLE) && t - v->whole_at > .4 && t >= v->quiet_until) { v->waiting_key = true; want_key = true; }
+            if (!(flags & NOTHING_CAME)) v->unheard = 0;
+            if ((flags & NOTHING_CAME) && v->unheard > 90 && t - v->direct_since > 2) {
+                v->direct = false; v->refused = true; v->quiet_until = 0;
+                clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound);
+                relay_log("screen: datagrams don't reach a friend, the connection carries it", 0);
+            }
+            for (int n = 0; v->direct && !v->waiting_key && n < data[14] && count < (v->full_since ? 12 : 48); n++) {
+                const uint8_t *want = data + 15 + 6 * n; uint32_t id = get32(want);
+                struct packet *p = kept[id % KEPT];
+                if (!p || p->id != id || !p->pieces || want[4] >= p->blocks) continue;
+                for (int piece = want[5] == ALL_PIECES ? 0 : want[5]; piece < p->k && count < 48; piece++) {
+                    p->users++; again_now[count].packet = p; again_now[count].block = want[4]; again_now[count].piece = piece; again_now[count++].number = v->number++;
+                    if (want[5] != ALL_PIECES) break;
+                }
+            }
+        }
+    }
+    pthread_mutex_unlock(&lock);
+    for (int i = 0; i < count; i++) send_piece(&at, again_now[i].number, again_now[i].packet, again_now[i].block, again_now[i].piece);
+    if (count) { pthread_mutex_lock(&lock); for (int i = 0; i < count; i++) drop(again_now[i].packet); pthread_mutex_unlock(&lock); }
+}
+static void *listen_port(void *unused) {
+    (void)unused;
+    for (;;) {
+        uint8_t data[1500]; struct sockaddr_in from; socklen_t length = sizeof from;
+        ssize_t n = recvfrom(port_fd, data, sizeof data, 0, (struct sockaddr *)&from, &length);
+        if (n > 0 && from.sin_family == AF_INET) heard(data, (size_t)n, &from);
+        else if (n < 0 && errno != EINTR) usleep(10000);
+    }
+    return NULL;
+}
+void relay_open_port(int port, bool only_here) {
+    pthread_attr_t attributes; pthread_t thread; int room = 1 << 20;
+    struct sockaddr_in address = {.sin_family = AF_INET, .sin_port = htons((uint16_t)port), .sin_addr = {.s_addr = htonl(only_here ? INADDR_LOOPBACK : INADDR_ANY)}};
+    fec_start();
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) return;
+    setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &room, sizeof room);
+    if (bind(fd, (struct sockaddr *)&address, sizeof address)) { relay_log("screen: no port for datagrams", errno); close(fd); return; }
+    port_fd = fd;
+    pthread_attr_init(&attributes);
+    pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
+    pthread_attr_setstacksize(&attributes, 1 << 18);
+    if (pthread_create(&thread, &attributes, listen_port, NULL)) { port_fd = -1; close(fd); }
+    pthread_attr_destroy(&attributes);
 }
 
 static int present(void) { int n = 0; for (int i = 0; i < VIEWERS; i++) n += viewers[i].used && !viewers[i].closing; return n; }
@@ -148,8 +356,12 @@ static void *watch_over(void *unused) {
         for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && viewers[i].fresh && state == RELAY_LIVE &&
             now() - viewers[i].since > 4 && now() - live_since > 4 && now() - last_renewed > 30) { again = true; last_renewed = now(); }
         bool renew = again; again = false;
+        int keep_level = -1;
+        if (!renew && too_much()) { renew = true; keep_level = level; }
+        else if (state == RELAY_LIVE && level > 0 && now() - live_since > 300 && now() - calm_since > 300) { calm_since = now(); keep_level = level - 1; }     /* tried the next time it opens */
         if (renew) renewing = true;
         pthread_mutex_unlock(&lock);
+        if (keep_level >= 0) save_level(keep_level);
         if (proven) relay_guard(false);
         if (leave || renew || !relay_lease_kept()) source_stop();
     }
@@ -194,7 +406,7 @@ static void *run(void *unused) {
             pthread_mutex_lock(&lock);
             if (back) {
                 drop(header); drop(sound); header = sound = NULL;
-                for (int i = 0; i < VIEWERS; i++) if (viewers[i].used) { clear(&viewers[i]); viewers[i].waiting_key = true; viewers[i].since = now(); }
+                for (int i = 0; i < VIEWERS; i++) if (viewers[i].used) { clear(&viewers[i]); viewers[i].waiting_key = true; viewers[i].since = now(); viewers[i].direct = viewers[i].turning = false; viewers[i].full_since = 0; if (viewers[i].offered && !viewers[i].refused) viewers[i].hold = now() + 60; }
                 become(RELAY_STARTING, RELAY_OK);
             }
             pthread_mutex_unlock(&lock);
@@ -229,6 +441,33 @@ static bool send_whole(int fd, const uint8_t *data, size_t size) {
     }
     return true;
 }
+/* A picture or a sound to one viewer. A large picture is spread out, so that the router keeps up. */
+static bool send_direct(struct viewer *v, struct packet *p) {
+    struct sockaddr_in at; uint32_t number; int m, count = 0;
+    pthread_mutex_lock(&lock);
+    int spare = spare_for(v);
+    m = spare_pieces(p->k, spare);
+    if (m > p->m) m = p->m;
+    at = v->at; number = v->number; v->number += (uint32_t)(p->k ? p->blocks * (p->k + m) : 1);
+    double per_ms = levels[level < 0 ? 0 : level] * 3.5 / 8 / 1000;     /* thousands of bytes each millisecond */
+    pthread_mutex_unlock(&lock);
+    if (!p->k) {
+        uint8_t buffer[HEAD + PIECE] = {'A'};
+        put32(buffer + 4, p->id); memcpy(buffer + HEAD, p->pieces, p->piece);
+        send_datagram(&at, number, buffer, HEAD + p->piece);
+        return true;
+    }
+    double began = now(), sent = 0;
+    for (int b = 0; b < p->blocks; b++) for (int i = 0; i < p->k + m; i++) {
+        send_piece(&at, number++, p, b, i);
+        sent += (double)p->piece;
+        if (++count > 8 && count % 3 == 0) {
+            double wait = sent / 1000 / per_ms - (now() - began) * 1000;       /* milliseconds */
+            if (wait > .5) usleep((useconds_t)(wait * 1000));
+        }
+    }
+    return true;
+}
 static void *serve(void *argument) {
     struct viewer *v = argument;
     pthread_mutex_lock(&lock);
@@ -246,7 +485,8 @@ static void *serve(void *argument) {
         v->first = item->next; if (!v->first) v->last = NULL;
         v->queued -= item->packet->size;
         pthread_mutex_unlock(&lock);
-        bool sent = send_whole(v->fd, item->packet->data, item->packet->size);
+        struct pollfd gone = {v->fd, POLLIN, 0};
+        bool sent = item->datagrams && poll(&gone, 1, 0) > 0 ? false : item->datagrams ? send_direct(v, item->packet) : send_whole(v->fd, item->packet->data, item->packet->size);
         pthread_mutex_lock(&lock);
         drop(item->packet); free(item);
         if (!sent) break;
@@ -264,7 +504,7 @@ static bool begin(void) {
     pthread_attr_t attributes; pthread_t thread;
     if (running || stopping) return running;
     running = true; leaving = again = renewing = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
-    last_viewer = asked_at = now();
+    last_viewer = asked_at = calm_since = received_since = now(); received = 0; lowered = 0; pressed = false; pressed_at = 0;
     pthread_attr_init(&attributes);
     pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);
     pthread_attr_setstacksize(&attributes, 1 << 20);
@@ -295,7 +535,7 @@ bool relay_pad(const vpad_state *pad) {
     return carried;
 }
 
-int relay_watch(int fd, int id) {
+int relay_watch(int fd, int id, bool datagrams) {
     pthread_attr_t attributes; pthread_t thread;
     int failed = -1;
     pthread_attr_init(&attributes);
@@ -319,6 +559,15 @@ int relay_watch(int fd, int id) {
         if (header) push(v, header);
         if (sound) push(v, sound);
         want_key = true;
+        int random = datagrams && port_fd >= 0 ? open("/dev/urandom", O_RDONLY) : -1;
+        if (random >= 0) {
+            v->offered = read(random, v->secret, 8) == 8;
+            if (v->offered) v->hold = now() + 2.5;
+            close(random);
+            struct packet *offer = v->offered ? make('U', NULL, 0, v->secret, 8) : NULL;
+            if (offer) push(v, offer);
+            drop(offer);
+        }
         pthread_attr_setstacksize(&attributes, 1 << 18);
         failed = pthread_create(&thread, &attributes, serve, v);
         if (failed) { clear(v); close(copy); pthread_cond_destroy(&v->wake); v->used = false; }

@@ -345,7 +345,7 @@ static void live_tick(void) {
 }
 struct request {
     char method[8], path[64], authorization[96], code[16], host[80], proof[65], origin_value[80];
-    char link_server[160], link_code[32], link_network[48], guest_name[ROOM_NAME*12+1];
+    char link_server[160], link_code[32], link_network[48], guest_name[ROOM_NAME*12+1], picture[16];
     bool client, origin;
     int lang;
 };
@@ -388,6 +388,7 @@ static int read_request(int fd, struct request *r) {
         if (!strcasecmp(line,"X-Orbit-Play-Link-Code")) { bit=128; destination=r->link_code; size=sizeof r->link_code; }
         if (!strcasecmp(line,"X-Orbit-Play-Link-Network")) { bit=256; destination=r->link_network; size=sizeof r->link_network; }
         if (!strcasecmp(line,"X-Upvo-Name")) { bit=512; destination=r->guest_name; size=sizeof r->guest_name; }
+        if (!strcasecmp(line,"X-Upvo-Picture")) { bit=1024; destination=r->picture; size=sizeof r->picture; }
         if (bit && (seen & bit)) return -1;
         seen |= bit;
         if (destination) { if (strlen(value) >= size) return -1; strcpy(destination,value); }
@@ -973,7 +974,7 @@ static void room_route(int fd, const struct request *r, bool trusted, bool tunne
     static const char go[] = "HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: upvo\r\n\r\n";
     if (!strcmp(r->path,"/v1/room/watch")) {
         if (!screen_shared) { error_response(fd,409,"screen_off"); return; }
-        if (send_all(fd, go, sizeof go - 1) || relay_watch(fd, who.id)) helper_log("screen: number %d could not watch", who.id);
+        if (send_all(fd, go, sizeof go - 1) || relay_watch(fd, who.id, !strcmp(r->picture,"datagrams"))) helper_log("screen: number %d could not watch", who.id);
         return;
     }
     if (send_all(fd, go, sizeof go - 1) || room_play(fd, bearer)) helper_log("friends: number %d could not start a controller", who.id);
@@ -1523,6 +1524,7 @@ int relay_profile(void) {
     helper_log("screen: profile %d is not paired yet and is not in front on the PS5", user.slot);
     return RELAY_SETUP;
 }
+void relay_quality_path(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-quality", dir); }
 void relay_way_path(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-way", dir); }
 bool relay_dropped(void) {
     char words[512]; int lang = notify_lang; struct sf_user front;
@@ -1684,6 +1686,11 @@ int main(void) {
     START_STEP("language read");
     int server=open_listener(),error=server<0?errno:0;
     START_STEP("listener %s (errno %d)",server<0?"failed":"open",error);
+#if defined(SF_TEST) && !defined(SF_TEST_ANY)
+    if(server>=0)relay_open_port(SF_PORT,true);
+#else
+    if(server>=0)relay_open_port(SF_PORT,false);
+#endif
     if(server<0){
         char failed[1024];
         fill(failed,sizeof failed,error==EADDRINUSE

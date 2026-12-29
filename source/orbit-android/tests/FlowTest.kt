@@ -89,13 +89,14 @@ fun main(args: Array<String>)
 	fun remotePlay() = try { java.net.Socket().use { it.connect(java.net.InetSocketAddress("127.0.0.1", 9295), 1500); it.soTimeout = 2500; it.getInputStream().read() >= 0 } } catch(e: java.io.IOException) { false }
 	check(!remotePlay()); println("ok  Uso Remoto fechado para o amigo sem transmissão")
 	val seen = java.util.concurrent.LinkedBlockingQueue<String>()
-	val screen = RoomScreen(far.address, far.token)
+	var damaged = 0; val door = LossyDoor(far.address, 8)
+	val screen = RoomScreen(far.address, far.token, door.port)
 	var why: String? = "ainda"
 	val viewer = Thread { why = screen.run(object: RoomScreen.Listener {
 		override fun live() { seen += "ao vivo" }
 		override fun waiting() { seen += "voltando" }
 		override fun header(data: ByteArray) { seen += "cabeçalho" }
-		override fun picture(data: ByteArray, whole: Boolean) { seen += if(whole) "imagem inteira" else "imagem" }
+		override fun picture(data: ByteArray, whole: Boolean) { if(!intact(data)) damaged++; seen += if(whole) "imagem inteira" else "imagem" }
 		override fun soundFormat(rate: Int, channels: Int) { seen += "formato $rate $channels" }
 		override fun sound(data: ByteArray) { seen += "som" }
 	}) }.apply { start() }
@@ -105,6 +106,8 @@ fun main(args: Array<String>)
 	seen.clear(); java.io.File(System.getProperty("ps5"), "screen-cut").createNewFile()
 	waitFor("o PS5 encerra a tela e ela volta sozinha") { seen.toList().let { it.contains("voltando") && it.indexOf("voltando") < it.lastIndexOf("ao vivo") && it.lastIndexOf("cabeçalho") < it.lastIndexOf("imagem inteira") } }
 	other.delete()
+	val from = seen.count { it.startsWith("imagem") }; Thread.sleep(3000); val more = seen.count { it.startsWith("imagem") } - from
+	check(damaged == 0 && door.lost > 30 && more > 120) { "estragadas $damaged, perdidos ${door.lost}, imagens $more" }; println("ok  com 8% dos pacotes perdidos: $more imagens em 3 s, todas intactas (${door.lost} pacotes perdidos)")
 	screen.stop(); viewer.join(5000); check(why == null) { "$why" }; println("ok  fechar a tela não é erro")
 	// Whoever plays with the screen's own controller keeps the screen; without a screen, they get another
 	owner.request("POST", "/v1/room/screen-0")
@@ -127,3 +130,30 @@ fun main(args: Array<String>)
 	println("TUDO OK"); System.exit(0)
 }
 fun isKey(t: String?) = t != null && t.length == 64
+
+/** Each test picture ends with the checksum of the rest, after the decoder's header of a whole one */
+fun intact(data: ByteArray): Boolean
+{
+	val set = byteArrayOf(0, 0, 0, 1, 0x67) + "set".toByteArray()
+	val from = if(data.size > 8 && data.copyOf(8).contentEquals(set)) 8 else 0
+	val crc = java.util.zip.CRC32().apply { update(data, from, data.size - from - 4) }
+	return crc.value.toInt() == java.nio.ByteBuffer.wrap(data, data.size - 4, 4).int
+}
+
+/** The helper's port on another one, losing some of the datagrams that come from it */
+class LossyDoor(private val address: String, private val percent: Int)
+{
+	private val door = java.net.ServerSocket(0)
+	val port = door.localPort
+	@Volatile var lost = 0
+	private fun pipe(work: () -> Unit) = Thread { try { work() } catch(e: java.io.IOException) { } }.apply { isDaemon = true; start() }
+	init
+	{
+		pipe { while(true) { val a = door.accept(); val b = java.net.Socket(address, OrbitHelper.PORT)
+			for((x, y) in listOf(a to b, b to a)) pipe { try { x.getInputStream().copyTo(y.getOutputStream(), 4096) } finally { a.close(); b.close() } } } }
+		val here = java.net.DatagramSocket(port); val there = java.net.DatagramSocket().apply { connect(java.net.InetAddress.getByName(address), OrbitHelper.PORT) }
+		var client: java.net.SocketAddress? = null; val dice = java.util.Random(3)
+		pipe { val p = java.net.DatagramPacket(ByteArray(4096), 4096); while(true) { p.length = 4096; here.receive(p); client = p.socketAddress; there.send(java.net.DatagramPacket(p.data, p.length)) } }
+		pipe { val p = java.net.DatagramPacket(ByteArray(4096), 4096); while(true) { p.length = 4096; there.receive(p); if(dice.nextInt(100) < percent) lost++ else here.send(java.net.DatagramPacket(p.data, p.length, client)) } }
+	}
+}

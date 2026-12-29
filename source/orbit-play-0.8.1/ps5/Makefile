@@ -32,7 +32,7 @@ build/generated/version.h: ../VERSION ../tools/version-header.py
 	$(PYTHON) ../tools/version-header.py ../VERSION $@
 build/generated/web.h: tools/embed-web.py payload/main.c $(wildcard ../i18n/*.json) web/index.html web/live.js web/friends.html web/away.html web/computers.html web/log.html web/style.css ../assets/brand/orbit-mark.png ../assets/brand/orbit-play-wordmark.png ../assets/brand/bitpress-background.png ../assets/fonts/Outfit.ttf
 	$(PYTHON) tools/embed-web.py
-$(TEST_HELPER): build/generated/version.h build/generated/web.h payload/main.c payload/platform_mock.c payload/platform.h payload/preparation.c payload/preparation.h payload/live.h payload/link.h payload/link_mock.c payload/games.c payload/games.h payload/room.c payload/room.h payload/relay.h payload/relay.c payload/relay_mock.c payload/vpad_mock.c ../../vpad/vpad.h
+$(TEST_HELPER): build/generated/version.h build/generated/web.h payload/main.c payload/platform_mock.c payload/platform.h payload/preparation.c payload/preparation.h payload/live.h payload/link.h payload/link_mock.c payload/games.c payload/games.h payload/room.c payload/room.h payload/relay.h payload/fec.h payload/relay.c payload/relay_mock.c payload/vpad_mock.c ../../vpad/vpad.h
 	@mkdir -p build
 	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -DSF_TEST -DSF_PORT=$(TEST_PORT) -DSF_LIVE_TTL=2 -DRELAY_LINGER=1 -DROOM_WAIT=3 -DROOM_PAD_KEPT=2 -I../../vpad -Ibuild/generated -pthread payload/main.c payload/preparation.c payload/games.c payload/room.c payload/platform_mock.c payload/link_mock.c payload/relay.c payload/relay_mock.c payload/vpad_mock.c -o $@
 build/cache-test: payload/cache_sync.c payload/cache_sync.h tests/test_cache_sync.c

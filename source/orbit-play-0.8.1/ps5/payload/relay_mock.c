@@ -52,6 +52,8 @@ int source_run(void) {
     FILE *file = fopen(path, "rb");
     if (!file) return RELAY_CONNECTION;
     static uint8_t data[1 << 20]; bool began = false;
+    const char *made_for = getenv("SF_TEST_SCREEN_KBPS"); int kbps = relay_kbps();
+    if (made_for) { char seen[1040]; snprintf(seen, sizeof seen, "%s/asked-kbps", getenv("SF_TEST_ROOT")); FILE *f = fopen(seen, "a"); if (f) { fprintf(f, "%d\n", kbps); fclose(f); } }
     char cut[1040]; snprintf(cut, sizeof cut, "%s-cut", path);
     while (!stop) {
         if (!access(cut, F_OK)) { unlink(cut); break; }          /* as when the PS5 ends it */
@@ -61,6 +63,10 @@ int source_run(void) {
         size_t size = (size_t)length[0] << 24 | (size_t)length[1] << 16 | (size_t)length[2] << 8 | length[3];
         if (size > sizeof data || fread(data, 1, size, file) != size) break;
         if (once && round && (type == 'H' || (type == 'V' && memmem(data, size, "\0\0\1\x65", 4) && !(wanted && !strcmp(once, "ask"))))) { usleep(16000); continue; }
+        if (made_for && type == 'V' && size > 200) {
+            size = size * (size_t)kbps / (size_t)atoi(made_for);
+            if (wanted && data[4] == 0x41) { data[4] = 0x65; memset(data + size, 0x55, size * 4); size *= 5; }      /* as a PS5 does when asked */
+        }
         if (!began) { relay_live(); began = true; }
         if (type == 'I') relay_audio_info((uint32_t)data[0] << 24 | (uint32_t)data[1] << 16 | (uint32_t)data[2] << 8 | data[3], data[4]);
         else if (type == 'A') relay_audio(data, size);

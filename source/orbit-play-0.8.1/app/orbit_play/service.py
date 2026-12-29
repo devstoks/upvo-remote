@@ -686,6 +686,13 @@ class Service:
         if failed or not complete:
             ports = ', '.join(str(port) for port in failed) or 'Remote Play'
             raise FlowError('link_ports', tr('Another program on this computer is using a Remote Play port ({ports}). Close it, then try again.', ports=ports))
+        # The shared screen's datagrams. Without this forward, its connection carries the picture.
+        try:
+            if not any(isinstance(f, dict) and f.get('peer') == key and (f.get('protocol'), f.get('port')) == ('udp', HELPER_PORT)
+                       for f in self.link_node.status().get('forwards') or []):
+                self.link_node.act('add-forward', {'peer': key, 'protocol': 'udp', 'port': str(HELPER_PORT)})
+        except FlowError:
+            pass
 
     def find_away(self, host):
         """Reach the console through Orbit Link, with the trust and pairing made at home."""
