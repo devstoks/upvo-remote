@@ -45,7 +45,8 @@ int  relay_lease(void);                 /* takes Remote Play for the relay: RELA
 void relay_guard(bool on);          /* on while a crash would be the screen's doing */
 bool relay_lease_kept(void);            /* renewed; false once the PS5 or its user ended it */
 void relay_release(void);
-void relay_dropped(void);              /* the PS5 ended a stream that was working */
+bool relay_dropped(void);              /* the PS5 ended a stream that was working: whether to open it again */
+int  relay_profile(void);              /* RELAY_OK, or why its profile can't be used now */
 int  relay_pin(uint32_t *pin);          /* opens the PS5's own pairing: RELAY_OK with its PIN */
 void relay_pin_done(void);
 void relay_user(char identity[65], uint8_t account[8]);

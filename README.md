@@ -133,9 +133,16 @@ O PS5 precisa ficar **ligado, com internet e com o auxiliar aberto**. No modo re
 4. Aperte o botão **PS** e escolha quem você é: um perfil diferente do dono, ou convidado.
 
 > [!IMPORTANT]
-> **Quem joga na TV usa um perfil diferente do perfil da tela.** O Uso Remoto do PS5 joga com um perfil; se alguém na TV
-> entrar com o mesmo, os dois disputam e a tela pode cair. O nome dele aparece no PS5, em **Amigos**. Para trocar,
-> entre na TV com o perfil que vai ficar para a tela, abra **Amigos** e escolha **Usar na tela**. Ele precisa ter o Uso Remoto configurado.
+> **Para jogar na TV com amigos vendo a tela, você precisa de um segundo perfil no PS5.** O Uso Remoto entra com um perfil,
+> desliga o controle que estava nele e para se alguém pega esse perfil de volta. É uma regra do PS5. Veja abaixo como preparar.
+
+#### Preparar o perfil da tela (uma vez)
+1. Crie um usuário no PS5, por exemplo **Remote**, sem senha de login, e entre nele.
+2. Com ele aberto, encontre o PS5 no app do computador e escolha **Ativar o Remote Play**. Reinicie o PS5 e carregue o jailbreak e o auxiliar de novo.
+3. Entre outra vez no **Remote**, abra **Upvo remote > Amigos** e escolha **Usar na tela** (ou **Trocar a tela para**, se já havia outro). O controle desliga: é o sinal de que a tela abriu.
+4. Aperte **PS** e entre com o **seu** perfil. A página deve dizer **Tela pronta com o perfil Remote**.
+
+Daí em diante, jogue na TV com o seu perfil. Os amigos não devem escolher nem o seu nem o Remote.
 
 O PS5 aceita quatro controles: por exemplo, uma pessoa na TV e três a distância.
 
@@ -243,7 +250,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | De longe, o código funciona mas não conecta | As duas internets não se ligaram direto. No roteador do PS5, ligue o **UPnP** ou abra a porta **UDP 41701** para o endereço do PS5. Se a operadora usa **CGNAT**, peça um IP público |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
 | A tela do amigo não abre | O controle continua funcionando. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
-| A tela cai quando alguém entra na TV | Essa pessoa entrou com o perfil da tela. Use outro perfil na TV, ou troque o perfil da tela em **Amigos**, no PS5 |
+| Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
 | A imagem trava ou perde qualidade | Diminua a taxa de bits em Reprodução, ou use cabo ou Wi-Fi de 5 GHz |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |

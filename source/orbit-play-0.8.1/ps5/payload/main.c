@@ -670,11 +670,15 @@ static bool watching(int id) {
 }
 /* Whether friends may see the screen, as the owner chose; each friend may still prefer the controller alone. */
 static volatile bool screen_shared = true;
+static bool screen_user(struct sf_user *user);
+static bool screen_paired(const struct sf_user *user);
 static void warm_screen(void) {
 #ifdef SF_TEST
     if (!getenv("SF_TEST_WARM")) return;
 #endif
-    if (screen_shared) relay_warm();
+    /* Only where it turns nobody's controller off; otherwise once a friend asks to see it. */
+    struct sf_user front, user;
+    if (screen_shared && screen_user(&user) && !sf_user(&front) && front.id != user.id && screen_paired(&user)) relay_warm();
 }
 bool room_carrier(bool *starting) { return relay_carries(starting); }
 bool room_carry(const void *state) { return relay_pad(state); }
@@ -742,7 +746,6 @@ static bool want_code(char out[32]) {
     return !failed;
 }
 static void spend_code(void) { pthread_mutex_lock(&link_lock); friend_code.code[0] = 0; friend_code.until = friend_code.retry = 0; pthread_mutex_unlock(&link_lock); }
-static bool screen_profile(struct sf_user *user);
 static bool friends_parts(int lang, char *list, size_t room, char *invite, size_t invite_cap) {
     struct room_person people[ROOM_PEOPLE];
     int count = room_list(people); bool asking = false;
@@ -780,20 +783,25 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
     used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s <b>%s</b></p>", T("Without internet, on the same network:"), known ? address : "-");
     snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-%d'><button class='%s' type='submit'>%s</button></form>",
              !on, on ? "quiet" : "", on ? T("Stop showing the screen to friends") : T("Show the screen to friends"));
-    struct sf_user uses, open_now;
-    if (on && screen_profile(&uses)) {
-        char name[400]; used += (int)strlen(invite + used);
-        html_text(uses.name, name, sizeof name);
-        used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s <b>%s</b>. %s</p>", T("The screen plays as"), name, T("On the TV, use another profile."));
-        if (!sf_user(&open_now) && !same_identity(&open_now, &uses) && open_now.account && open_now.enabled) {
-            html_text(open_now.name, name, sizeof name);
-            snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-here'><button class='quiet' type='submit'>%s %s</button></form>", T("Use for the screen:"), name);
-        }
+    struct sf_user uses, front;
+    if (on && !sf_user(&front)) {
+        char name[400], here[400]; int stage, why; bool known_user = screen_user(&uses), ready = known_user && screen_paired(&uses);
+        used += (int)strlen(invite + used);
+        html_text(known_user ? uses.name : "", name, sizeof name); html_text(front.name, here, sizeof here);
+        relay_status(&stage, &why);
+        const char *say; char words[900];
+        if (stage == RELAY_STARTING) say = T("Preparing the screen… Stay in this profile.");
+        else if (ready && uses.id != front.id) { fill(words, sizeof words, T("The screen is ready with the profile {name}. On the TV, use any other."), "{name}", name); say = words; }
+        else say = T("To play on this TV with friends watching, keep a second profile for the screen: log in with it and choose the button below.");
+        used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s</p>", say);
+        if (stage == RELAY_STARTING || (ready && uses.id == front.id)) {}
+        else if (!front.account || !front.enabled) snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s</p>", T("This profile has no Remote Play yet. Set it up in the computer app while it is open here."));
+        else if (!screen_paired(&front)) snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-here'><button class='quiet' type='submit'>%s %s</button></form>", ready ? T("Change the screen to:") : T("Use for the screen:"), here);
     }
     return asking;
 }
 static void friends_page(int fd, int lang) {
-    size_t cap = SF_PAGE_MAX + 14336; char *body = malloc(cap), *list = malloc(8192), invite[4608];
+    size_t cap = SF_PAGE_MAX + 16384; char *body = malloc(cap), *list = malloc(8192), invite[6144];
     if (!body || !list) { free(body); free(list); error_response(fd,500,"page"); return; }
     friends_parts(lang, list, 8192, invite, sizeof invite);
     int written = snprintf(body, cap, sf_friends_pages[lang], list, invite, SF_VERSION);
@@ -803,10 +811,10 @@ static void friends_page(int fd, int lang) {
 }
 /* What live.js puts in the open page: the people, the invitation and whether somebody asks. */
 static void friends_live(int fd, int lang) {
-    char *list = malloc(8192), *body = malloc(14336), invite[4608];
+    char *list = malloc(8192), *body = malloc(16384), invite[6144];
     if (list && body) {
         bool asking = friends_parts(lang, list, 8192, invite, sizeof invite);
-        int size = snprintf(body, 14336, "%s\x1e%s\x1e%d", list, invite, asking);
+        int size = snprintf(body, 16384, "%s\x1e%s\x1e%d", list, invite, asking);
         response_data(fd,200,"text/plain; charset=utf-8",body,(size_t)size);
     } else error_response(fd,500,"page");
     free(body); free(list);
@@ -1053,6 +1061,9 @@ static void handle(int fd, const struct sockaddr_in *peer) {
         static const char *const open_to_friends[] = {"/v1/status","/v1/pair","/v1/cancel","/v1/session","/v1/session/end","/v1/diagnostics"};
         for (size_t i = 0; i < sizeof open_to_friends / sizeof *open_to_friends; i++) if (!strcmp(r.path,open_to_friends[i])) guest = who.id;
         if (!guest || who.state != ROOM_IN) { error_response(fd,403,"room_closed"); return; }
+        /* A stream of their own would be as the profile in front, and turn its controller off. */
+        struct sf_user front, uses;
+        if ((!strcmp(r.path,"/v1/pair") || !strcmp(r.path,"/v1/session")) && !strcmp(r.method,"POST") && screen_shared && !sf_user(&front) && screen_user(&uses) && uses.id != front.id) { error_response(fd,409,"remote_play_disabled"); return; }
     }
     if (!strcmp(r.path,"/v1/room") && !strcmp(r.method,"GET")) {
         struct room_person people[ROOM_PEOPLE]; int count = room_list(people);
@@ -1331,6 +1342,7 @@ static int relay_take(const struct sf_user *user) {
 }
 /* The profile the screen for everyone plays as. It stays the same whoever is in front on the TV:
  * the one the owner chose, or else the first one used. */
+static double choosing = -100;       /* when the owner chose a profile for the screen */
 static void screen_profile_path(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-profile", dir); }
 static bool screen_profile(struct sf_user *user) {
     char path[300]; int id = 0; unsigned long long account = 0;
@@ -1349,25 +1361,70 @@ static bool set_screen_profile(const struct sf_user *user) {
     fprintf(file, "%d %llx\n", user->id, (unsigned long long)user->account);
     return !fclose(file);
 }
+static void identity_of(const struct sf_user *user, char out[65]) { snprintf(out, 65, "%d-%016llx", user->id, (unsigned long long)user->account); }
+/* Whether the screen is paired with this profile. */
+static bool screen_paired(const struct sf_user *user) {
+    char path[300], mine[65], who[65]; bool found = false;
+    identity_of(user, mine); relay_keys_path(path);
+    FILE *file = fopen(path, "r");
+    while (file && !found && fscanf(file, "%64s %*s %*s", who) == 1) found = !strcmp(who, mine);
+    if (file) fclose(file);
+    return found;
+}
+/* A paired profile that is not the one in front on the TV. */
+static bool other_paired(int front, struct sf_user *user) {
+    char path[300], who[65]; bool found = false;
+    relay_keys_path(path);
+    FILE *file = fopen(path, "r");
+    while (file && !found && fscanf(file, "%64s %*s %*s", who) == 1) {
+        int id = atoi(who); char mine[65];
+        if (id == front || sf_known_user(id, user)) continue;
+        identity_of(user, mine); found = !strcmp(who, mine);
+    }
+    if (file) fclose(file);
+    return found;
+}
+/* The PS5 turns off the controller of the profile Remote Play signs in as, and ends Remote Play
+ * when that profile is taken back. So the screen leaves the TV's profile alone when it can. */
+static bool screen_user(struct sf_user *user) {
+    struct sf_user front, other;
+    bool chosen = screen_profile(user), seen = !sf_user(&front);
+    if (!chosen) { if (!seen) return false; *user = front; }
+    if (seen && user->id == front.id && other_paired(front.id, &other)) *user = other;
+    return true;
+}
 /* The profile open on the TV becomes the screen's. */
 static int screen_here(void) {
     struct sf_user user;
     if (sf_user(&user) || !user.account || !user.enabled || !set_screen_profile(&user)) return -1;
     helper_log("screen: it uses profile %d now", user.slot);
-    relay_again(); warm_screen();
+    choosing = monotonic_seconds();
+    relay_again(); if (screen_shared) relay_warm();
     return 0;
 }
+int relay_profile(void) {
+    struct sf_user front;
+    pthread_mutex_lock(&pair_lock); struct sf_user user = live_session.user; pthread_mutex_unlock(&pair_lock);
+    if (!sf_user(&front) && same_identity(&front, &user)) return RELAY_OK;
+    helper_log("screen: profile %d is not paired yet and is not in front on the PS5", user.slot);
+    return RELAY_SETUP;
+}
 void relay_way_path(char path[300]) { char dir[256]; helper_folder(dir); snprintf(path, 300, "%s/screen-way", dir); }
-void relay_dropped(void) {
-    char words[512]; int lang = notify_lang; struct sf_user user;
-    if (!screen_profile(&user)) return;
+bool relay_dropped(void) {
+    char words[512]; int lang = notify_lang; struct sf_user front;
+    pthread_mutex_lock(&pair_lock); struct sf_user user = live_session.user; pthread_mutex_unlock(&pair_lock);
+    if (sf_user(&front)) return true;
+    helper_log("screen: the PS5 ended it, profile %d was in front and the screen used profile %d", front.slot, user.slot);
+    if (front.id != user.id) return true;
     fill(words, sizeof words, T("The friends' screen plays as {name}. Use another profile on the TV so it does not stop."), "{name}", user.name);
     sf_notify(words);
+    return false;
 }
 int relay_lease(void) {
     struct sf_user user;
-    bool chosen = screen_profile(&user);
-    if ((!chosen && sf_user(&user)) || !user.account || !user.enabled || sf_preparation_pending(&user)) return RELAY_SETUP;
+    /* Just chosen on the page: that one, though it is in front, to pair it. */
+    bool now = monotonic_seconds() - choosing < 60 && screen_profile(&user);
+    if ((!now && !screen_user(&user)) || !user.account || !user.enabled || sf_preparation_pending(&user)) return RELAY_SETUP;
     pthread_mutex_lock(&pair_lock);
     int why = pairing.running || live_session.active || sf_live_pending() ? RELAY_BUSY : relay_take(&user);
     pthread_mutex_unlock(&pair_lock);

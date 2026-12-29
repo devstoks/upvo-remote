@@ -12,7 +12,7 @@
 #define RELAY_LINGER 45     /* seconds the picture stays ready after the last viewer left */
 #endif
 #define VIEWERS 6
-#define AGAIN 4                 /* times in a row a stream the PS5 ended is opened again */
+#define AGAIN 3                 /* times in a row a stream the PS5 ended is opened again */
 #define BEHIND (1200 * 1024)    /* a viewer this far behind skips to a whole picture */
 
 /* One piece of the stream, shared by every viewer's queue. */
@@ -24,7 +24,7 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct viewer viewers[VIEWERS];
 static struct packet *header, *sound;       /* what a decoder needs before anything else */
 static int state, reason, watching;
-static bool running, want_key, stopping, risky, leaving, again;
+static bool running, want_key, stopping, risky, leaving, again, renewing;
 static double last_viewer, last_key, live_since, last_pad;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
@@ -140,6 +140,7 @@ static void *watch_over(void *unused) {
         if (proven) risky = false;
         if (leave) leaving = true;
         bool renew = again; again = false;
+        if (renew) renewing = true;
         pthread_mutex_unlock(&lock);
         if (proven) relay_guard(false);
         if (leave || renew || !relay_lease_kept()) source_stop();
@@ -161,9 +162,15 @@ static void *run(void *unused) {
             /* The PS5 ends the stream when, for one, somebody at the TV takes its profile. Whoever
              * watches stays, and the picture comes back to them. */
             pthread_mutex_lock(&lock);
-            bool worked = live_since != before, first = !tries;
+            bool worked = live_since != before, changed = renewing;
+            renewing = false;
             if (worked && now() - live_since > 60) tries = 0;
-            bool back = why == RELAY_ENDED && worked && !leaving && !stopping && ++tries <= AGAIN;
+            bool back = !leaving && !stopping && (changed || (why == RELAY_ENDED && worked && ++tries <= AGAIN));
+            pthread_mutex_unlock(&lock);
+            /* Not when somebody at the TV took the screen's own profile: opening it again would
+             * turn their controller off again. */
+            if (back && !changed && !relay_dropped()) back = false;
+            pthread_mutex_lock(&lock);
             if (back) {
                 drop(header); drop(sound); header = sound = NULL;
                 for (int i = 0; i < VIEWERS; i++) if (viewers[i].used) { clear(&viewers[i]); viewers[i].waiting_key = true; }
@@ -172,9 +179,9 @@ static void *run(void *unused) {
             pthread_mutex_unlock(&lock);
             if (!back) break;
             relay_log("screen: opening it again", tries);
-            if (first) relay_dropped();
-            for (int i = 0; i < 5 * tries && !stopping; i++) usleep(100000);
-            if (!relay_lease_kept()) { relay_release(); if ((why = relay_lease()) != RELAY_OK) break; }
+            for (int i = 0; i < 5 * (tries + 1) && !stopping; i++) usleep(100000);
+            relay_release();        /* taken again, for the profile it uses now */
+            if ((why = relay_lease()) != RELAY_OK) break;
         }
         pthread_mutex_lock(&lock); watching = 0; pthread_mutex_unlock(&lock);
         if (kept) pthread_join(keeper, NULL);
@@ -235,7 +242,7 @@ static void *serve(void *argument) {
 static bool begin(void) {
     pthread_attr_t attributes; pthread_t thread;
     if (running || stopping) return running;
-    running = true; leaving = again = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
+    running = true; leaving = again = renewing = false; state = RELAY_STARTING; reason = RELAY_OK; want_key = false; last_key = 0;
     last_viewer = now();
     pthread_attr_init(&attributes);
     pthread_attr_setdetachstate(&attributes, PTHREAD_CREATE_DETACHED);

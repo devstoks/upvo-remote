@@ -387,6 +387,9 @@ class RoomTests(unittest.TestCase):
 
     def test_the_screen_comes_back_and_its_viewers_stay(self):
         self.screen()
+        self.paired_with(42)
+        (Path(self.temp.name) / 'screen-profile').write_text('42 1234567890abcdef\n')
+        (Path(self.temp.name) / 'switch-user').touch()          # another profile plays on the TV
         viewer = self.watch(self.inside()[0])
         self.picture(viewer)
         (Path(self.temp.name) / 'screen-cut').touch()           # the PS5 ends the stream
@@ -422,6 +425,8 @@ class RoomTests(unittest.TestCase):
 
     def test_the_first_plays_with_the_controller_the_screen_brings(self):
         self.screen()
+        self.paired_with(43)
+        (Path(self.temp.name) / 'screen-profile').write_text('43 1234567890abcdef\n')
         self.relaunch(SF_TEST_WARM='1')
         friends = [Friend(self.inside(name)[0]) for name in ('A', 'B', 'C')]
         for friend in friends:
@@ -438,18 +443,59 @@ class RoomTests(unittest.TestCase):
         (Path(self.temp.name) / 'screen-cut').touch()
         self.until(lambda: self.pad(2) and self.pad(2)[1] == '4000', 15)
 
+    def paired_with(self, *profiles):
+        """Pairings of the screen from an earlier day, as the helper keeps them."""
+        (Path(self.temp.name) / 'screen-key').write_text(''.join(f'{p}-1234567890abcdef 0 0\n' for p in profiles))
+
     def test_the_screen_keeps_its_profile(self):
         self.screen()
         viewer = self.watch(self.inside()[0])
         self.picture(viewer)
-        self.assertIn('Local player', self.live()[1])
-        (Path(self.temp.name) / 'switch-user').touch()          # somebody else logs in at the TV
-        self.assertIn('/friends/screen-here', self.live()[1])
+        front = Path(self.temp.name) / 'switch-user'
+        self.assertIn('second profile', self.live()[1])         # the TV's own profile is the screen's
+        front.touch()                                           # somebody else logs in at the TV
+        self.until(lambda: 'ready with the profile Local player' in self.live()[1])
         end = time.monotonic() + 2.5
         while time.monotonic() < end:
             self.assertNotIn(self.piece(viewer)[0], (None, b'S'))
-        self.live('/screen-here', 'POST')
-        self.assertIn('Second', self.live()[1])
+        self.assertIn('/friends/screen-here', self.live()[1])
+        self.live('/screen-here', 'POST')                       # and becomes the screen's, for real
+        got = []
+        while (b'S', bytes([2, 0])) not in got:
+            got.append(self.piece(viewer))
+            self.assertIsNotNone(got[-1][0])
+        self.assertIn('43-', (Path(self.temp.name) / 'screen-key').read_text())
+        front.unlink()                                          # the first profile plays on the TV again
+        self.until(lambda: 'ready with the profile Second' in self.live()[1])
+
+    def test_the_tv_keeps_its_controller(self):
+        self.screen()
+        self.paired_with(42, 43)
+        (Path(self.temp.name) / 'screen-profile').write_text('42 1234567890abcdef\n')
+        self.assertIn('ready with the profile Second', self.live()[1])     # 42 plays on the TV
+        ticket, _ = self.inside()
+        # A friend's own stream would sign in as the TV's profile: never.
+        status, answer = self.request('POST', '/v1/session', {'Authorization': 'Bearer ' + ticket})
+        self.assertEqual((status, answer['code']), (409, 'remote_play_disabled'))
+        self.picture(self.watch(ticket))
+
+    def test_taking_the_screens_profile_ends_it_once(self):
+        self.screen()
+        viewer = self.watch(self.inside()[0])
+        self.picture(viewer)
+        (Path(self.temp.name) / 'screen-cut').touch()
+        got = [self.piece(viewer)]
+        while got[-1][0] is not None:
+            got.append(self.piece(viewer))
+        self.assertNotIn((b'S', bytes([1, 0])), got)            # opening it again would turn the TV's controller off
+
+    def test_a_screen_not_paired_yet_says_so(self):
+        self.screen()
+        (Path(self.temp.name) / 'screen-profile').write_text('43 1234567890abcdef\n')
+        viewer, got = self.watch(self.inside()[0]), [(b'', b'')]
+        while got[-1][0] is not None:
+            got.append(self.piece(viewer))
+        self.assertIn((b'S', bytes([3, 2])), got)
 
     def test_another_code_on_request_and_the_way_in(self):
         self.relaunch(SF_TEST_LINK_CODES='1', SF_TEST_LINK_WAY='"port_mapping":null,"server":{"public_endpoint":"203.0.113.7:9"},')

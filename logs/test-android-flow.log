@@ -1,7 +1,7 @@
-orbit-android/overlay/android/app/src/main/java/com/metallic/chiaki/orbit/Updates.kt:38:14: warning: 'constructor URL(String!)' is deprecated. Deprecated in Java
+source/orbit-android/overlay/android/app/src/main/java/com/metallic/chiaki/orbit/Updates.kt:38:14: warning: 'constructor URL(String!)' is deprecated. Deprecated in Java
 		val made = URL(address).openConnection() as HttpURLConnection
              ^
-orbit-android/tests/FlowTest.kt:77:47: warning: name shadowed: pin
+source/orbit-android/tests/FlowTest.kt:77:47: warning: name shadowed: pin
 	val friendPin = visit().pair(inside) { host, pin, _ -> check(host == ps5); pin }; check(friendPin.length == 8); println("ok  pareamento do amigo")
                                               ^
 ok  endereço da internet -> address
@@ -46,44 +46,46 @@ ok  mesmo amigo de novo, sem outro código
 ok  o próprio PS5 fora de casa continua funcionando depois da visita
 TUDO OK
 --- log do helper
-[1798498597] started 0.9.2 on firmware 14.23
-[1798498597] friends: no code from the server
-[1798498599] trust code: a wrong code was refused
-[1798498599] trust code: a computer was trusted
-[1798498599] trusted computers: a computer was saved
-[1798498599] pairing started (live repair on)
-[1798498599] pairing cancelled (code 0)
-[1798498599] stream started (live repair on, 0 ms)
-[1798498599] stream ended by the computer after 0 s
-[1798498600] stream started (live repair on, 0 ms)
-[1798498611] stream ended by the computer after 11 s
-[1798498613] friends: a code is ready
-[1798498615] friends: number 1 asks to join
-[1798498615] friends: number 1 was refused or removed
-[1798498615] friends: number 2 asks to join
-[1798498615] friends: number 2 was let in
-[1798498615] friends: a friend's controller is ready (number 2, step 0, code 0)
-[1798498616] pairing started (live repair on)
-[1798498616] pairing cancelled (code 0)
-[1798498616] friends: number 2 left
-[1798498616] friends: a friend's controller was removed (number 2, step 0, code 0)
-[1798498616] trust code: a computer was trusted
-[1798498616] trusted computers: a computer was saved
-[1798498617] friends: number 3 asks to join
-[1798498617] friends: a code is ready
-[1798498617] friends: number 3 was let in
-[1798498617] friends: a friend's controller is ready (number 3, step 0, code 0)
-[1798498620] pairing cancelled (code 0)
-[1798498620] screen: live
-[1798498620] screen: opening it again (1)
-[1798498621] screen: live
-[1798498621] screen: profile 2 is in front on the PS5, the screen uses profile 2
-[1798498622] screen: ended (6)
-[1798498622] stream started (live repair on, 0 ms)
-[1798498622] stream ended by the computer after 0 s
-[1798498625] friends: number 3 was refused or removed
-[1798498625] friends: a friend's controller was removed (number 3, step 0, code 0)
-[1798498626] friends: number 4 asks to join
-[1798498626] friends: number 4 was let in
-[1798498626] friends: a code is ready
-[1798498626] friends: number 4 left
+[1798504695] started 0.9.4 on firmware 14.23
+[1798504696] friends: no code from the server
+[1798504698] trust code: a wrong code was refused
+[1798504698] trust code: a computer was trusted
+[1798504698] trusted computers: a computer was saved
+[1798504698] pairing started (live repair on)
+[1798504698] pairing cancelled (code 0)
+[1798504698] stream started (live repair on, 0 ms)
+[1798504698] stream ended by the computer after 0 s
+[1798504699] stream started (live repair on, 0 ms)
+[1798504710] stream ended by the computer after 11 s
+[1798504711] friends: a code is ready
+[1798504711] friends: from outside, the router opened no port
+[1798504713] friends: number 1 asks to join
+[1798504713] friends: number 1 was refused or removed
+[1798504713] friends: number 2 asks to join
+[1798504714] friends: number 2 was let in
+[1798504714] friends: a friend's controller is ready (number 2, step 0, code 0)
+[1798504714] pairing started (live repair on)
+[1798504714] pairing cancelled (code 0)
+[1798504714] friends: number 2 left
+[1798504714] friends: a friend's controller was removed (number 2, step 0, code 0)
+[1798504715] trust code: a computer was trusted
+[1798504715] trusted computers: a computer was saved
+[1798504716] friends: number 3 asks to join
+[1798504716] friends: a code is ready
+[1798504716] friends: number 3 was let in
+[1798504716] friends: a friend's controller is ready (number 3, step 0, code 0)
+[1798504719] pairing cancelled (code 0)
+[1798504719] screen: live
+[1798504719] screen: the PS5 ended it, profile 2 was in front and the screen used profile 2
+[1798504719] screen: opening it again (1)
+[1798504720] screen: live
+[1798504721] screen: profile 2 is in front on the PS5, the screen uses profile 2
+[1798504721] screen: ended (6)
+[1798504721] stream started (live repair on, 0 ms)
+[1798504721] stream ended by the computer after 0 s
+[1798504724] friends: number 3 was refused or removed
+[1798504724] friends: a friend's controller was removed (number 3, step 0, code 0)
+[1798504725] friends: number 4 asks to join
+[1798504725] friends: number 4 was let in
+[1798504725] friends: a code is ready
+[1798504725] friends: number 4 left

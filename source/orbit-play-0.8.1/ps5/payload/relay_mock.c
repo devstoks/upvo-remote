@@ -19,9 +19,19 @@ void source_pad(const vpad_state *s) {
 static _Atomic bool stop;
 void source_stop(void) { stop = true; }
 int source_run(void) {
-    char path[1024]; uint32_t pin = 0; static bool paired;
+    char path[1024]; uint32_t pin = 0; char identity[65], who[65], keys[300]; uint8_t account[8]; bool paired = false;
     stop = false;
-    if (!paired) { int why = relay_pin(&pin); if (why) return why; if (!pin) return RELAY_PAIRING; relay_pin_done(); paired = true; }
+    relay_user(identity, account); relay_keys_path(keys);
+    FILE *saved = fopen(keys, "r");
+    while (saved && !paired && fscanf(saved, "%64s %*s %*s", who) == 1) paired = !strcmp(who, identity);
+    if (saved) fclose(saved);
+    if (!paired) {
+        int why = relay_profile(); if (why) return why;
+        if ((why = relay_pin(&pin))) return why;
+        if (!pin) return RELAY_PAIRING;
+        relay_pin_done();
+        if ((saved = fopen(keys, "a"))) { fprintf(saved, "%s 0 0\n", identity); fclose(saved); }
+    }
     snprintf(path, sizeof path, "%s/screen", getenv("SF_TEST_ROOT"));
     FILE *file = fopen(path, "rb");
     if (!file) return RELAY_CONNECTION;

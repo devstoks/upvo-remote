@@ -101,8 +101,10 @@ fun main(args: Array<String>)
 	}) }.apply { start() }
 	waitFor("tela de longe: cabeçalho, imagem inteira e som") { seen.containsAll(listOf("ao vivo", "cabeçalho", "imagem inteira", "imagem", "som", "formato 48000 2")) }
 	check(seen.first { it.startsWith("imagem") } == "imagem inteira") { "a primeira imagem precisa ser inteira" }
+	val other = java.io.File(System.getProperty("ps5"), "switch-user").apply { createNewFile() }
 	seen.clear(); java.io.File(System.getProperty("ps5"), "screen-cut").createNewFile()
 	waitFor("o PS5 encerra a tela e ela volta sozinha") { seen.toList().let { it.contains("voltando") && it.indexOf("voltando") < it.lastIndexOf("ao vivo") && it.lastIndexOf("cabeçalho") < it.lastIndexOf("imagem inteira") } }
+	other.delete()
 	screen.stop(); viewer.join(5000); check(why == null) { "$why" }; println("ok  fechar a tela não é erro")
 	waitFor("o PS5 libera o Uso Remoto") { try { owner.request("GET", "/v1/session"); true } catch(e: OrbitException) { false } }
 	check(Updates.newer("0.9.1", "0.9.0") && Updates.newer("0.10.0", "0.9.9") && Updates.newer("0.9.0", "0.9.0-beta1") && !Updates.newer("0.9.0", "0.9.0") && !Updates.newer("x", "0.9.0")); println("ok  comparação de versões")

@@ -26,7 +26,8 @@ o vídeo (H.264, 720p, 60 quadros, 6 Mbps) e o som (Opus) e repassa os mesmos da
 - `POST /v1/room/watch` com o ticket devolve registros: 1 byte de tipo, 4 de tamanho, dados. `S` estado, `H` cabeçalho,
   `V` imagem, `I` formato do som, `A` som. Quem entra começa sempre numa imagem inteira.
 - `POST /v1/room/screen-0|1` (dono) desliga ou liga. Ligada por padrão.
-- A tela fica com um perfil (`/data/orbit-play/screen-profile`), o primeiro usado ou o escolhido em Amigos, e não com o que está na frente na TV.
+- O PS5 desliga o controle do perfil em que o Uso Remoto entra e encerra o Uso Remoto quando esse perfil é retomado na TV. Por isso a tela prefere um perfil já pareado que não esteja na frente (`screen-profile`, `screen-key`).
+- Se o perfil da tela é o mesmo da TV, ela só abre quando um amigo pede para ver, e não reabre sozinha depois que o PS5 a encerra.
 - O Uso Remoto traz um controle próprio, um dos quatro do PS5. Quem o usa é o aparelho do dono ou, sem ele, o primeiro amigo; os demais têm controles virtuais.
 - Se o PS5 encerra a transmissão, o helper abre outra até 4 vezes seguidas; quem assiste recebe o estado 1 e depois 2, com um cabeçalho novo.
 - Se o PS5 não aceitar a conexão dele mesmo, o app cai para a imagem direta, que é uma pessoa por vez.

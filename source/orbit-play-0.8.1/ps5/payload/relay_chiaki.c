@@ -71,18 +71,27 @@ static bool load(const char *identity, struct keys *keys) {
     fclose(file);
     return found;
 }
+/* Every profile keeps its own pairing. keys: NULL to forget this one. */
 static void store(const char *identity, const struct keys *keys) {
-    char path[300];
+    char path[300], others[8][160]; int count = 0;
+    char who[65], a[33], b[33];
     relay_keys_path(path);
-    if (!keys) { unlink(path); return; }
+    FILE *old = fopen(path, "r");
+    while (old && count < 7 && fscanf(old, "%64s %32s %32s", who, a, b) == 3)
+        if (strcmp(who, identity)) snprintf(others[count++], sizeof others[0], "%s %s %s\n", who, a, b);
+    if (old) fclose(old);
+    if (!keys && !count) { unlink(path); return; }
     int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, 0600);
     FILE *file = fd >= 0 ? fdopen(fd, "w") : NULL;
     if (!file) { if (fd >= 0) close(fd); return; }
-    fprintf(file, "%s ", identity);
-    for (int i = 0; i < 16; i++) fprintf(file, "%02x", (unsigned char)keys->regist[i]);
-    fputc(' ', file);
-    for (int i = 0; i < 16; i++) fprintf(file, "%02x", keys->morning[i]);
-    fputc('\n', file);
+    if (keys) {
+        fprintf(file, "%s ", identity);
+        for (int i = 0; i < 16; i++) fprintf(file, "%02x", (unsigned char)keys->regist[i]);
+        fputc(' ', file);
+        for (int i = 0; i < 16; i++) fprintf(file, "%02x", keys->morning[i]);
+        fputc('\n', file);
+    }
+    for (int i = 0; i < count; i++) fputs(others[i], file);
     fclose(file);
 }
 
@@ -121,7 +130,7 @@ static void on_event(ChiakiEvent *event, void *user) {
     (void)user;
     if (event->type == CHIAKI_EVENT_CONNECTED) { pthread_mutex_lock(&lock); connected = fresh_pad = true; pthread_mutex_unlock(&lock); relay_live(); }
     if (event->type == CHIAKI_EVENT_LOGIN_PIN_REQUEST) { pthread_mutex_lock(&lock); passcode = true; pthread_mutex_unlock(&lock); }
-    if (event->type == CHIAKI_EVENT_QUIT) { pthread_mutex_lock(&lock); quit_reason = event->quit.reason; quit = true; pthread_mutex_unlock(&lock); }
+    if (event->type == CHIAKI_EVENT_QUIT) { pthread_mutex_lock(&lock); quit_reason = event->quit.reason; quit = true; pthread_mutex_unlock(&lock); if (event->quit.reason_str) log_line(CHIAKI_LOG_ERROR, event->quit.reason_str, NULL); }
 }
 static bool on_video(uint8_t *data, size_t size, int32_t lost, bool recovered, void *user) { (void)lost; (void)recovered; (void)user; return relay_video(data, size); }
 static void on_sound_format(ChiakiAudioHeader *h, void *user) { (void)user; relay_audio_info(h->rate, h->channels); }
@@ -237,6 +246,7 @@ int source_run(void) {
         if (began && i != last) way(i);
         if (began || why == RELAY_PASSCODE || why == RELAY_BUSY) return cancelled && !began ? RELAY_ENDED : why;
     }
+    if (!known && (why = relay_profile()) != RELAY_OK) return why;
     if (known && reason != CHIAKI_QUIT_REASON_SESSION_REQUEST_UNKNOWN && reason != CHIAKI_QUIT_REASON_CTRL_UNKNOWN && reason != CHIAKI_QUIT_REASON_SESSION_REQUEST_RP_VERSION_MISMATCH)
         return cancelled ? RELAY_ENDED : why;
     for (int n = 0; n < 2 && !began && !cancelled; n++) {
