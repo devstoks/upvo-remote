@@ -46,7 +46,7 @@ Ele é uma versão modificada do [Orbit Play](https://github.com/saawant12/orbit
 | --- | --- |
 | **Jogo remoto** | Até 1080p a 60 quadros, em H.264 ou HEVC, com som, microfone, vibração e gatilhos adaptáveis |
 | **Sem PSN** | O pareamento acontece entre o app e o seu PS5 |
-| **Fora de casa** | Conexão direta e cifrada pelo Orbit Link, sem VPN e sem abrir portas no roteador |
+| **Fora de casa** | Conexão direta e cifrada pelo Orbit Link, sem VPN. Na maioria das redes, sem mexer no roteador |
 | **Modo local** | Só precisa do roteador, mesmo que ele esteja sem internet |
 | **Amigos** | Até 3 convidados, cada um com um controle próprio, aprovados por você |
 | **Tela para todos** | Cada amigo escolhe entre ver a tela e usar só o controle |
@@ -238,9 +238,9 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | --- | --- |
 | O app não acha o PS5 | Confira se o auxiliar está aberto e se os dois estão na mesma rede. No Mac, veja **Ajustes do Sistema > Privacidade e Segurança > Rede Local** |
 | Abri o ícone no PS5 e nada carrega | O auxiliar não está em execução. Abra o `.elf` de novo pelo Payload Manager |
-| O código do amigo não funciona | Cada código vale uma vez e por pouco tempo. Use o que está na TV agora |
+| O código do amigo não funciona | Cada código vale uma vez e por pouco tempo. No PS5, em **Amigos**, escolha **Gerar novo código** |
 | O código do amigo não aparece | O PS5 precisa de internet para criar o código |
-| De longe, o PS5 aparece mas não conecta | Alguma das redes bloqueia conexão direta, o que é comum em CGNAT e redes de empresa. Tente outra rede |
+| De longe, o código funciona mas não conecta | As duas internets não se ligaram direto. No roteador do PS5, ligue o **UPnP** ou abra a porta **UDP 41701** para o endereço do PS5. Se a operadora usa **CGNAT**, peça um IP público |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
 | A tela do amigo não abre | O controle continua funcionando. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
 | A tela cai quando alguém entra na TV | Essa pessoa entrou com o perfil da tela. Use outro perfil na TV, ou troque o perfil da tela em **Amigos**, no PS5 |

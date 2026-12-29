@@ -701,6 +701,28 @@ static void code_worker(int lang) {
     pthread_mutex_unlock(&link_lock);
     helper_log(made ? "friends: a code is ready" : "friends: no code from the server");
 }
+/* Whether friends elsewhere can reach this PS5 directly, from what its router said: 1 the router
+ * lets them in, 2 the provider shares one address among homes (CGNAT), 3 only if both networks
+ * happen to allow it, 0 not known yet. */
+static int way_in(void) {
+    static int known; static double looked = -10;
+    double now = monotonic_seconds();
+    if (now - looked < 5) return known;
+    looked = now;
+    struct link_job status = {.fd=-1, .action="status"};
+    char *answer = link_call(&status), mapped[24] = {0}, seen[24] = {0};
+    int next = 0;
+    if (answer && strstr(answer, "\"configured\":true")) {
+        const char *at = strstr(answer, "\"public_endpoint\":\"");
+        if (at) sscanf(at + 19, "%23[0-9.]", seen);
+        if ((at = strstr(answer, "\"port_mapping\":\""))) sscanf(at + 16, "%23[0-9.]", mapped);
+        if (seen[0]) next = !mapped[0] ? 3 : !strcmp(mapped, seen) ? 1 : 2;
+    }
+    if (answer) orbit_link_free(answer);
+    if (next && next != known) helper_log("friends: from outside, %s", next == 1 ? "the router lets them in" : next == 2 ? "the provider shares its address (CGNAT)" : "the router opened no port");
+    if (next) known = next;
+    return known;
+}
 /* The code, or "" with whether it is on its way. */
 static bool want_code(char out[32]) {
     double now = monotonic_seconds();
@@ -747,8 +769,13 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
     if (!count) snprintf(list, room, "<div class='box'><p class='away-help'>%s</p></div>", T("Nobody is here yet. When a friend asks to join, their name appears here."));
     char address[16] = {0}, code[32];
     bool reachable = want_code(code), known = !sf_local_address(address), on = screen_shared;
+    char outside[600]; int way = code[0] ? way_in() : 0;
+    if (way == 2) snprintf(outside, sizeof outside, "%s", T("Your internet provider shares one address among several homes (CGNAT), so some friends may not get in. Ask it for a public IP."));
+    else if (way == 3 && known) fill(outside, sizeof outside, T("Some friends may not get in from outside. On your router, turn on UPnP or forward UDP port 41701 to {address}. Done already? Ignore this."), "{address}", address);
+    else snprintf(outside, sizeof outside, "%s", T("It works from anywhere. You still choose who comes in."));
     int used = snprintf(invite, invite_cap, "<p class='lead'>%s</p>", T("Your friend types this code in Upvo remote:"));
-    used += code[0] ? snprintf(invite + used, invite_cap - (size_t)used, "<div class='code friend-code'>%s</div><p>%s</p>", code, T("It works from anywhere. You still choose who comes in."))
+    used += code[0] ? snprintf(invite + used, invite_cap - (size_t)used, "<div class='code friend-code'>%s</div><form method='post' action='/friends/new-code'><button class='quiet' type='submit'>%s</button></form><p>%s</p>",
+                               code, T("New code"), outside)
                     : snprintf(invite + used, invite_cap - (size_t)used, "<p>%s</p>", reachable ? T("Getting a code…") : T("This PS5 couldn't get a code. Check its internet connection."));
     used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s <b>%s</b></p>", T("Without internet, on the same network:"), known ? address : "-");
     snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-%d'><button class='%s' type='submit'>%s</button></form>",
@@ -794,6 +821,13 @@ static int room_order(const char *order) {
         return 0;
     }
     if (!strcmp(order, "screen-here")) return screen_here();
+    if (!strcmp(order, "new-code")) {
+        static double last = -10; char next[32];
+        if (monotonic_seconds() - last < 3) return 0;       /* a second press while the first is on its way */
+        last = monotonic_seconds();
+        spend_code(); want_code(next); helper_log("friends: another code was asked for");
+        return 0;
+    }
     char *end; long id = strtol(order, &end, 10);
     if (end == order || *end != '/' || id < 1 || id > 0x7fffffff) return -1;
     if (!strcmp(end, "/allow")) { int e = room_allow((int)id); if (!e) { helper_log("friends: number %d was let in", (int)id); warm_screen(); } return e; }

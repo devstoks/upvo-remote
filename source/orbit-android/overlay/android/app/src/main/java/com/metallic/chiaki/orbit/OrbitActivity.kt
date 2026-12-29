@@ -359,7 +359,7 @@ class OrbitActivity: Activity()
 				actions.forEach { it.isEnabled = true }
 				progress.visibility = View.GONE
 				cancel.visibility = View.GONE
-				message.text = error?.let { errorText(this, it) } ?: ""
+				message.text = error?.let { if(it == "away_blocked" && using === friend) getString(R.string.friend_error_blocked) else errorText(this, it) } ?: ""
 				if(error == null)
 					@Suppress("UNCHECKED_CAST") done(result as T)
 			}

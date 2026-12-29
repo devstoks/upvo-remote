@@ -386,7 +386,13 @@ impl Engine {
         self.next_locals = now + LOCALS_EVERY;
         let lan = crate::net::lan_address().map(|ip| SocketAddr::from((ip, self.port)));
         let mapped = self.portmap.as_ref().and_then(|p| p.current()).map(|m| SocketAddr::V4(m.external));
-        let locals: Vec<SocketAddr> = lan.into_iter().chain(mapped).collect();
+        let mut locals: Vec<SocketAddr> = lan.into_iter().chain(mapped).collect();
+        // A port the owner forwarded on the router by hand is this device's own, whatever port the
+        // router gives its outgoing packets.
+        let forwarded = self.net.server.me.as_ref().and_then(|me| me.endpoint).map(|seen| SocketAddr::new(seen.ip(), self.port));
+        if let Some(forwarded) = forwarded.filter(|f| !locals.contains(f) && f.is_ipv4()) {
+            locals.push(forwarded);
+        }
         if locals != self.locals {
             crate::log!("reachable at: {}", locals.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(", "));
             if lan != self.locals.first().copied() {

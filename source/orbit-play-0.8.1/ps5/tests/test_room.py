@@ -451,6 +451,16 @@ class RoomTests(unittest.TestCase):
         self.live('/screen-here', 'POST')
         self.assertIn('Second', self.live()[1])
 
+    def test_another_code_on_request_and_the_way_in(self):
+        self.relaunch(SF_TEST_LINK_CODES='1', SF_TEST_LINK_WAY='"port_mapping":null,"server":{"public_endpoint":"203.0.113.7:9"},')
+        self.until(lambda: 'ABCD-EFGH' in self.live()[1])
+        self.assertIn('41701', self.live()[1])                  # the router opened nothing: say what to do
+        self.live('/new-code', 'POST')
+        self.until(lambda: 'WXYZ-2345' in self.live()[1])
+        for mapped, words in (('100.70.1.2', 'CGNAT'), ('203.0.113.7', 'works from anywhere')):
+            self.relaunch(SF_TEST_LINK_WAY='"port_mapping":"%s:41701 (UPnP)","server":{"public_endpoint":"203.0.113.7:41701"},' % mapped)
+            self.until(lambda: words in self.live()[1])
+
     def restart(self):
         self.process.wait(timeout=5)
         self.process.stdout.close()

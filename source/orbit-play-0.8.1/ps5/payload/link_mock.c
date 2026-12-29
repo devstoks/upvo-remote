@@ -10,6 +10,7 @@
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static bool started, configured;
 static char network[64];
+static int invites;
 int orbit_link_start(const char *data_dir) {
     (void)data_dir;
     if (getenv("SF_TEST_LINK_FAIL")) return -1;
@@ -47,7 +48,7 @@ char *orbit_link_call(const char *action, const char *const *fields, size_t pair
     if (!strcmp(action, "status")) {
         if (configured)
             snprintf(answer, sizeof answer, "{\"configured\":true,\"device\":{\"address\":\"100.64.0.1\",\"name\":\"PS5\",\"network\":\"%s\"},"
-                     "\"kind\":\"ps5\",\"peers\":[],\"public_server\":\"https://link.example.test\",\"version\":\"test\"}", network);
+                     "\"kind\":\"ps5\",\"peers\":[],%s\"public_server\":\"https://link.example.test\",\"version\":\"test\"}", network, getenv("SF_TEST_LINK_WAY") ? getenv("SF_TEST_LINK_WAY") : "");
         else
             snprintf(answer, sizeof answer, "{\"configured\":false,\"kind\":\"ps5\",\"public_server\":\"https://link.example.test\",\"version\":\"test\"}");
     } else if (!strcmp(action, "setup")) {
@@ -60,7 +61,7 @@ char *orbit_link_call(const char *action, const char *const *fields, size_t pair
         }
     } else if (!strcmp(action, "invite") || !strcmp(action, "leave") || !strcmp(action, "restart")) {
         if (!configured) snprintf(answer, sizeof answer, "{\"error\":\"Orbit Link is not set up yet.\",\"ok\":false}");
-        else if (!strcmp(action, "invite")) snprintf(answer, sizeof answer, "{\"code\":\"ABCD-EFGH\",\"expires_in\":600,\"message\":\"Enter this code on the new device.\",\"ok\":true}");
+        else if (!strcmp(action, "invite")) snprintf(answer, sizeof answer, "{\"code\":\"%s\",\"expires_in\":600,\"message\":\"Enter this code on the new device.\",\"ok\":true}", invites++ && getenv("SF_TEST_LINK_CODES") ? "WXYZ-2345" : "ABCD-EFGH");
         else {
             if (!strcmp(action, "leave")) configured = false;
             snprintf(answer, sizeof answer, "{\"message\":\"Done.\",\"ok\":true}");

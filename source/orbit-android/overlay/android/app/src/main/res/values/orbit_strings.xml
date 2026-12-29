@@ -127,4 +127,5 @@
     <string name="hub_medium" translatable="false">Médios</string>
     <string name="hub_strong" translatable="false">Fortes</string>
     <string name="friend_screen_again" translatable="false">A tela já volta…</string>
+    <string name="friend_error_blocked" translatable="false">O código funcionou, mas a sua internet e a do seu amigo não se ligaram direto. No roteador onde está o PS5, ele pode ligar o UPnP ou abrir a porta UDP 41701 para o PS5. Ou tente de outra rede.</string>
 </resources>

@@ -74,4 +74,5 @@ footer .here{background:#873BFF;border-color:#873BFF}
 /* Codes and addresses read left to right in every language. */
 [dir="rtl"] .code,[dir="rtl"] .address{direction:ltr}
 /* The friends page has more to say beside the list. */
-.friends ~ .scene .logo { width: 5.2rem; height: auto; margin: 0 auto; }
+.friends ~ .scene .logo { display: none; }
+.friend-code + form { margin-bottom: .6vw; }

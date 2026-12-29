@@ -1,0 +1,78 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling libc v0.2.190
+   Compiling unicode-ident v1.0.26
+   Compiling quote v1.0.47
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling syn v2.0.119
+   Compiling getrandom v0.2.17
+   Compiling rand_core v0.6.4
+   Compiling crypto-common v0.1.7
+   Compiling find-msvc-tools v0.1.14
+   Compiling shlex v2.0.1
+   Compiling cc v1.6.0
+   Compiling ring v0.17.14
+   Compiling semver v1.0.28
+   Compiling rustc_version v0.4.1
+   Compiling zeroize_derive v1.5.0
+   Compiling zeroize v1.9.0
+   Compiling curve25519-dalek v4.1.3
+   Compiling inout v0.1.4
+   Compiling block-buffer v0.10.4
+   Compiling zmij v1.0.23
+   Compiling cfg_aliases v0.2.2
+   Compiling parking_lot_core v0.9.12
+   Compiling nix v0.31.3
+   Compiling digest v0.10.7
+   Compiling cipher v0.4.4
+   Compiling rustls-pki-types v1.15.1
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling universal-hash v0.5.1
+   Compiling syn v3.0.6
+   Compiling serde v1.0.229
+   Compiling portable-atomic v1.15.0
+   Compiling heapless v0.9.3
+   Compiling poly1305 v0.8.0
+   Compiling serde_derive v1.0.229
+   Compiling chacha20 v0.9.1
+   Compiling tracing-attributes v0.1.31
+   Compiling aead v0.5.2
+   Compiling rustls v0.23.45
+   Compiling smoltcp v0.14.0
+   Compiling serde_json v1.0.151
+   Compiling tracing v0.1.44
+   Compiling chacha20poly1305 v0.10.1
+   Compiling x25519-dalek v2.0.1
+   Compiling parking_lot v0.12.5
+   Compiling rustls-webpki v0.103.15
+   Compiling blake2 v0.10.6
+   Compiling hmac v0.12.1
+   Compiling boringtun v0.7.1 (/home/claude/proj/Orbit-play-14.23/source/orbit-play-0.8.1/link/vendor/boringtun-0.7.1)
+   Compiling link-proto v0.8.1 (/home/claude/proj/Orbit-play-14.23/source/orbit-play-0.8.1/link/crates/link-proto)
+   Compiling webpki-roots v1.0.9
+   Compiling link-core v0.8.1 (/home/claude/proj/Orbit-play-14.23/source/orbit-play-0.8.1/link/crates/link-core)
+   Compiling link-ps5 v0.8.1 (/home/claude/proj/Orbit-play-14.23/source/orbit-play-0.8.1/link/crates/link-ps5)
+    Finished `release` profile [optimized] target(s) in 54.64s
+total 5520
+-rw-r--r-- 1 root root 5620692 Dec 28 21:01 liblink_ps5.a
+-rw-r--r-- 1 root root     816 Dec 28 21:01 link-flags
+-rw-r--r-- 1 root root    8712 Dec 28 21:01 platform-compat.o
+-rw-r--r-- 1 root root    9376 Dec 28 21:01 platform-syscalls.o
+{
+  "bytes": 4112992,
+  "sha256": "2caf0f2a82d7dd3da1568f37bf43453812285b1d0f61fc125ab3cc254526a0ac",
+  "entry": "0x1f3cac",
+  "needed": [
+    "libSceRegMgr.sprx",
+    "libSceUserService.sprx",
+    "libSceRemoteplay.sprx",
+    "libSceNetCtl.sprx",
+    "libSceIpmi.sprx",
+    "libSceAppInstUtil.sprx",
+    "libScePad.sprx",
+    "libkernel_web.sprx",
+    "libSceLibcInternal.sprx",
+    "libSceNet.sprx"
+  ],
+  "execution_verified": false
+}
