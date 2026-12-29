@@ -8,6 +8,9 @@
   <a href="https://github.com/devstoks/upvo-remote/releases/latest"><b>Baixar a versão mais nova</b></a> ·
   <a href="#instalação">Instalar</a> · <a href="#como-usar">Como usar</a> · <a href="#o-que-cada-tela-faz">Telas</a> · <a href="#problemas-comuns">Problemas</a>
 </p>
+<p align="center">
+  Feito por <b>Theeus</b>: <a href="https://www.youtube.com/@o.theeus">YouTube</a> · <a href="https://x.com/distopkis">X</a>
+</p>
 
 ![Tela inicial do Upvo remote no computador](docs/imagens/mac-inicio.png)
 
@@ -29,6 +32,7 @@
 - [O que foi testado](#o-que-foi-testado)
 - [Para quem desenvolve](#para-quem-desenvolve)
 - [Créditos e licenças](#créditos-e-licenças)
+- [Acompanhe](#acompanhe)
 
 ## Objetivo
 O Uso Remoto oficial exige uma conta da PSN e atende um aparelho por vez. O Upvo remote nasceu para resolver as duas
@@ -304,8 +308,9 @@ Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [p
 | Jogar do Mac e do Android, em casa e fora | Funcionou em um PS5 14.23 com ElNino, em versões anteriores |
 | Controles virtuais dos amigos na mesma rede | Funcionou no mesmo PS5, com um programa de teste |
 | Amigos entrando pelo app, com a tela para todos | Funcionou no mesmo PS5 com um Mac e celulares, na 0.9.1 |
+| Imagem em UDP e qualidade automática, da 0.9.9 | Medidas em rede simulada, com o túnel real; falta confirmar no console |
 | Quatro jogadores e a volta automática da tela | Testes simulados; falta confirmar no console |
-| Windows | O app abre em um ambiente compatível; falta testar em um PC real |
+| Windows | O app abre e se conecta ao servidor em PCs reais. A ligação de longe depende da rede de cada um |
 | Outros firmwares | Não testados por este projeto |
 
 ## Para quem desenvolve
@@ -337,10 +342,15 @@ make -C source/orbit-play-0.8.1/ps5 test-screen       # o receptor de vídeo rea
 O Upvo remote só existe por causa destes projetos: **Orbit Play** (saawant12), **Momiji** (Yazan Jarrar), **Chiaki** (Florian Märkl),
 **chiaki-ng** (Street Pea), **chiaki-py** (Rothen), **PS5 Payload SDK** (John Törnblom e colaboradores) e **ps5-wireless-pads**
 (AngelLopezTorres, X-F1REBALL-X e sinfiltros). A lista completa, com o uso e a licença de cada um, está em [CREDITS.md](CREDITS.md).
-Nenhum desses autores endossa esta versão.
+O caminho até o firmware 14.23 veio do trabalho de EchoStretch no SDK. Nenhum desses autores endossa esta versão.
 
 O código segue as licenças dos projetos de origem: os apps são **AGPL-3.0**; o auxiliar e o motor do Orbit Link são
 **GPL-3.0-or-later**, e a biblioteca Chiaki dentro do auxiliar é **AGPL-3.0**. O texto está em [LICENSE](LICENSE) e nas pastas de cada parte.
 
 "PlayStation", "PS5" e "DualSense" são marcas da Sony Interactive Entertainment, que não tem vínculo com este projeto.
 Use somente em um console seu e respeite as leis do seu país.
+
+## Acompanhe
+- **YouTube:** [@o.theeus](https://www.youtube.com/@o.theeus)
+- **X:** [@distopkis](https://x.com/distopkis)
+- **Problemas e ideias:** [issues](https://github.com/devstoks/upvo-remote/issues)
