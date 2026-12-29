@@ -137,10 +137,10 @@ O PS5 precisa ficar **ligado, com internet e com o auxiliar aberto**. No modo re
 > desliga o controle que estava nele e para se alguém pega esse perfil de volta. É uma regra do PS5. Veja abaixo como preparar.
 
 #### Preparar o perfil da tela (uma vez)
-1. Crie um usuário no PS5, por exemplo **Remote**, sem senha de login, e entre nele.
-2. Com ele aberto, encontre o PS5 no app do computador e escolha **Ativar o Remote Play**. Reinicie o PS5 e carregue o jailbreak e o auxiliar de novo.
-3. Entre outra vez no **Remote**, abra **Upvo remote > Amigos** e escolha **Usar na tela** (ou **Trocar a tela para**, se já havia outro). O controle desliga: é o sinal de que a tela abriu.
-4. Aperte **PS** e entre com o **seu** perfil. A página deve dizer **Tela pronta com o perfil Remote**.
+1. Crie um usuário no PS5, por exemplo **Remote**, sem senha de login, e entre nele. Se já tem outro usuário, ele serve.
+2. Com ele aberto, abra **Upvo remote > Amigos**. Se aparecer **Usar na tela**, escolha. Se a página pedir, reinicie o PS5, carregue o jailbreak e o auxiliar, e entre no **Remote** mais uma vez.
+3. Espere o aviso de que a tela dos amigos está pronta. Ele aparece sozinho, sem escolher mais nada.
+4. Aperte **PS** e volte para o **seu** perfil. A página deve dizer **Tela pronta com o perfil Remote**.
 
 Daí em diante, jogue na TV com o seu perfil. Os amigos não devem escolher nem o seu nem o Remote.
 
@@ -248,6 +248,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | O código do amigo não funciona | Cada código vale uma vez e por pouco tempo. No PS5, em **Amigos**, escolha **Gerar novo código** |
 | O código do amigo não aparece | O PS5 precisa de internet para criar o código |
 | De longe, o código funciona mas não conecta | As duas internets não se ligaram direto. No roteador do PS5, ligue o **UPnP** ou abra a porta **UDP 41701** para o endereço do PS5. Se a operadora usa **CGNAT**, peça um IP público |
+| O app do Windows baixa a atualização e volta na versão antiga | Até a 0.9.7 o Windows não deixava trocar a pasta. Baixe o zip da versão nova uma vez; daí em diante o botão funciona |
 | No Windows não conecta, mas no celular sim | Escolha **Liberar no Firewall do Windows**, confirme com **Sim** e peça para entrar de novo |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
 | A tela demora para abrir | [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez): assim ela já fica aberta enquanto houver amigos na sala. O **Registro** do PS5 mostra quanto cada etapa levou |

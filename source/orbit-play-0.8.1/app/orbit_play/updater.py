@@ -208,7 +208,16 @@ open "$2"
 WINDOWS_SETUP_ID = '{6E46F2EB-4463-4EF5-A083-52FBE9145234}'
 WINDOWS_SWAP = r'''param([int]$Id, [string]$Target, [string]$Staged, [string]$Old, [string]$Staging, [string]$Version)
 # Waits for Upvo remote to quit, puts the new folder in its place and starts it.
-Wait-Process -Id $Id -Timeout 120 -ErrorAction SilentlyContinue
+# Windows renames no folder that a program is working in: this one steps out of it first.
+Set-Location -LiteralPath $PSScriptRoot
+Wait-Process -Id $Id -Timeout 30 -ErrorAction SilentlyContinue
+# What is still running from the old folder, such as the player or Orbit Link, would hold it too.
+$Inside = $Target.TrimEnd('\', '/') + [IO.Path]::DirectorySeparatorChar
+Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($Inside, [StringComparison]::OrdinalIgnoreCase) } |
+  Stop-Process -Force -ErrorAction SilentlyContinue
+# Left by an update that did not finish.
+if ((Test-Path -LiteralPath $Old) -and (Test-Path -LiteralPath $Target)) { Remove-Item -LiteralPath $Old -Recurse -Force -ErrorAction SilentlyContinue }
+$Done = $false
 for ($try = 0; $try -lt 40; $try++) {
   try { Rename-Item -LiteralPath $Target -NewName (Split-Path $Old -Leaf) -ErrorAction Stop; break }
   catch { Start-Sleep -Milliseconds 500 }
@@ -216,6 +225,7 @@ for ($try = 0; $try -lt 40; $try++) {
 if (Test-Path -LiteralPath $Old) {
   try {
     Move-Item -LiteralPath $Staged -Destination $Target -ErrorAction Stop
+    $Done = $true
     Remove-Item -LiteralPath $Old -Recurse -Force -ErrorAction SilentlyContinue
     # A copy installed by the setup program: Windows' list of apps shows the new version.
     $Installed = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\SETUP_ID_is1'
@@ -226,9 +236,11 @@ if (Test-Path -LiteralPath $Old) {
   } catch { Rename-Item -LiteralPath $Old -NewName (Split-Path $Target -Leaf) }
 }
 Remove-Item -LiteralPath $Staging -Recurse -Force -ErrorAction SilentlyContinue
-Start-Process -FilePath (Join-Path $Target 'UPVORemote.exe')
+Start-Process -FilePath (Join-Path $Target 'UPVORemote.exe') -WorkingDirectory $Target
+# It could not be replaced: the page to download it by hand.
+if (-not $Done) { Start-Process 'https://github.com/REPOSITORY/releases/latest' }
 Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
-'''.replace('SETUP_ID', WINDOWS_SETUP_ID)
+'''.replace('SETUP_ID', WINDOWS_SETUP_ID).replace('REPOSITORY', updates.REPOSITORY)
 
 LINUX_RESTART = '''#!/bin/sh
 # Waits for Upvo remote to quit, then starts the new AppImage at the same path.
@@ -269,7 +281,7 @@ def finish(staged, target, folder, system=None, pid=None, version=''):
         command = ['/bin/sh', str(script), pid, str(target)]
     # It outlives this process on purpose; kept here so it is never reported as left running.
     STARTED.append(subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                    stderr=subprocess.DEVNULL, env=clean, close_fds=True, **detached()))
+                                    stderr=subprocess.DEVNULL, env=clean, cwd=str(folder), close_fds=True, **detached()))
 
 
 STARTED = []

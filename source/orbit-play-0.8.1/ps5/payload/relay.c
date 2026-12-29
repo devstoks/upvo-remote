@@ -18,14 +18,15 @@
 /* One piece of the stream, shared by every viewer's queue. */
 struct packet { int users; size_t size; uint8_t data[]; };
 struct item { struct packet *packet; struct item *next; };
-struct viewer { bool used, closing, waiting_key; int fd, id; size_t queued; struct item *first, *last; pthread_cond_t wake; };
+struct viewer { bool used, closing, waiting_key, fresh; double since; int fd, id; size_t queued; struct item *first, *last; pthread_cond_t wake; };
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static struct viewer viewers[VIEWERS];
 static struct packet *header, *sound;       /* what a decoder needs before anything else */
 static int state, reason, watching;
-static bool running, want_key, stopping, risky, leaving, again, renewing;
+static bool running, want_key, stopping, risky, leaving, again, renewing, only_pair;
 static double asked_at;        /* when this stream was wanted, until its first picture */
+static double last_renewed = -60;
 static double last_viewer, last_key, live_since, last_pad;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec + (double)t.tv_nsec / 1e9; }
@@ -93,7 +94,7 @@ bool relay_video(const uint8_t *data, size_t size) {
         drop(header); header = make('H', NULL, 0, data, size);
         if (header) to_all(header);
         pthread_mutex_unlock(&lock);
-        return true;
+        return false;
     }
     uint8_t flag = key;
     struct packet *p = make('V', &flag, 1, data, size);
@@ -102,18 +103,18 @@ bool relay_video(const uint8_t *data, size_t size) {
         if (!v->used || v->closing) continue;
         if (v->queued > BEHIND) { clear(v); v->waiting_key = true; push(v, header); if (sound) push(v, sound); }
         if (v->waiting_key && !key) { want_key = true; continue; }
-        v->waiting_key = false;
+        v->waiting_key = v->fresh = false;
         push(v, p);
     }
     drop(p);
     if (key) want_key = false;
-    int took = key && asked_at ? (int)((now() - asked_at) * 1000) : 0;
+    int took = key && asked_at ? (int)((now() - asked_at) * 1000) + 1 : 0;
     if (key) asked_at = 0;
     bool ask = want_key && now() - last_key > .7;
     if (ask) last_key = now();
     pthread_mutex_unlock(&lock);
     if (took) relay_log("screen: first picture, milliseconds after it was wanted", took);
-    return !ask;
+    return ask;
 }
 void relay_audio_info(uint32_t rate, uint8_t channels) {
     uint8_t body[5] = {(uint8_t)(rate >> 24), (uint8_t)(rate >> 16), (uint8_t)(rate >> 8), (uint8_t)rate, channels};
@@ -143,6 +144,9 @@ static void *watch_over(void *unused) {
         bool leave = stopping || now() - last_viewer > RELAY_LINGER, proven = risky && state == RELAY_LIVE && now() - live_since > 10;
         if (proven) risky = false;
         if (leave) leaving = true;
+        /* Asked for and never given: a new stream begins with a whole picture. */
+        for (int i = 0; i < VIEWERS; i++) if (viewers[i].used && !viewers[i].closing && viewers[i].fresh && state == RELAY_LIVE &&
+            now() - viewers[i].since > 4 && now() - live_since > 4 && now() - last_renewed > 30) { again = true; last_renewed = now(); }
         bool renew = again; again = false;
         if (renew) renewing = true;
         pthread_mutex_unlock(&lock);
@@ -152,6 +156,17 @@ static void *watch_over(void *unused) {
 }
 static void *run(void *unused) {
     (void)unused;
+    pthread_mutex_lock(&lock); bool preparing = only_pair; only_pair = false; pthread_mutex_unlock(&lock);
+    if (preparing) {
+        int got = relay_lease_here();
+        if (got == RELAY_OK) { relay_guard(true); got = source_pair(); relay_guard(false); relay_release(); }
+        relay_prepared(got);
+        pthread_mutex_lock(&lock);
+        bool wanted = present() && !stopping;       /* somebody came meanwhile: on to the stream */
+        if (!wanted) { state = RELAY_OFF; reason = RELAY_OK; running = false; }
+        pthread_mutex_unlock(&lock);
+        if (!wanted) return NULL;
+    }
     int why = relay_lease();
     if (why == RELAY_OK) {
         pthread_t keeper;
@@ -179,7 +194,7 @@ static void *run(void *unused) {
             pthread_mutex_lock(&lock);
             if (back) {
                 drop(header); drop(sound); header = sound = NULL;
-                for (int i = 0; i < VIEWERS; i++) if (viewers[i].used) { clear(&viewers[i]); viewers[i].waiting_key = true; }
+                for (int i = 0; i < VIEWERS; i++) if (viewers[i].used) { clear(&viewers[i]); viewers[i].waiting_key = true; viewers[i].since = now(); }
                 become(RELAY_STARTING, RELAY_OK);
             }
             pthread_mutex_unlock(&lock);
@@ -260,6 +275,13 @@ static bool begin(void) {
 void relay_warm(void) { pthread_mutex_lock(&lock); begin(); last_viewer = now(); pthread_mutex_unlock(&lock); }
 void relay_keep(void) { pthread_mutex_lock(&lock); if (running && !leaving) last_viewer = now(); pthread_mutex_unlock(&lock); }
 void relay_again(void) { pthread_mutex_lock(&lock); again = running; pthread_mutex_unlock(&lock); }
+bool relay_prepare(void) {
+    pthread_mutex_lock(&lock);
+    bool free_now = !running && !stopping;
+    if (free_now) { only_pair = true; if (!begin()) only_pair = false; }
+    pthread_mutex_unlock(&lock);
+    return free_now;
+}
 bool relay_carries(bool *starting) {
     pthread_mutex_lock(&lock); *starting = running && state == RELAY_STARTING; bool live = running && state == RELAY_LIVE; pthread_mutex_unlock(&lock);
     return live;
@@ -289,7 +311,7 @@ int relay_watch(int fd, int id) {
     if (copy >= 0) {
         struct timeval wait = {8, 0};
         setsockopt(copy, SOL_SOCKET, SO_SNDTIMEO, &wait, sizeof wait);
-        *v = (struct viewer){.used = true, .waiting_key = true, .fd = copy, .id = id};
+        *v = (struct viewer){.used = true, .waiting_key = true, .fresh = true, .since = now(), .fd = copy, .id = id};
         pthread_cond_init(&v->wake, NULL);
         last_viewer = now();
         begin();
@@ -324,6 +346,7 @@ void relay_stop(void) {
     for (int i = 0; i < 100; i++) {
         pthread_mutex_lock(&lock); bool busy = running; pthread_mutex_unlock(&lock);
         if (!busy) return;
+        source_stop();
         usleep(100000);
     }
 }

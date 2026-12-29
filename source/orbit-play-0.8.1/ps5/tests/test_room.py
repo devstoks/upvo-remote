@@ -481,7 +481,7 @@ class RoomTests(unittest.TestCase):
             return (Path(self.temp.name) / 'helper.log').read_text()
         viewer = self.watch(ticket)
         self.picture(viewer)
-        self.assertIn('first picture, milliseconds after it was wanted', record())
+        self.until(lambda: 'first picture, milliseconds after it was wanted' in record())
         viewer.socket.close()
         time.sleep(3)                       # three times the wait that closes it here
         self.assertNotIn('screen: ended', record())
@@ -489,6 +489,50 @@ class RoomTests(unittest.TestCase):
         friend.socket.close()
         self.request('POST', '/v1/room/leave', {'Authorization': 'Bearer ' + ticket})
         self.until(lambda: 'screen: ended' in record())
+
+    def test_a_late_viewer_gets_a_whole_picture(self):
+        """The PS5 sends a whole one at the start and when asked: somebody who comes later asks. If it
+        doesn't answer, the stream begins again rather than leave them waiting for ever."""
+        for how in ('ask', 'deaf'):
+            with self.subTest(how):
+                self.screen()
+                self.relaunch(SF_TEST_SCREEN_ONCE=how)
+                first = self.watch(self.inside('A')[0])
+                self.picture(first)
+                got = [self.piece(first)]
+                end = time.monotonic() + 5
+                while time.monotonic() < end:
+                    got.append(self.piece(first))
+                late = self.watch(self.inside('B')[0])
+                late.socket.settimeout(12)
+                seen = self.picture(late)
+                self.assertEqual(seen[-1], (b'V', b'\1' + self.KEY))
+                self.assertEqual((b'S', bytes([1, 0])) in seen, how == 'deaf')
+
+    def test_a_second_profile_prepares_itself(self):
+        self.screen()
+        self.relaunch(SF_TEST_PREPARE='1')
+        keys, front = Path(self.temp.name) / 'screen-key', Path(self.temp.name) / 'switch-user'
+        self.live()                                             # somebody opened the friends page
+        self.until(lambda: keys.exists() and '42-' in keys.read_text(), 10)
+        front.touch()                                           # another profile, once
+        self.until(lambda: '43-' in keys.read_text(), 10)
+        front.unlink()                                          # and back to their own
+        self.until(lambda: 'ready with the profile Second' in self.live()[1])
+        viewer = self.watch(self.inside()[0])
+        self.picture(viewer)
+        self.assertIn('signs in as profile 2 (behind', (Path(self.temp.name) / 'helper.log').read_text())
+
+    def test_the_page_sets_up_a_new_local_profile(self):
+        self.screen()
+        self.relaunch(SF_TEST_UNACTIVATED='1', SF_TEST_ACCOUNT_SETUP='1')
+        self.assertIn('/friends/screen-here', self.live()[1])
+        self.live('/screen-here', 'POST')
+        self.assertIn('Restart the PS5', self.live()[1])
+        self.assertIn('account setup for the screen: settings saved', (Path(self.temp.name) / 'helper.log').read_text())
+        self.relaunch(SF_TEST_UNACTIVATED='1', SF_TEST_ACCOUNT_SETUP='1', SF_TEST_PREPARE='1')
+        self.live()
+        self.until(lambda: (Path(self.temp.name) / 'screen-key').exists(), 10)
 
     def paired_with(self, *profiles):
         """Pairings of the screen from an earlier day, as the helper keeps them."""

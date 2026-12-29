@@ -152,6 +152,34 @@ class UpdaterTests(unittest.TestCase):
         self.assertIn('echo new', image.read_text())
         self.assertFalse(new.exists())
 
+    @unittest.skipUnless(shutil.which('pwsh') or shutil.which('powershell'), 'needs PowerShell')
+    def test_the_windows_folder_is_swapped_with_its_programs_still_open(self):
+        shell = shutil.which('powershell') or shutil.which('pwsh')
+        target, staging = self.root / 'Meus jogos/Upvo remote', self.root / 'Meus jogos/.Upvo remote.update'
+        left, started = self.root / 'Meus jogos/.Upvo remote.old', self.root / 'started'
+        for folder, text in ((target, 'old'), (staging / 'Upvo remote', 'new'), (left, 'older')):
+            folder.mkdir(parents=True)
+            (folder / 'UPVORemote.exe').write_text(f'#!/bin/sh\necho {text} > "{started}"\n')
+            (folder / 'UPVORemote.exe').chmod(0o755)
+        (target / 'node.exe').write_bytes(Path('/bin/sleep').read_bytes())
+        (target / 'node.exe').chmod(0o755)
+        held = subprocess.Popen([str(target / 'node.exe'), '60'], cwd=target)
+        self.addCleanup(held.kill)
+        exited = subprocess.Popen(['true']); exited.wait()
+        real = subprocess.Popen
+        def run(command, **options):
+            self.assertEqual(options['cwd'], str(self.root))        # never the folder that is replaced
+            options.pop('creationflags', None)
+            return real([shell, *command[1:]], **options)
+        with patch.object(updater.subprocess, 'Popen', run), patch.object(updater, 'detached', dict):
+            updater.finish(staging / 'Upvo remote', target, self.root, 'win32', exited.pid, '9.9.9')
+        deadline = time.monotonic() + 60
+        while not started.exists() and time.monotonic() < deadline:
+            time.sleep(.1)
+        self.assertEqual(started.read_text().strip(), 'new')
+        self.assertIsNotNone(held.wait(5))
+        self.assertFalse(left.exists() or staging.exists())
+
     def wait_for(self, path):
         deadline = time.monotonic() + 10
         while not path.exists() and time.monotonic() < deadline:

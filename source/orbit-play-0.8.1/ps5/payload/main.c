@@ -702,6 +702,7 @@ static bool watching(int id) {
 }
 /* Whether friends may see the screen, as the owner chose; each friend may still prefer the controller alone. */
 static volatile bool screen_shared = true;
+static int set_up;       /* a profile whose account was set up just now: the PS5 reads it after a restart */
 static bool screen_user(struct sf_user *user);
 static bool screen_paired(const struct sf_user *user);
 static void warm_screen(void) {
@@ -726,10 +727,37 @@ static void keep_screen(void) {
     int here = 0, count = screen_shared ? room_list(people) : 0;
     for (int i = 0; i < count; i++) here += people[i].here;
     if (!here || sf_user(&front)) return;
+    static int last_front;
+    if (front.id != last_front) { last_front = front.id; warm_screen(); }
     pthread_mutex_lock(&pair_lock);
     bool apart = live_session.active && live_session.guest == RELAY && live_session.user.id != front.id;
     pthread_mutex_unlock(&pair_lock);
     if (apart) relay_keep();
+}
+/* Pairs each profile once, the first time it stays open on the TV: then the screen always has one
+ * that is not the TV's. Only on a PS5 where friends are used. */
+static volatile bool friends_used;
+static void prepare_profiles(void) {
+    static double looked, since; static int front_id;
+    static struct { int id, tries; double next; } tried[8];
+    struct sf_user front; char keys[300];
+    double now = monotonic_seconds();
+    if (now - looked < 1) return;
+    looked = now;
+#ifdef SF_TEST
+    if (!getenv("SF_TEST_PREPARE")) return;
+#endif
+    if (!friends_used) { relay_keys_path(keys); friends_used = !access(keys, F_OK); }
+    if (!friends_used || !screen_shared || sf_user(&front)) return;
+    if (front.id != front_id) { front_id = front.id; since = now; }
+    if (now - since < 3 || front.id == set_up || !front.account || !front.enabled || screen_paired(&front)) return;
+    pthread_mutex_lock(&pair_lock); bool busy = pairing.running || live_session.active || sf_live_pending(); pthread_mutex_unlock(&pair_lock);
+    if (busy || sf_preparation_pending(&front)) return;
+    int at = 0;
+    for (int i = 0; i < 8; i++) if (tried[i].id == front.id || !tried[i].id) { at = i; break; }
+    if (tried[at].id != front.id) { tried[at].id = front.id; tried[at].tries = 0; tried[at].next = 0; }
+    if (tried[at].tries >= 3 || now < tried[at].next) return;
+    if (relay_prepare()) { tried[at].tries++; tried[at].next = now + 60; helper_log("screen: preparing profile %d", front.slot); }
 }
 bool room_carrier(bool *starting) { return relay_carries(starting); }
 bool room_carry(const void *state) { return relay_pad(state); }
@@ -798,6 +826,7 @@ static bool want_code(char out[32]) {
 }
 static void spend_code(void) { pthread_mutex_lock(&link_lock); friend_code.code[0] = 0; friend_code.until = friend_code.retry = 0; pthread_mutex_unlock(&link_lock); }
 static bool friends_parts(int lang, char *list, size_t room, char *invite, size_t invite_cap) {
+    friends_used = true;
     struct room_person people[ROOM_PEOPLE];
     int count = room_list(people); bool asking = false;
     size_t size = 0;
@@ -842,12 +871,12 @@ static bool friends_parts(int lang, char *list, size_t room, char *invite, size_
         relay_status(&stage, &why);
         const char *say; char words[900];
         if (stage == RELAY_FAILED && why != RELAY_ENDED) { fill(words, sizeof words, T("The screen did not open (reason {number}). Open Record below and take a photo."), "{number}", (const char[]){(char)('0' + why), 0}); say = words; }
+        else if (front.id == set_up) say = T("This profile is set up. Restart the PS5, load the jailbreak and this helper, then log in with it once more and wait for the notice.");
         else if (stage == RELAY_STARTING) say = T("Preparing the screen… Stay in this profile.");
         else if (ready && uses.id != front.id) { fill(words, sizeof words, T("The screen is ready with the profile {name}. On the TV, use any other."), "{name}", name); say = words; }
-        else say = T("To play on this TV with friends watching, keep a second profile for the screen: log in with it and choose the button below.");
+        else say = T("To play on this TV with friends watching: log in once with a second profile, wait for the notice, and go back to yours.");
         used += snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s</p>", say);
-        if (stage == RELAY_STARTING || (ready && uses.id == front.id)) {}
-        else if (!front.account || !front.enabled) snprintf(invite + used, invite_cap - (size_t)used, "<p class='near'>%s</p>", T("This profile has no Remote Play yet. Set it up in the computer app while it is open here."));
+        if (stage == RELAY_STARTING || front.id == set_up || (ready && uses.id == front.id)) {}
         else if (!screen_paired(&front)) snprintf(invite + used, invite_cap - (size_t)used, "<form method='post' action='/friends/screen-here'><button class='quiet' type='submit'>%s %s</button></form>", ready ? T("Change the screen to:") : T("Use for the screen:"), here);
     }
     return asking;
@@ -1452,11 +1481,40 @@ static bool screen_user(struct sf_user *user) {
 /* The profile open on the TV becomes the screen's. */
 static int screen_here(void) {
     struct sf_user user;
-    if (sf_user(&user) || !user.account || !user.enabled || !set_screen_profile(&user)) return -1;
+    if (sf_user(&user)) return -1;
+    if ((!user.account || !user.enabled) && sf_preparation_available()) {
+        /* A new local profile: the same account setup as the computer app's, with its backup. */
+        char proof[65]; int identity = 0, recovering = 0;
+        pthread_mutex_lock(&pair_lock); bool busy = pairing.running || live_session.active || sf_live_pending(); pthread_mutex_unlock(&pair_lock);
+        const char *error = busy ? "busy" : sf_prepare_review(&user, 0, proof, &identity, &recovering);
+        if (!error) error = sf_prepare_commit(&user, 0, proof);
+        helper_log("account setup for the screen: %s", error ? error : "settings saved");
+        if (error) return -1;
+        set_up = user.id;
+        return 0;
+    }
+    if (!user.account || !user.enabled || !set_screen_profile(&user)) return -1;
     helper_log("screen: it uses profile %d now", user.slot);
     choosing = monotonic_seconds();
     relay_again(); if (screen_shared) relay_warm();
     return 0;
+}
+int relay_lease_here(void) {
+    struct sf_user user;
+    if (sf_user(&user) || !user.account || !user.enabled || sf_preparation_pending(&user)) return RELAY_SETUP;
+    pthread_mutex_lock(&pair_lock);
+    int why = pairing.running || live_session.active || sf_live_pending() ? RELAY_BUSY : relay_take(&user);
+    pthread_mutex_unlock(&pair_lock);
+    return why;
+}
+void relay_prepared(int why) {
+    struct sf_user front, other; char words[900]; int lang = notify_lang;
+    helper_log("screen: preparing a profile %s (%d)", why ? "failed" : "worked", why);
+    if (why || sf_user(&front)) return;
+    if (other_paired(front.id, &other)) {
+        fill(words, sizeof words, T("The friends' screen is ready with the profile {name}. Go back to yours and play."), "{name}", front.name);
+        sf_notify(words);
+    } else sf_notify(T("One more step for friends to see the screen while you play: log in once with another profile on this TV."));
 }
 int relay_profile(void) {
     struct sf_user front;
@@ -1484,6 +1542,11 @@ int relay_lease(void) {
     pthread_mutex_lock(&pair_lock);
     int why = pairing.running || live_session.active || sf_live_pending() ? RELAY_BUSY : relay_take(&user);
     pthread_mutex_unlock(&pair_lock);
+    struct sf_user front; static double told = -600;
+    if (why == RELAY_OK && !now && !sf_user(&front) && front.id == user.id && monotonic_seconds() - told > 300) {
+        int lang = notify_lang; told = monotonic_seconds();
+        sf_notify(T("The friends' screen is using your profile, so your controller turns off. Log in once with another profile on this TV, and this stops."));
+    }
     return why;
 }
 /* Boot guard, as link_guard's: the marker is there while the screen is being started. */
@@ -1677,6 +1740,7 @@ int main(void) {
         live_tick();
         room_tick();
         keep_screen();
+        prepare_profiles();
         link_guard_tick();
         /* A connection waits here until its request begins to arrive, so a slow one, as over a
          * phone's network, never holds the others. */

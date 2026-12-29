@@ -21,6 +21,8 @@ void relay_status(int *state, int *reason);
 void relay_stop(void);
 /* Starts the stream before anybody watches, so the screen is there when they do. */
 void relay_warm(void);
+/* Pairs with the profile in front on the TV, for a later stream. False while a stream runs. */
+bool relay_prepare(void);
 /* Keeps a stream that is open ready a while longer, though nobody watches it now. */
 void relay_keep(void);
 /* Remote Play brings a controller of its own, one of the PS5's four: this plays with it. False
@@ -33,16 +35,19 @@ void relay_again(void);
 /* What relay_chiaki.c (or a test's stand-in) does: runs the stream until it ends or source_stop
  * is called, giving what arrives to the functions below. Returns why it ended. */
 int  source_run(void);
+int  source_pair(void);                /* only pairs, with the profile in front on the TV */
 void source_stop(void);
 void source_pad(const vpad_state *state);
 void relay_live(void);
-/* The next picture asks the PS5 for a whole one. Returned by relay_video for the source to act on. */
+/* True when somebody needs a whole picture: the source asks the PS5 for one. */
 bool relay_video(const uint8_t *data, size_t size);
 void relay_audio_info(uint32_t rate, uint8_t channels);
 void relay_audio(const uint8_t *data, size_t size);
 
 /* Supplied by the helper. */
 void relay_log(const char *text, int code);
+int  relay_lease_here(void);           /* the same, for the profile in front, to pair it */
+void relay_prepared(int why);
 int  relay_lease(void);                 /* takes Remote Play for the relay: RELAY_OK, or why not */
 void relay_guard(bool on);          /* on while a crash would be the screen's doing */
 bool relay_lease_kept(void);            /* renewed; false once the PS5 or its user ended it */

@@ -142,14 +142,16 @@ static void on_event(ChiakiEvent *event, void *user) {
     if (event->type == CHIAKI_EVENT_LOGIN_PIN_REQUEST) { pthread_mutex_lock(&lock); passcode = true; pthread_mutex_unlock(&lock); }
     if (event->type == CHIAKI_EVENT_QUIT) { pthread_mutex_lock(&lock); quit_reason = event->quit.reason; quit = true; pthread_mutex_unlock(&lock); if (event->quit.reason_str) log_line(CHIAKI_LOG_ERROR, event->quit.reason_str, NULL); }
 }
-static bool on_video(uint8_t *data, size_t size, int32_t lost, bool recovered, void *user) { (void)lost; (void)recovered; (void)user; return relay_video(data, size); }
+static ChiakiSession *session_in_use(void);
+static bool on_video(uint8_t *data, size_t size, int32_t lost, bool recovered, void *user) { (void)lost; (void)recovered; (void)user; if (relay_video(data, size)) stream_connection_send_idr_request(&session_in_use()->stream_connection); return true; }
 static void on_sound_format(ChiakiAudioHeader *h, void *user) { (void)user; relay_audio_info(h->rate, h->channels); }
 static void on_sound(uint8_t *data, size_t size, void *user) { (void)user; relay_audio(data, size); }
 static bool settled(void) { return connected || quit || passcode; }
 
+static ChiakiSession made;
+static ChiakiSession *session_in_use(void) { return &made; }
 /* One connection, from start to end. */
 static int stream(const char *host, const struct keys *keys, bool *began) {
-    static ChiakiSession made;
     ChiakiConnectInfo info = {.ps5 = true, .host = host, .packet_loss_max = .05};
     memcpy(info.regist_key, keys->regist, 16);
     memcpy(info.morning, keys->morning, 16);
@@ -252,6 +254,25 @@ static int way(int worked) {
     if (worked < 0) { if (fscanf(file, "%d", &last) != 1 || last < 0 || last > 1) last = -1; } else fprintf(file, "%d\n", worked);
     fclose(file);
     return last;
+}
+
+/* Only the pairing, with the profile in front on the TV. */
+int source_pair(void) {
+    char identity[65], outside[16]; uint8_t account[8]; struct keys keys;
+    static bool ready;
+    pthread_mutex_lock(&lock); cancelled = false; pthread_mutex_unlock(&lock);
+    if (!ready) { if (chiaki_lib_init() != CHIAKI_ERR_SUCCESS) return RELAY_CONNECTION; ready = true; }
+    relay_user(identity, account);
+    if (load(identity, &keys)) return RELAY_OK;
+    relay_address(outside);
+    const char *const hosts[] = {"127.0.0.1", outside};
+    int first = way(-1), why = RELAY_PAIRING;
+    if (first < 0) first = !answers(hosts[0]) && outside[0] && answers(outside) ? 1 : 0;
+    for (int n = 0; n < 2 && !cancelled; n++) {
+        int i = n ? !first : first;
+        if (hosts[i][0] && ((why = pair(hosts[i], identity, account, &keys)) == RELAY_OK || why == RELAY_BUSY)) break;
+    }
+    return why;
 }
 
 int source_run(void) {
