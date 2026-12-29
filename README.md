@@ -283,7 +283,10 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | O código do amigo não aparece | O PS5 precisa de internet para criar o código |
 | De longe, o código funciona mas não conecta | As duas internets não se ligaram direto. No roteador do PS5, ligue o **UPnP** ou abra a porta **UDP 41701** para o endereço do PS5. Se a operadora usa **CGNAT**, peça um IP público |
 | O app do Windows baixa a atualização e volta na versão antiga | Até a 0.9.7 o Windows não deixava trocar a pasta. Baixe o zip da versão nova uma vez; daí em diante o botão funciona |
-| No Windows não conecta, mas no celular sim | Escolha **Liberar no Firewall do Windows**, confirme com **Sim** e peça para entrar de novo |
+| O Windows pergunta se o Upvo remote pode usar a rede | Escolha **Sim**. É uma vez só, e o pedido aparece em nome do netsh, uma ferramenta do próprio Windows. Se você já disse não, entre no PS5 do amigo de novo e responda **Sim** |
+| "O Windows protegeu o computador" | O app não tem assinatura digital. Se você baixou da [página oficial](https://github.com/devstoks/upvo-remote/releases/latest), escolha **Mais informações > Executar assim mesmo**. As atualizações pelo botão do app não passam por esse aviso |
+| O antivírus apagou um arquivo | Não desligue o antivírus. Confira a soma SHA-256 na página da versão e envie o arquivo para [análise da Microsoft](https://www.microsoft.com/wdsi/filesubmission) |
+| Os amigos só conseguem entrar depois que o dono abre o app no computador | Atualize o auxiliar do PS5 para a 0.10.1: antes, ele podia ficar fora do ar depois do Modo Repouso |
 | "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
 | O controle do amigo parece atrasado | Quase sempre é a imagem que chega tarde. Use a 0.9.9 ou mais nova nos dois lados, o PS5 no cabo e Wi-Fi de 5 GHz ou cabo no amigo. Pause downloads e envios na casa do dono |
 | A tela demora para abrir | [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez): assim ela já fica aberta enquanto houver amigos na sala. O **Registro** do PS5 mostra quanto cada etapa levou |

@@ -242,6 +242,11 @@ pub struct Engine {
     port: u16,
     /// A "connected" notification was shown in this run.
     announced: bool,
+    /// The socket stopped working: opened again at the next tick.
+    broken: bool,
+    /// This device was without a network since its socket was opened.
+    was_offline: bool,
+    last_reopen: Option<Instant>,
     scatter: Option<Scatter>,
 }
 
@@ -302,6 +307,9 @@ impl Engine {
             out: vec![0; BUFFER_SIZE],
             port,
             announced: false,
+            broken: false,
+            was_offline: false,
+            last_reopen: None,
             scatter: None,
         };
         // Devices from the last run, so direct paths can start before the
@@ -329,6 +337,7 @@ impl Engine {
                 last_tick = now;
                 self.commands(shared);
                 self.locals_tick(now);
+                self.socket_tick(now);
                 self.server_tick(now, on_event);
                 self.peers_tick(now, on_event);
                 self.stack.expire();
@@ -385,6 +394,12 @@ impl Engine {
         }
         self.next_locals = now + LOCALS_EVERY;
         let lan = crate::net::lan_address().map(|ip| SocketAddr::from((ip, self.port)));
+        // A device that slept or lost its network can come back with the same address and a dead socket.
+        if lan.is_none() {
+            self.was_offline = true;
+        } else if std::mem::take(&mut self.was_offline) {
+            self.broken = true;
+        }
         let mapped = self.portmap.as_ref().and_then(|p| p.current()).map(|m| SocketAddr::V4(m.external));
         let mut locals: Vec<SocketAddr> = lan.into_iter().chain(mapped).collect();
         // A port the owner forwarded on the router by hand is this device's own, whatever port the
@@ -432,7 +447,25 @@ impl Engine {
         if let Ok(address) = self.net.socket.local_addr() {
             self.port = address.port();
         }
-        crate::log!("network changed: UDP {} reopened", self.port);
+        crate::log!("UDP {} opened again", self.port);
+    }
+
+    /// Opens the socket again when nothing gets through it any more: the system said so, or neither the
+    /// server nor any other device answers. The PS5 leaves its sockets dead after Rest Mode, for one,
+    /// and until now only starting its helper again brought it back to the others.
+    fn socket_tick(&mut self, now: Instant) {
+        let silent = self.net.server.addr.is_some() && self.net.server.unanswered() >= 3 && self.peers.iter().all(|p| p.direct.is_none());
+        let wait = if self.broken { Duration::from_secs(3) } else { Duration::from_secs(30) };
+        if !(self.broken || silent) || self.last_reopen.is_some_and(|t| now - t < wait) {
+            return;
+        }
+        self.last_reopen = Some(now);
+        self.broken = false;
+        self.reopen_socket();
+        self.net.server.start_over(now);
+        for peer in &mut self.peers {
+            peer.start_search(now);
+        }
     }
 
     /// Where other devices can try to reach this one.
@@ -657,7 +690,11 @@ impl Engine {
             let (n, from) = match self.net.socket.recv_from(wire) {
                 Ok(received) => received,
                 Err(e) if e.kind() == ErrorKind::Interrupted => continue,
-                Err(_) => return,
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::ConnectionReset | ErrorKind::ConnectionRefused) => return,
+                Err(_) => {
+                    self.broken = true;
+                    return;
+                }
             };
             self.net.rx_bytes += n as u64;
             if let Some(scatter) = self.scatter.as_mut() {

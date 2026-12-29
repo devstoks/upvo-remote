@@ -218,6 +218,83 @@ def with_icon(launcher):
     return bytes(data)
 
 
+def with_identity(program, version, name, description, original, copyright):
+    """A Windows program that says what it is: without this, Windows' own questions (the Firewall's,
+    SmartScreen's, Properties) show it with no name, maker or version. A new section carries the
+    list of resources, old ones included, so nothing already in the program moves."""
+    import pefile
+    image = pefile.PE(data=program)
+    assert image.get_overlay_data_start_offset() is None, 'the program must end with its last section'
+
+    def block(key, value=b'', text=None, children=b'', words=0):
+        body = key.encode('utf-16-le') + b'\0\0'
+        body += b'\0' * (-(6 + len(body)) % 4)
+        if text is not None:
+            value, words = text.encode('utf-16-le') + b'\0\0', len(text) + 1
+        body += value
+        if children:
+            body += b'\0' * (-(6 + len(body)) % 4) + children
+        return struct.pack('<3H', 6 + len(body), words, 0 if value and text is None else 1) + body
+
+    def together(blocks):
+        out = b''
+        for part in blocks:
+            out += b'\0' * (-len(out) % 4) + part
+        return out
+    numbers = [int(n) for n in version.split('-')[0].split('.')] + [0]
+    high, low = numbers[0] << 16 | numbers[1], numbers[2] << 16 | numbers[3]
+    fixed = struct.pack('<13I', 0xFEEF04BD, 0x10000, high, low, high, low, 0x3F, 0, 0x40004, 1, 0, 0, 0)
+    strings = together(block(key, text=value) for key, value in (
+        ('CompanyName', 'devstoks'), ('FileDescription', description), ('FileVersion', version), ('InternalName', name),
+        ('LegalCopyright', copyright), ('OriginalFilename', original), ('ProductName', 'Upvo remote'), ('ProductVersion', version)))
+    info = block('VS_VERSION_INFO', fixed, words=len(fixed), children=together((
+        block('StringFileInfo', children=block('040904b0', children=strings)),
+        block('VarFileInfo', children=block('Translation', struct.pack('<2H', 0x409, 1200), words=4)))))
+
+    kinds = {}
+    for kind in getattr(getattr(image, 'DIRECTORY_ENTRY_RESOURCE', None), 'entries', []):
+        for item in kind.directory.entries:
+            for language in item.directory.entries:
+                place = language.data.struct
+                kinds.setdefault(kind.id, {}).setdefault(item.id, {})[language.id] = (place.OffsetToData, place.Size, place.CodePage)
+    assert None not in kinds and all(None not in items for items in kinds.values()) and 16 not in kinds, 'unexpected resources'
+    kinds[16] = {1: {0x409: None}}
+    # The three levels of tables, then where each resource is, then the new one.
+    tables = 16 + 8 * len(kinds) + sum(16 + 8 * len(items) + sum(16 + 8 * len(languages) for languages in items.values()) for items in kinds.values())
+    leaves = sum(len(languages) for items in kinds.values() for languages in items.values())
+    header, alignment, room = image.OPTIONAL_HEADER, image.OPTIONAL_HEADER.SectionAlignment, image.OPTIONAL_HEADER.FileAlignment
+    last = max(image.sections, key=lambda section: section.VirtualAddress)
+    start = -(-(last.VirtualAddress + max(last.Misc_VirtualSize, last.SizeOfRawData)) // alignment) * alignment
+    head = lambda count: struct.pack('<IIHHHH', 0, 0, 0, 0, 0, count)
+    root, second, third, data = head(len(kinds)), b'', b'', b''
+    at_second = 16 + 8 * len(kinds)
+    at_third = at_second + sum(16 + 8 * len(items) for items in kinds.values())
+    for kind in sorted(kinds):
+        root += struct.pack('<II', kind, 0x80000000 | at_second + len(second))
+        second += head(len(kinds[kind]))
+        for item in sorted(kinds[kind]):
+            second += struct.pack('<II', item, 0x80000000 | at_third + len(third))
+            third += head(len(kinds[kind][item]))
+            for language, place in sorted(kinds[kind][item].items()):
+                third += struct.pack('<II', language, tables + len(data))
+                data += struct.pack('<4I', *(place or (start + tables + 16 * leaves, len(info), 0)), 0)
+    content = root + second + third + data + info
+    raw = -(-len(content) // room) * room
+    end = image.sections[-1].get_file_offset() + 40
+    assert end + 40 <= header.SizeOfHeaders and not any(program[end:end + 40]), 'no place for one more section'
+    out = bytearray(program)
+    out += b'\0' * (-len(out) % room)
+    struct.pack_into('<8s6I2HI', out, end, b'.rsrc2', len(content), start, raw, len(out), 0, 0, 0, 0, 0x40000040)
+    out += content.ljust(raw, b'\0')
+    struct.pack_into('<H', out, image.FILE_HEADER.get_file_offset() + 2, len(image.sections) + 1)
+    struct.pack_into('<I', out, header.get_file_offset() + 56, -(-(start + len(content)) // alignment) * alignment)
+    where = next(d for d in header.DATA_DIRECTORY if d.name == 'IMAGE_DIRECTORY_ENTRY_RESOURCE')
+    struct.pack_into('<II', out, where.get_file_offset(), start, len(content))
+    checked = pefile.PE(data=bytes(out))
+    struct.pack_into('<I', out, header.get_file_offset() + 64, checked.generate_checksum())
+    return bytes(out)
+
+
 def icns():
     kinds = {16: b'icp4', 32: b'icp5', 64: b'icp6', 128: b'ic07', 256: b'ic08', 512: b'ic09', 1024: b'ic10'}
     from PIL import Image
@@ -235,10 +312,16 @@ def windows(source, helper, out, version):
     shutil.copytree(source, folder)
     executable = folder / 'OrbitPlay.exe'
     archive, start = new_archive(executable)
-    (folder / 'UPVORemote.exe').write_bytes(with_icon(executable.read_bytes()[:start]) + archive)
+    launcher = with_identity(with_icon(executable.read_bytes()[:start]), version, 'UPVORemote', 'Upvo remote', 'UPVORemote.exe',
+                             'Upvo remote, based on Orbit Play. GPL-3.0-or-later')
+    (folder / 'UPVORemote.exe').write_bytes(launcher + archive)
     executable.unlink()
     inner = folder / '_internal'
     without_web(inner)
+    # Ours, from link/ with tools/build-node-windows.sh: the bundled one is older.
+    node = Path(os.environ['UPVO_WINDOWS_NODE']).read_bytes()
+    (inner / 'link/orbit-link-node.exe').write_bytes(with_identity(node, version, 'orbit-link-node', 'Upvo remote (Orbit Link)', 'orbit-link-node.exe',
+                                                                  'Orbit Link, changed for Upvo remote. GPL-3.0-or-later'))
     new_files(inner, helper, version)
     wheel_files(inner, inner / 'notices')
     (folder / 'READ ME.txt').write_text((ROOT / 'packaging/INSTALL-windows.txt').read_text(encoding='utf-8').format(version=version), encoding='utf-8')

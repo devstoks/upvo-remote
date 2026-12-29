@@ -229,20 +229,73 @@ class FriendsTests(unittest.TestCase):
 
 
 class FirewallTests(unittest.TestCase):
-    def test_windows_is_asked_once_for_the_node_only(self):
+    NODE = r'C:\Jogos\Upvo remote\orbit-link-node.exe'
+
+    def rule(self, action, protocol='17', name='orbit-link-node.exe', active='TRUE', app=None):
+        return f'v2.33|Action={action}|Active={active}|Dir=In|Protocol={protocol}|Profile=Public|App={app or self.NODE}|Name={name}|'
+
+    def windows(self, rules, answer=42, works=True):
+        """Windows with these rules; netsh changes them as the real one does."""
         import ctypes
-        Mock = mock.Mock
+        orders = []
+
+        def run(window, verb, program, order, folder, show):
+            self.assertEqual((verb, program.rsplit('\\', 1)[-1].rsplit('/', 1)[-1]), ('runas', 'netsh.exe'))
+            orders.append(order)
+            if answer > 32 and works:
+                if ' add rule ' in order:
+                    rules.append(self.rule('Allow', name='Upvo remote'))
+                else:
+                    rules[:] = [rule.replace('Action=Block', 'Action=Allow') for rule in rules]
+            return answer
+        shell = mock.Mock(shell32=mock.Mock(ShellExecuteW=run))
+        for patch in (mock.patch.object(ctypes, 'windll', shell, create=True), mock.patch('orbit_play.link._firewall_rules', lambda: list(rules)),
+                      mock.patch('orbit_play.link.time.sleep')):
+            patch.start()
+            self.addCleanup(patch.stop)
+        return orders
+
+    def test_a_new_computer_gets_one_rule_for_the_node_only(self):
         from orbit_play import link
-        shell = Mock(return_value=42)
-        with mock.patch.object(ctypes, 'windll', Mock(shell32=Mock(ShellExecuteW=shell)), create=True):
-            self.assertTrue(link.allow_through_firewall(r'C:\Jogos\Upvo remote\orbit-link-node.exe'))
-            command = shell.call_args[0]
-            self.assertEqual(command[1:3], ('runas', 'cmd.exe'))
-            self.assertIn(r'program="C:\Jogos\Upvo remote\orbit-link-node.exe"', command[3])
-            with self.assertRaises(ValueError):
-                link.allow_through_firewall('C:\\a" & calc & "\\node.exe')
-            shell.return_value = 5
-            self.assertFalse(link.allow_through_firewall(r'C:\node.exe'))
+        orders = self.windows([self.rule('Allow', app=r'C:\outro.exe'), self.rule('Allow', active='FALSE'), 'lixo'])
+        self.assertEqual(link.firewall(self.NODE), ('none', []))
+        self.assertTrue(link.allow_through_firewall(self.NODE))
+        self.assertTrue(link.allow_through_firewall(self.NODE))         # there already: nothing is asked
+        self.assertEqual(orders, [f'advfirewall firewall add rule name="Upvo remote" dir=in action=allow protocol=udp profile=any program="{self.NODE}"'])
+
+    def test_rules_that_block_it_are_turned_around(self):
+        from orbit_play import link
+        orders = self.windows([self.rule('Block'), self.rule('Block', '6'), self.rule('Allow', name='Upvo remote')])
+        self.assertEqual(link.firewall(self.NODE.upper() if os.name == 'nt' else self.NODE), ('blocked', ['orbit-link-node.exe']))
+        self.assertTrue(link.allow_through_firewall(self.NODE))
+        self.assertEqual(orders, [f'advfirewall firewall set rule name="orbit-link-node.exe" dir=in program="{self.NODE}" new action=allow'])
+
+    def test_a_no_and_odd_names_are_not_taken_for_a_yes(self):
+        from orbit_play import link
+        self.assertEqual(self.windows([self.rule('Block', name='a" & calc')]), [])
+        with self.assertRaises(ValueError):
+            link.allow_through_firewall(self.NODE)
+        self.windows([], answer=5)
+        self.assertFalse(link.allow_through_firewall(self.NODE))
+        self.windows([], works=False)
+        self.assertFalse(link.allow_through_firewall(self.NODE))
+
+    def test_a_friend_on_windows_is_asked_once_before_orbit_link_runs(self):
+        from orbit_play import friends, link
+        rules, told = [], []
+        orders = self.windows(rules, answer=5)
+        service = mock.Mock(saved={})
+        visit = friends.Visit(service)
+        visit.say = lambda **values: told.append(values)
+        with mock.patch.object(friends.sys, 'platform', 'win32'), mock.patch.object(link, 'node_path', lambda: self.NODE):
+            visit.ready_for_windows()
+            visit.ready_for_windows()
+            self.assertEqual((len(orders), len(told)), (1, 1))          # a no is taken for an answer
+            rules.append(self.rule('Block'))
+            visit.ready_for_windows()
+            self.assertEqual(len(orders), 2)                            # but not a rule that blocks it
+        visit.ready_for_windows()
+        self.assertEqual(len(orders), 2)                                # elsewhere there is nothing to ask
 
     def test_a_photo_of_the_error_tells_the_networks(self):
         from orbit_play import link

@@ -13,8 +13,8 @@ index 266363ea..9995078a 100644
          targetSdk 36
 -        versionCode 33
 -        versionName "1.2.1"
-+        versionCode 16
-+        versionName "0.10.0"
++        versionCode 17
++        versionName "0.10.1"
          externalNativeBuild {
              cmake {
                  // Reproducible builds: no build machine paths in the native code (e.g. from __FILE__),

@@ -3,7 +3,8 @@ Upvo remote {version} para Windows 10/11 (64 bits)
 1. Extraia a pasta "Upvo remote" inteira do zip para onde quiser.
 2. Abra UPVORemote.exe. O app não tem assinatura paga da Microsoft, então o
    SmartScreen pode avisar: escolha "Mais informações" e "Executar assim mesmo".
-3. Se o Firewall perguntar, permita em redes privadas.
+3. Ao entrar no PS5 de um amigo pela primeira vez, o Windows pede permissão
+   para usar a rede. Escolha Sim. É uma vez só.
 
 CONECTAR AO PS5
 1. Carregue o jailbreak e entre no seu perfil no PS5.

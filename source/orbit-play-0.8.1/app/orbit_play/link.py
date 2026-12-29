@@ -28,18 +28,58 @@ REMOTE_PLAY = (('tcp', 9295), ('udp', 9295), ('udp', 9296), ('udp', 9297), ('udp
 NODE_NAME = 'orbit-link-node.exe' if sys.platform == 'win32' else 'orbit-link-node'
 
 
+FIREWALL_RULES = r'SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\FirewallRules'
+
+
+def _firewall_rules():
+    """Every rule of Windows Firewall, as Windows keeps them. Anyone may read them."""
+    import winreg
+    rules = []
+    with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, FIREWALL_RULES) as key:
+        for index in range(winreg.QueryInfoKey(key)[1]):
+            rules.append(winreg.EnumValue(key, index)[1])
+    return [rule for rule in rules if isinstance(rule, str)]
+
+
+def firewall(path=None):
+    """Windows only: ('open' | 'blocked' | 'none', names of the rules that block). A no to the Firewall's
+    own question, once, leaves rules that block the node for good, and they win over any that allow it."""
+    program = os.path.normcase(str(path or node_path()))
+    names, allowed = [], False
+    for rule in _firewall_rules():
+        fields = dict(part.split('=', 1) for part in rule.split('|') if '=' in part)
+        if (os.path.normcase(os.path.expandvars(fields.get('App', ''))) != program or fields.get('Active', '').upper() != 'TRUE'
+                or fields.get('Dir') != 'In' or fields.get('Protocol', '17') not in ('17', '6')):
+            continue
+        if fields.get('Action') == 'Block':
+            names.append(fields.get('Name', ''))
+        elif fields.get('Action') == 'Allow' and fields.get('Protocol', '17') == '17':
+            allowed = True
+    return ('blocked' if names else 'open' if allowed else 'none'), sorted(set(names))
+
+
 def allow_through_firewall(path=None):
-    """Windows only: asks Windows (with its own question to the person) to let the node receive
-    packets. A no to the Firewall's question the first time left a rule that blocks it: those go too."""
+    """Windows only: lets the node, and nothing else, receive packets. Windows asks the person first, once,
+    and shows its own signed tool (netsh) as the one who asks. True when the rule is there afterwards."""
     program = str(path or node_path())
-    if '"' in program or "'" in program or '%' in program:
-        raise ValueError('unexpected path')
-    rule = 'netsh advfirewall firewall'
-    steps = (f'{rule} delete rule name=all program="{program}" & '
-             f'{rule} add rule name="Upvo remote" dir=in action=allow protocol=udp profile=any program="{program}"')
+    state, names = firewall(program)
+    if state == 'open':
+        return True
+    if '"' in program or any('"' in name or not name for name in names):
+        raise ValueError('unexpected rule')
+    orders = [f'set rule name="{name}" dir=in program="{program}" new action=allow' for name in names] or [
+        f'add rule name="Upvo remote" dir=in action=allow protocol=udp profile=any program="{program}"']
     import ctypes
-    # 42 or less: Windows, or the person, said no.
-    return ctypes.windll.shell32.ShellExecuteW(None, 'runas', 'cmd.exe', f'/d /s /c "{steps}"', None, 0) > 32
+    netsh = os.path.join(os.environ.get('SystemRoot', r'C:\Windows'), 'System32', 'netsh.exe')
+    for order in orders:
+        # 32 or less: Windows, or the person, said no.
+        if ctypes.windll.shell32.ShellExecuteW(None, 'runas', netsh, 'advfirewall firewall ' + order, None, 0) <= 32:
+            return False
+    for attempt in range(25):
+        if firewall(program)[0] == 'open':
+            return True
+        time.sleep(.2)
+    return firewall(program)[0] == 'open'
 
 
 def way(status):

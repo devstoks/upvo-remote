@@ -10,6 +10,7 @@ import re
 import socket
 import struct
 import subprocess
+import sys
 import threading
 import time
 from urllib.parse import quote
@@ -424,8 +425,25 @@ class Visit:
             asked = link.allow_through_firewall()
         except (OSError, ValueError, AttributeError):
             asked = False
-        self.say(error=not asked, message=tr('Upvo remote asked Windows Firewall to let it through. Ask to join again.') if asked else
+        self.say(error=not asked, message=tr('Windows Firewall lets Upvo remote through now. Ask to join again.') if asked else
                  tr('Windows did not allow the change. Choose Yes when it asks.'))
+
+    def ready_for_windows(self):
+        """Before Orbit Link first runs here: Windows would otherwise ask by itself, in words that sound
+        like a threat, and a no or a closed window then blocks it for good. Asked once for each place the
+        app is in; without it the friend still tries, as answers to what this computer sends come in anyway."""
+        if sys.platform != 'win32':
+            return
+        try:
+            place, state = str(link.node_path()), link.firewall()[0]
+            if state == 'open' or (state == 'none' and self.service.saved.get('firewall_asked') == place):
+                return
+            self.say(message=tr('Windows will ask once whether Upvo remote may use the network. Choose Yes.'))
+            self.service.saved['firewall_asked'] = place
+            self.service._save()
+            self.service.record('firewall', 'allowed' if link.allow_through_firewall() else 'refused')
+        except (OSError, ValueError, AttributeError, ImportError):
+            self.service.record('firewall', 'unknown')
 
     # Asking
 
@@ -523,6 +541,7 @@ class Visit:
         """A PS5 somewhere else: into its network with the friend code, or again as last time."""
         # The two networks use the same ports on this computer, one at a time.
         self.service.link_node.stop()
+        self.ready_for_windows()
         self.say(message=tr('Connecting to your friend’s PS5 over the internet…'))
         guest._link_running()
         if code is not None:

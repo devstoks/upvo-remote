@@ -136,6 +136,19 @@ impl ServerLink {
         self.hello_sent = Some(now);
     }
 
+    /// How many hellos in a row got no answer.
+    pub fn unanswered(&self) -> u32 {
+        self.misses
+    }
+
+    /// Asks again at once, in a new session: this device's socket is another one now.
+    pub fn start_over(&mut self, now: Instant) {
+        self.hello_sent = None;
+        self.hello_due = now;
+        self.misses = self.misses.max(2);
+        self.last_forced = None;
+    }
+
     /// Sends the next hello right away (the device's addresses changed).
     pub fn hello_soon(&mut self) {
         self.hello_due = Instant::now();
