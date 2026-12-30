@@ -1,84 +1,125 @@
-<p align="center"><img src="docs/imagens/icone.png" width="128" alt="Ícone do Upvo remote"></p>
+<p align="center"><img src="docs/imagens/icone.png" width="128" alt="Upvo remote icon"></p>
 <h1 align="center">Upvo remote</h1>
 <p align="center">
-  <b>Seu PS5 onde você estiver.</b><br>
-  Jogue pelo Mac, Windows ou Android: de outro cômodo, fora de casa ou sem internet.<br>
-  Sozinho ou com até três amigos, sem entrar na PSN.
+  <b>Your PS5, wherever you are.</b><br>
+  Play from a Mac, Windows PC or Android phone: from another room, away from home, or without internet.<br>
+  Alone or with up to three friends, with no PSN login.
+</p>
+<p align="center"><b>🇧🇷 100% made in Brazil, by a Brazilian developer.</b></p>
+<p align="center">
+  <a href="https://github.com/devstoks/upvo-remote/releases/latest"><b>Download the latest version</b></a> ·
+  <a href="#installation">Install</a> · <a href="#how-to-use-it">How to use it</a> · <a href="#latency">Latency</a> · <a href="#troubleshooting">Troubleshooting</a>
 </p>
 <p align="center">
-  <a href="https://github.com/devstoks/upvo-remote/releases/latest"><b>Baixar a versão mais nova</b></a> ·
-  <a href="#instalação">Instalar</a> · <a href="#como-usar">Como usar</a> · <a href="#o-que-cada-tela-faz">Telas</a> · <a href="#problemas-comuns">Problemas</a>
-</p>
-<p align="center">
-  Feito por <b>Theeus</b>: <a href="https://www.youtube.com/@o.theeus">YouTube</a> · <a href="https://x.com/distopkis">X</a>
+  Made by <b>Theeus</b>: <a href="https://upvo-remote-site.vercel.app">Website</a> · <a href="https://www.youtube.com/@o.theeus">YouTube</a> · <a href="https://x.com/distopkis">X</a> · <a href="README.pt-BR.md">Leia em português</a>
 </p>
 
-![Tela inicial do Upvo remote no computador](docs/imagens/mac-inicio.png)
+![Upvo remote's main menu on a computer](docs/images/desktop-home.png)
 
 > [!WARNING]
-> **Versão beta, para PS5 já desbloqueado.** O projeto não inclui jailbreak nem jogos.
-> A tela para vários amigos já funcionou em um PS5 14.23. Quatro jogadores ao mesmo tempo ainda falta confirmar.
+> **Beta, for a PS5 that is already jailbroken.** This project includes no jailbreak and no games.
+> Tested on firmware 14.23, with three friends playing at the same time.
 
-## Índice
-- [Objetivo](#objetivo)
-- [O que ele faz](#o-que-ele-faz)
-- [O que você precisa](#o-que-você-precisa)
-- [Instalação](#instalação)
-- [Como usar](#como-usar): [no seu PS5](#jogar-no-seu-ps5) · [fora de casa](#jogar-fora-de-casa) · [com amigos](#jogar-com-amigos)
-- [O que cada tela faz](#o-que-cada-tela-faz): [computador](#no-computador) · [PS5](#no-ps5) · [Android](#no-android)
-- [Teclado e mouse](#teclado-e-mouse)
-- [Problemas comuns](#problemas-comuns)
-- [Como funciona](#como-funciona)
-- [Privacidade e segurança](#privacidade-e-segurança)
-- [O que foi testado](#o-que-foi-testado)
-- [Para quem desenvolve](#para-quem-desenvolve)
-- [Créditos e licenças](#créditos-e-licenças)
-- [Acompanhe](#acompanhe)
+## Contents
+- [Why it exists](#why-it-exists)
+- [What it does](#what-it-does)
+- [Latency](#latency)
+- [What you need](#what-you-need)
+- [Installation](#installation)
+- [How to use it](#how-to-use-it): [your own PS5](#play-on-your-own-ps5) · [away from home](#play-away-from-home) · [with friends](#play-with-friends)
+- [What each screen does](#what-each-screen-does): [computer](#on-the-computer) · [PS5](#on-the-ps5) · [Android](#on-android)
+- [Keyboard and mouse](#keyboard-and-mouse)
+- [Troubleshooting](#troubleshooting)
+- [How it works](#how-it-works)
+- [Privacy and security](#privacy-and-security)
+- [What has been tested](#what-has-been-tested)
+- [For developers](#for-developers)
+- [Made in Brazil](#made-in-brazil)
+- [Credits and licenses](#credits-and-licenses)
 
-## Objetivo
-O Uso Remoto oficial exige uma conta da PSN e atende um aparelho por vez. O Upvo remote nasceu para mudar isso em um
-PS5 desbloqueado. São quatro jeitos de jogar, todos com um perfil local e sem entrar na PSN:
+## Why it exists
+Sony's Remote Play needs a PSN account and serves one device at a time. Upvo remote changes that on a jailbroken PS5.
+There are four ways to play, all of them with a local profile and no PSN login:
 
-1. **De outro cômodo:** a TV está ocupada e você continua no quarto, pela rede da casa.
-2. **Fora de casa:** o PS5 fica ligado em casa e você joga de onde estiver.
-3. **Sem internet:** se ela cair, ligue o **Modo local**. Basta o roteador ligado, em jogos que rodam sem internet.
-4. **Com os amigos no mesmo PS5**, cada um na sua casa, como se todos estivessem no sofá com um controle na mão.
+1. **From another room:** the TV is taken, so you carry on in the bedroom over your home network.
+2. **Away from home:** the PS5 stays on at home and you play from wherever you are.
+3. **Without internet:** if it goes down, turn on **Local mode**. The router is enough, for games that run offline.
+4. **With friends on the same PS5**, each in their own home, as if everybody were on the couch with a controller.
 
-Ele é uma versão modificada do [Orbit Play](https://github.com/saawant12/orbit-play-ps5), com app Android baseado no
-[Momiji](https://github.com/yazanj082/momiji). Veja os [créditos](#créditos-e-licenças).
-
-## O que ele faz
+## What it does
 
 | | |
 | --- | --- |
-| **Jogo remoto** | Até 1080p a 60 quadros, em H.264 ou HEVC, com som, microfone, vibração e gatilhos adaptáveis |
-| **Sem PSN** | O pareamento acontece entre o app e o seu PS5 |
-| **Fora de casa** | Conexão direta e cifrada pelo Orbit Link, sem VPN. Na maioria das redes, sem mexer no roteador |
-| **Modo local** | Só precisa do roteador, mesmo que ele esteja sem internet |
-| **Amigos** | Até 3 convidados, cada um com um controle próprio, aprovados por você |
-| **Tela para todos** | Cada amigo escolhe entre ver a tela e usar só o controle |
-| **Qualidade** | O dono escolhe entre quatro, de 540p a 1080p, e cada pessoa ajusta o que vê na própria tela |
-| **Hub no jogo** | O jogo abre dentro do app, com tela, controle, som e qualidade à mão. Em tela cheia sobra só um botão pequeno |
-| **Permissões** | Tire e devolva controle, teclado ou mouse de cada pessoa, ou remova quem quiser |
-| **Atualização** | O próprio app procura e instala a versão nova. O do computador também atualiza o PS5 |
+| **Remote play** | Up to 1080p at 60 fps, in H.264 or HEVC, with sound, microphone, rumble and adaptive triggers |
+| **No PSN** | Pairing happens between the app and your PS5 |
+| **Away from home** | A direct, encrypted connection through Orbit Link, with no VPN. On most networks, with no router setup |
+| **Local mode** | Only needs the router, even if the router has no internet |
+| **Friends** | Up to 3 guests, each with their own controller, approved by you |
+| **Screen for everybody** | Each friend chooses between seeing the screen and using only the controller |
+| **Quality** | The owner picks one of four, from 540p to 1080p, and each person adjusts what they see on their own screen |
+| **In-game hub** | The game opens inside the app, with screen, controls, sound and quality at hand. In full screen only a small button is left |
+| **Permissions** | Take away and give back anybody's controller, keyboard or mouse, or remove them |
+| **Updates** | The app finds and installs new versions by itself. The computer app updates the PS5 too |
 
-## O que você precisa
+## Latency
+Latency is what decides whether playing at a distance feels right, so it is measured here in two ways.
 
-| Aparelho | Requisito |
+### In a real match
+Three friends played at the same time on a PS5 with firmware 14.23, **two of them from another Brazilian state**.
+
+- The delay was practically unnoticeable while playing.
+- The PS5 was on **Wi-Fi, not on a cable**, and that caused some fluctuation at times. A cable on the PS5 is the first thing to improve.
+
+This is how it felt to the people playing. It was not measured with a camera.
+
+### In the lab
+Measured with version 0.11.0, with **three friends watching and playing at once** through the real encrypted tunnel. The internet is simulated: 12 ms each way, 50 Mbps of upload and 0.5% of packets lost.
+
+| Quality | Picture, typical | Picture, 95% within | Controls, typical | Controls, 95% within |
+| --- | --- | --- | --- | --- |
+| **Minimum**, 540p | 13 ms | 14 ms | 17 ms | 21 ms |
+| **Recommended**, 720p | 15 ms | 16 ms | 18 ms | 21 ms |
+| **High**, 720p | 14 ms | 15 ms | 17 ms | 21 ms |
+| **Excellent**, 1080p | 14 ms | 14 ms | 17 ms | 21 ms |
+
+All of them held 60 fps. Taking away the 12 ms of the network itself, Upvo remote added **about 1 to 3 ms to the picture**.
+
+On harder networks, still with three friends, in Recommended:
+
+| Network | Picture, typical | Picture, 95% within | Controls, typical |
+| --- | --- | --- | --- |
+| 25 ms each way | 28 ms | 29 ms | 31 ms |
+| 2% of packets lost | 15 ms | 17 ms | 17 ms |
+| Only 15 Mbps of upload | 21 ms | 33 ms | 17 ms |
+
+**What these numbers include:** from the moment the PS5 helper has a picture until each friend has all of it, and from a friend's stick until the PS5 side.
+**What they leave out:** the PS5 making the picture, the friend's device decoding it, and the monitor or TV. The full delay you feel is therefore higher.
+
+You can repeat it with [`tools/latency`](source/orbit-play-0.8.1/tools/latency/run.sh).
+
+### How to get the lowest latency
+- **Put the PS5 on a cable.** It helps the most. For friends, a cable or 5 GHz Wi-Fi.
+- **Leave upload to spare** on the owner's side: about 4 Mbps per friend in Recommended. See [the four qualities](#picture-quality-for-friends).
+- **Pause downloads and uploads** in the owner's home during the match.
+- **Keep everybody on the latest version**, on the PS5 and on each friend's device.
+
+## What you need
+
+| Device | Requirement |
 | --- | --- |
-| **PS5** | Jailbreak carregado e um jeito de abrir payloads, como o Payload Manager. Testado no firmware **14.23** com ElNino |
-| **Mac** | Chip Apple (M1 ou mais novo) e macOS 15 ou mais novo |
-| **Windows** | Windows 10 ou 11, 64 bits |
-| **Android** | Android 7 ou mais novo, processador ARM |
-| **Rede** | Na primeira vez, o PS5 e o app na mesma rede. Cabo ou Wi-Fi de 5 GHz deixam a imagem mais estável |
-| **Internet** | Para jogar fora de casa ou com amigos. Cada amigo vendo a tela usa cerca de **4 Mbps de envio** da internet do dono, ou mais se ele [aumentar a qualidade](#qualidade-para-os-amigos). Se faltar, a qualidade baixa sozinha |
+| **PS5** | Jailbreak loaded and a way to open payloads, such as Payload Manager. Tested on firmware **14.23** with ElNino |
+| **Mac** | Apple chip (M1 or newer) and macOS 15 or newer |
+| **Windows** | Windows 10 or 11, 64-bit |
+| **Android** | Android 7 or newer, ARM processor. **The Android app is only in Portuguese for now** |
+| **Network** | The first time, the PS5 and the app on the same network. A cable or 5 GHz Wi-Fi keeps the picture steadier |
+| **Internet** | To play away from home or with friends. Each friend watching uses about **4 Mbps of the owner's upload**, or more if the owner [raises the quality](#picture-quality-for-friends). If there isn't enough, the quality goes down by itself |
 
-Um controle é opcional: dá para jogar com teclado e mouse no computador ou com os botões na tela do celular.
+A controller is optional: you can play with a keyboard and mouse on the computer, or with on-screen buttons on the phone.
 
-## Instalação
-Baixe em [Releases](https://github.com/devstoks/upvo-remote/releases/latest). O nome termina assim:
+## Installation
+Download from [Releases](https://github.com/devstoks/upvo-remote/releases/latest). The file names end like this:
 
-| Arquivo | Para |
+| File | For |
 | --- | --- |
 | `macos-arm64.zip` | Mac |
 | `windows-x64.zip` | Windows |
@@ -86,315 +127,316 @@ Baixe em [Releases](https://github.com/devstoks/upvo-remote/releases/latest). O 
 | `upvo-remote-helper-….elf` | PS5 |
 
 **Mac**
-1. Abra o zip e arraste **Upvo remote** para **Aplicativos**.
-2. Abra o app. Se o Mac bloquear, vá em **Ajustes do Sistema > Privacidade e Segurança > Abrir Mesmo Assim**. O app não tem a assinatura paga da Apple.
-3. Permita o acesso à **rede local**. Sem isso ele não acha o PS5.
+1. Open the zip and drag **Upvo remote** to **Applications**.
+2. Open the app. If the Mac blocks it, go to **System Settings > Privacy & Security > Open Anyway**. The app doesn't have Apple's paid signature.
+3. Allow access to the **local network**. Without it the app can't find the PS5.
 
 **Windows**
-1. Extraia a pasta inteira do zip e abra `UPVORemote.exe`.
-2. Se o SmartScreen avisar, escolha **Mais informações > Executar assim mesmo**.
-3. Ao entrar no PS5 de um amigo pela primeira vez, o Windows pergunta se o app pode usar a rede. Escolha **Sim**. É uma vez só, e a mesma pergunta conserta um bloqueio antigo.
+1. Extract the whole folder from the zip and open `UPVORemote.exe`.
+2. If SmartScreen warns you, choose **More info > Run anyway**.
+3. The first time you join a friend's PS5, Windows asks whether the app may use the network. Choose **Yes**. It asks once, and the same question undoes an old block.
 
 **Android**
-1. Abra o APK e permita a instalação por essa fonte quando o Android pedir.
+1. Open the APK and allow installs from that source when Android asks.
 
 **PS5**
-1. Carregue o jailbreak e entre no perfil com que você quer jogar.
-2. Abra o arquivo `.elf` pelo Payload Manager. Se preferir, o app do computador envia por você, em **Iniciar auxiliar no PS5**.
-3. A TV mostra o **endereço do PS5** e um **código de 6 números**. O ícone **Upvo remote** aparece na tela inicial do PS5.
+1. Load the jailbreak and log in to the profile you want to play with.
+2. Open the `.elf` file with Payload Manager. Or let the computer app send it, with **Start helper on PS5**.
+3. The TV shows the **PS5's address** and a **6-digit code**. The **Upvo remote** icon appears on the home screen.
 
-O auxiliar (o programa que roda no PS5) precisa ser aberto de novo sempre que o console reinicia, depois do jailbreak.
-Para isso ficar automático, ligue **Iniciar o auxiliar sozinho no PS5**, em **Meu PS5 > Opções de perfil e conexão**.
+The helper (the program that runs on the PS5) has to be opened again every time the console restarts, after the jailbreak.
+To make that automatic, turn on **Start the helper by itself on the PS5**, under **My PS5 > Profile & connection options**.
 
-## Como usar
+## How to use it
 
-### Jogar no seu PS5
-1. Deixe o auxiliar aberto no PS5.
-2. No computador, abra **Meu PS5**, digite o endereço do PS5 e escolha **Encontrar console**.
-   No Android, toque em **Conectar meu PS5**.
-3. Digite o código de 6 números que está na TV. Só é pedido na primeira vez.
-4. Escolha **Parear localmente** (no Android, o pareamento é automático).
-5. Escolha **Começar a jogar** ou, no Android, **Jogar**.
+### Play on your own PS5
+1. Leave the helper open on the PS5.
+2. On the computer, open **My PS5**, type the PS5's address and choose **Find console**. On Android, tap **Conectar meu PS5** (Connect my PS5).
+3. Type the 6-digit code from the TV. It is asked only the first time.
+4. Choose **Pair locally** (on Android, pairing is automatic).
+5. Choose **Start playing** or, on Android, **Jogar** (Play).
 
-Se o app disser que o perfil ainda não tem o Uso Remoto, ele oferece configurar.
+If the app says the profile doesn't have Remote Play yet, it offers to set it up.
 
 > [!CAUTION]
-> A configuração da conta é experimental. Se o app propuser criar um ID local, os saves que já existem naquele perfil
-> podem ficar inacessíveis. Use um perfil novo ou sem saves importantes.
+> Account setup is experimental. If the app offers to create a local ID, saves that already exist in that profile
+> may become unreachable. Use a new profile, or one with no important saves.
 
-### Jogar fora de casa
-1. **Em casa**, uma vez só: no computador, abra **Meu PS5 > Jogar fora de casa > Ativar**. No Android, toque em **Fora de casa**.
-2. Fora de casa, abra o app e jogue normalmente.
+### Play away from home
+1. **At home**, only once: on the computer, open **My PS5 > Play away from home > Turn on**. On Android, tap **Fora de casa** (Away from home).
+2. Away from home, open the app and play as usual.
 
-O PS5 precisa ficar **ligado, com internet e com o auxiliar aberto**. No modo repouso ele não responde.
+The PS5 has to be **on, online and with the helper open**. It doesn't answer in Rest Mode.
 
-### Jogar com amigos
+### Play with friends
 
-**Quem é o dono do PS5**
-1. No PS5, abra **Upvo remote > Amigos**. No computador, o mesmo código está em **Convidar**.
-2. Mande o código para o amigo. Cada código serve para **uma pessoa**; depois de usado, aparece outro.
-3. Quando o pedido chegar, escolha **Permitir**, na TV ou no app do computador.
+**The PS5's owner**
+1. On the PS5, open **Upvo remote > Friends**. On the computer, the same code is under **Invite**.
+2. Send the code to your friend. Each code is for **one person**; once it is used, another one appears.
+3. When the request arrives, choose **Allow**, on the TV or in the computer app.
 
-**Quem vai entrar**
-1. Abra o Upvo remote e escolha **Entrar no PS5 de um amigo**.
-2. Digite seu nome e o código. Pode ser de **qualquer internet**.
-3. Depois de aprovado, escolha **Ver a tela** ou **Só o controle**. Dá para trocar depois.
-4. Aperte o botão **PS** e escolha quem você é: um perfil diferente do dono, ou convidado.
+**The friend**
+1. Open Upvo remote and choose **Join a friend's PS5**.
+2. Type your name and the code. It works from **any internet connection**.
+3. Once approved, choose **See the screen** or **Controller only**. You can change it later.
+4. Press the **PS** button and choose who you are: a profile that isn't the owner's, or a guest.
 
 > [!IMPORTANT]
-> **Para jogar na TV com amigos vendo a tela, você precisa de um segundo perfil no PS5.** O Uso Remoto entra com um perfil,
-> desliga o controle que estava nele e para se alguém pega esse perfil de volta. É uma regra do PS5. Veja abaixo como preparar.
+> **To play on the TV while friends see the screen, you need a second profile on the PS5.** Remote Play logs in with one profile,
+> turns off the controller that was using it, and stops if somebody takes that profile back. That is how the PS5 works. The next steps prepare it.
 
-#### Preparar o perfil da tela (uma vez)
-1. Crie um usuário no PS5, por exemplo **Remote**, sem senha de login, e entre nele. Se já tem outro usuário, ele serve.
-2. Com ele aberto, abra **Upvo remote > Amigos**. Se aparecer **Usar na tela**, escolha. Se a página pedir, reinicie o PS5, carregue o jailbreak e o auxiliar, e entre no **Remote** mais uma vez.
-3. Espere o aviso de que a tela dos amigos está pronta. Ele aparece sozinho, sem escolher mais nada.
-4. Aperte **PS** e volte para o **seu** perfil. A página deve dizer **Tela pronta com o perfil Remote**.
+#### Prepare the screen's profile (once)
+<a id="preparar-o-perfil-da-tela-uma-vez"></a>
 
-Daí em diante, jogue na TV com o seu perfil. Os amigos não devem escolher nem o seu nem o Remote.
+1. Create a user on the PS5, for example **Remote**, with no login passcode, and log in to it. If you already have another user, that one will do.
+2. With it open, go to **Upvo remote > Friends**. If **Use for the screen** appears, choose it. If the page asks, restart the PS5, load the jailbreak and the helper, and log in to **Remote** once more.
+3. Wait for the notice that the friends' screen is ready. It comes by itself.
+4. Press **PS** and go back to **your** profile. The page should say **The screen is ready with the profile Remote**.
 
-O PS5 aceita quatro controles: por exemplo, uma pessoa na TV e três a distância.
+From then on, play on the TV with your own profile. Friends should pick neither your name nor Remote.
+
+The PS5 takes four controllers: for example, one person at the TV and three at a distance.
 
 > [!TIP]
-> Se o dono também for jogar a distância, deixe os amigos entrarem **antes** de clicar em Começar a jogar. O PS5 só
-> atende um player direto por vez: se o dono abrir primeiro, os amigos veem o aviso de tela ocupada até ele fechar e abrir de novo.
+> If the owner also plays from a distance, let the friends join **before** choosing Start playing. The PS5 serves one direct
+> player at a time: if the owner starts first, friends are told that the screen is in use until the owner leaves and starts again.
 
-## O que cada tela faz
+## What each screen does
 
-### No computador
+### On the computer
 
-**Menu principal.** Tudo o que se usa no dia a dia: jogar no seu PS5, entrar no de um amigo, ver quem está nele e ligar o modo local. A imagem está no começo desta página.
+**Main menu.** Everything for day to day: play on your PS5, join a friend's, see who is on yours and turn on Local mode. The picture is at the top of this page.
 
-**Tela.** Aparece no menu enquanto você joga. O jogo abre dentro do app, com um hub embaixo.
+**Screen.** It appears in the menu while you play. The game opens inside the app, with a hub under it.
 
-![Tela do jogo com o hub](docs/imagens/mac-tela.png)
+![The game's screen with the hub](docs/images/desktop-screen.png)
 
-| No hub | O que faz |
+| In the hub | What it does |
 | --- | --- |
-| **Tela**, **Controle** e **Som** | Ligam e desligam cada um, sem sair do jogo |
-| **Qualidade** | Nitidez da imagem. Veja [Qualidade para os amigos](#qualidade-para-os-amigos) |
-| **Ver controles** | Mostra as teclas e os botões |
-| **Abrir em janela** | Passa o jogo para uma janela separada. O app lembra da escolha |
-| **Tela cheia** | Só o jogo, com um botão pequeno no topo que abre o hub |
-| **Sair** | Encerra a transmissão ou sai do PS5 do amigo |
+| **Screen**, **Controls** and **Sound** | Turn each one on and off without leaving the game |
+| **Quality** | How sharp the picture is. See [Picture quality for friends](#picture-quality-for-friends) |
+| **Controls guide** | Shows the keys and buttons |
+| **Separate window** | Moves the game to a window of its own. The app remembers your choice |
+| **Full screen** | Only the game, with a small button at the top that opens the hub |
+| **Leave** | Ends the stream or leaves your friend's PS5 |
 
-**Meu PS5.** Conecta o app ao seu PS5 em três passos.
+**My PS5.** Connects the app to your PS5 in three steps.
 
-| 1. Encontrar | 2. Confiar | 3. Jogar |
+| 1. Find | 2. Trust | 3. Play |
 | --- | --- | --- |
-| ![Endereço do console](docs/imagens/mac-console-1-procurar.png) | ![Código da TV](docs/imagens/mac-console-2-codigo.png) | ![Pronto para jogar](docs/imagens/mac-console-3-pronto.png) |
-| Digite o endereço que aparece na TV. **Iniciar auxiliar no PS5** envia e abre o programa do console | Digite os 6 números da TV. O PS5 lembra deste computador | **Começar a jogar** abre a tela do jogo. Dá para escolher um jogo que já abre junto |
+| ![The console's address](docs/images/desktop-console-1-find.png) | ![The code from the TV](docs/images/desktop-console-2-code.png) | ![Ready to play](docs/images/desktop-console-3-ready.png) |
+| Type the address shown on the TV. **Start helper on PS5** sends and opens the console's program | Type the 6 digits from the TV. The PS5 remembers this computer | **Start playing** opens the game's screen. You can choose a game that opens with it |
 
-- **Não está em casa? Configure de qualquer lugar:** conecta sem nunca ter estado na rede do PS5, com um código da página **Jogar fora de casa** do console.
-- **Opções de perfil e conexão:** iniciar o auxiliar sozinho, restaurar a conta, portas, **Exportar diagnóstico** e esquecer conexões.
+- **Not at home? Set up from anywhere:** connects without ever having been on the PS5's network, with a code from the console's **Play away from home** page.
+- **Profile & connection options:** start the helper by itself, restore the account, ports, **Export diagnostics** and forget connections.
 
-**Amigos.** Em cima, entre no PS5 de outra pessoa. Embaixo, cuide de quem está no seu.
+**Friends.** At the top, join somebody else's PS5. Below, look after who is on yours.
 
-![Tela Amigos](docs/imagens/mac-amigos.png)
+![The Friends page](docs/images/desktop-friends.png)
 
-- Os três botões ao lado de cada nome liberam ou bloqueiam **controle**, **teclado** e **mouse**.
-- **Mostrar a tela para os amigos** decide se eles podem ver a imagem.
+- The three buttons beside each name allow or block the **controller**, **keyboard** and **mouse**.
+- **Show the screen to friends** decides whether they can see the picture.
 
-| Convite | Pedido de entrada |
+| Invite | Request to join |
 | --- | --- |
-| ![Código para o amigo](docs/imagens/mac-convite.png) | ![João quer entrar](docs/imagens/mac-pedido.png) |
-| O código do próximo amigo, pronto para copiar | Aparece quando alguém quer entrar no seu PS5 |
+| ![A code for a friend](docs/images/desktop-invite.png) | ![Jamie wants to join](docs/images/desktop-request.png) |
+| The next friend's code, ready to copy | Appears when somebody wants to join your PS5 |
 
-| A pergunta ao entrar | Dentro do PS5 do amigo |
+| The question when joining | On a friend's PS5 |
 | --- | --- |
-| ![Ver a tela ou só o controle](docs/imagens/mac-amigo-pergunta.png) | ![Controle funcionando](docs/imagens/mac-amigo-dentro.png) |
-| **Só o controle** é para quem já vê a TV ou a imagem por outro meio | Use um controle ligado ao computador, ou o teclado com o app na frente. A tela pode ser ligada a qualquer hora |
+| ![See the screen or controller only](docs/images/desktop-friend-question.png) | ![The controller working](docs/images/desktop-friend-playing.png) |
+| **Controller only** is for those who already see the TV, or the picture some other way | Use a controller connected to the computer, or the keyboard with the app in front. The screen can be turned on at any time |
 
-#### Qualidade para os amigos
+#### Picture quality for friends
+The owner chooses, and it applies to everybody: under **Friends**, in the hub, or on the PS5's Friends page.
 
-O dono escolhe, e vale para todos: em **Amigos**, no hub ou na página Amigos do PS5.
+![Choosing the quality](docs/images/desktop-quality.png)
 
-![Escolha da qualidade](docs/imagens/mac-qualidade.png)
-
-| Opção | Imagem | Envio do dono, por amigo |
+| Option | Picture | Owner's upload, per friend |
 | --- | --- | --- |
-| **Mínima** | 540p, 1,3 Mbps | uns 2 Mbps |
-| **Recomendada** (padrão) | 720p, 3 Mbps | uns 4 Mbps |
-| **Alta** | 720p, 6 Mbps, HEVC | uns 7 Mbps |
-| **Excelente** | 1080p, 10 Mbps, HEVC | uns 11 Mbps |
+| **Minimum** | 540p, 1.3 Mbps | about 2 Mbps |
+| **Recommended** (default) | 720p, 3 Mbps | about 4 Mbps |
+| **High** | 720p, 6 Mbps, HEVC | about 7 Mbps |
+| **Excellent** | 1080p, 10 Mbps, HEVC | about 11 Mbps |
 
-Se a internet não aguentar, a qualidade baixa sozinha. O HEVC só é usado quando todos que estão vendo conseguem abrir.
+If the connection can't take it, the quality goes down by itself. HEVC is used only when everybody watching can open it.
 
-**Só na sua tela.** Cada pessoa também escolhe, no próprio computador, entre **Leve** (540p a 30 quadros, para computador fraco), **Igual ao PS5** e **Mais nítida**. Isso não muda a imagem dos outros nem o uso de internet: o PS5 manda uma imagem só para todos.
+**Only on your screen.** On their own computer, each person also chooses between **Light** (540p at 30 fps, for a slow computer), **Same as the PS5** and **Sharper**. It changes neither the others' picture nor the internet used: the PS5 sends one picture for everybody.
 
-**No seu próprio PS5,** jogando sozinho, o mesmo botão troca a imagem que vem do console, de 540p a 1080p, sem sair do jogo.
+**On your own PS5,** when you play alone, the same button changes the picture that comes from the console, from 540p to 1080p, without leaving the game.
 
-**Configurações > Imagem.** Para quando você joga sozinho: resolução, quadros, codec, taxa de bits, formato da imagem, som, vibração e gatilhos. Também tem reconexão automática e desligar o PS5 ao parar.
+**Settings > Picture.** For when you play alone: resolution, frame rate, codec, bitrate, picture format, sound, rumble and triggers. Also automatic reconnection and turning the PS5 off when you stop.
 
-![Configurações de imagem](docs/imagens/mac-reproducao.png)
+![Picture settings](docs/images/desktop-picture.png)
 
-**Configurações > Controles.** Troque as teclas, mire com o mouse, confira se o controle foi reconhecido e mude o que cada botão faz.
+**Settings > Controls.** Change the keys, aim with the mouse, check that the controller was recognized and change what each button does.
 
-![Configurações de controles](docs/imagens/mac-controles.png)
+![Controls settings](docs/images/desktop-controls.png)
 
-**Configurações > App.** Idioma, modo local e atualização. **Obter auxiliar do PS5** salva o arquivo `.elf` para você enviar por conta própria.
+**Settings > App.** Language, Local mode and updates. **Get PS5 helper** saves the `.elf` file for you to send yourself.
 
-![Configurações do app](docs/imagens/mac-configuracoes.png)
+![App settings](docs/images/desktop-app-settings.png)
 
-### No PS5
-Abra o ícone **Upvo remote** na tela inicial do console, com o auxiliar já em execução.
+### On the PS5
+Open the **Upvo remote** icon on the console's home screen, with the helper already running.
 
-| Conexão local | Amigos |
+| Local connection | Friends |
 | --- | --- |
-| ![Endereço e código](docs/imagens/ps5-inicio.png) | ![Pedidos e convite](docs/imagens/ps5-amigos.png) |
-| O endereço e o código para conectar o **seu** computador ou celular. Não passe esse código a ninguém | O código do **amigo**, quem pediu para entrar e quem está jogando. Aqui você permite, pausa, remove e liga ou desliga a tela para todos |
+| ![Address and code](docs/images/ps5-home.png) | ![Requests and invite](docs/images/ps5-friends.png) |
+| The address and code to connect **your own** computer or phone. Don't give this code to anybody | The **friend's** code, who asked to join and who is playing. Here you allow, pause, remove, choose the quality and turn the screen on or off for everybody |
 
-| Jogar fora de casa | Computadores confiáveis |
+| Play away from home | Trusted computers |
 | --- | --- |
-| ![Código para outra rede](docs/imagens/ps5-fora-de-casa.png) | ![Aparelhos salvos](docs/imagens/ps5-computadores.png) |
-| Gera um código para conectar o **seu** computador que está em outra rede | Mostra quantos aparelhos entram sem código. **Esquecer computadores** tira o acesso de todos |
+| ![A code for another network](docs/images/ps5-away.png) | ![Saved devices](docs/images/ps5-computers.png) |
+| Makes a code to connect **your own** computer from another network | Shows how many devices get in without a code. **Forget computers** takes everybody's access away |
 
-### No Android
-<sub>As imagens do Android são ilustrações feitas com os textos, as cores e as medidas do app. Pode haver pequenas diferenças no celular.</sub>
+### On Android
+<sub>The Android app is only in Portuguese for now. These pictures are illustrations made with the app's own texts, colors and measures, and may differ slightly from the phone.</sub>
 
-| Início | Conectar meu PS5 | PS5 de um amigo |
+| Home | Connect my PS5 | A friend's PS5 |
 | --- | --- | --- |
-| ![Início no Android](docs/imagens/android-inicio.png) | ![Conectar no Android](docs/imagens/android-meu-ps5.png) | ![Entrar no PS5 de um amigo](docs/imagens/android-amigo.png) |
-| Jogar, entrar no PS5 de um amigo, modo local, jogo fora de casa, imagem e **Procurar atualização** | O endereço e o código de 6 números que estão na TV | Seu nome e o código do amigo |
+| ![Home on Android](docs/imagens/android-inicio.png) | ![Connecting on Android](docs/imagens/android-meu-ps5.png) | ![Joining a friend's PS5](docs/imagens/android-amigo.png) |
+| Play, join a friend's PS5, Local mode, play away from home, picture and updates | The address and 6-digit code shown on the TV | Your name and your friend's code |
 
-| A pergunta ao entrar | O controle na tela |
+| The question when joining | The on-screen controller |
 | --- | --- |
-| ![Ver a tela ou só o controle](docs/imagens/android-pergunta.png) | ![Controle na tela do celular](docs/imagens/android-controle.png) |
-| Escolha se quer ver o jogo no celular ou só controlar | Todos os botões do controle. Um controle ligado ao celular também funciona. Com a tela aberta, o jogo aparece atrás dos botões |
+| ![See the screen or controller only](docs/imagens/android-pergunta.png) | ![The controller on the phone](docs/imagens/android-controle.png) |
+| Choose between **Ver a tela** (See the screen) and **Só o controle** (Controller only) | Every button of the controller. A controller connected to the phone works too. With the screen open, the game appears behind the buttons |
 
-**Hub.** Toque no símbolo do Upvo, no topo, ou volte com o gesto do Android. Ali ficam a tela, os botões, a transparência e a saída.
+**Hub.** Tap the Upvo symbol at the top, or use Android's back gesture. It has the screen, the buttons, their transparency and the way out.
 
-![Hub do Android](docs/imagens/android-hub.png)
+![The hub on Android](docs/imagens/android-hub.png)
 
-## Teclado e mouse
-Estas são as teclas de fábrica no computador. Mude em **Configurações > Controles**.
+## Keyboard and mouse
+These are the default keys on the computer. Change them under **Settings > Controls**.
 
-| Tecla | Ação | Tecla | Ação |
+| Key | Action | Key | Action |
 | --- | --- | --- | --- |
-| Setas | Botões direcionais | W A S D | Analógico esquerdo |
-| Enter, Espaço ou clique | ✕ | I J K L | Analógico direito |
-| Esc, Backspace ou clique direito | ○ | C / V | L3 / R3 |
+| Arrows | D-pad | W A S D | Left stick |
+| Enter, Space or click | ✕ | I J K L | Right stick |
+| Esc, Backspace or right click | ○ | C / V | L3 / R3 |
 | Z / X | □ / △ | O / R | Options / Create |
-| Q / E | L1 / R1 | P | Botão PS |
-| 1 / 3 | L2 / R2 | Tab ou clique do meio | Touchpad |
+| Q / E | L1 / R1 | P | PS button |
+| 1 / 3 | L2 / R2 | Tab or middle click | Touchpad |
 
-Durante o jogo: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer, **F** estatísticas, **F1** guia dos controles e **F2** solta o mouse.
+While you play: **M** microphone, **N** sound, **B** picture format, **T** mini player, **F** statistics, **F1** controls guide and **F2** releases the mouse.
 
-## Problemas comuns
+## Troubleshooting
+<a id="problemas-comuns"></a>
 
-| O que acontece | O que fazer |
+| What happens | What to do |
 | --- | --- |
-| O app não acha o PS5 | Confira se o auxiliar está aberto e se os dois estão na mesma rede. No Mac, veja **Ajustes do Sistema > Privacidade e Segurança > Rede Local** |
-| Abri o ícone no PS5 e nada carrega | O auxiliar não está em execução. Abra o `.elf` de novo pelo Payload Manager |
-| O código do amigo não funciona | Cada código vale uma vez e por pouco tempo. No PS5, em **Amigos**, escolha **Gerar novo código** |
-| O código do amigo não aparece | O PS5 precisa de internet para criar o código |
-| De longe, o código funciona mas não conecta | As duas internets não se ligaram direto. No roteador do PS5, ligue o **UPnP** ou abra a porta **UDP 41701** para o endereço do PS5. Se a operadora usa **CGNAT**, peça um IP público |
-| O app do Windows baixa a atualização e volta na versão antiga | Até a 0.9.7 o Windows não deixava trocar a pasta. Baixe o zip da versão nova uma vez; daí em diante o botão funciona |
-| O Windows pergunta se o Upvo remote pode usar a rede | Escolha **Sim**. É uma vez só, e o pedido aparece em nome do netsh, uma ferramenta do próprio Windows. Se você já disse não, entre no PS5 do amigo de novo e responda **Sim** |
-| "O Windows protegeu o computador" | O app não tem assinatura digital. Se você baixou da [página oficial](https://github.com/devstoks/upvo-remote/releases/latest), escolha **Mais informações > Executar assim mesmo**. As atualizações pelo botão do app não passam por esse aviso |
-| O antivírus apagou um arquivo | Não desligue o antivírus. Confira a soma SHA-256 na página da versão e envie o arquivo para [análise da Microsoft](https://www.microsoft.com/wdsi/filesubmission) |
-| Os amigos só conseguem entrar depois que o dono abre o app no computador | Atualize o auxiliar do PS5 para a 0.10.2: antes, ele podia ficar fora do ar depois do Modo Repouso |
-| "O dono está usando a tela direto deste PS5" | O dono escolhe **Sair** no hub e depois **Começar a jogar** de novo |
-| O controle do amigo parece atrasado | Quase sempre é a imagem que chega tarde. Use a 0.9.9 ou mais nova nos dois lados, o PS5 no cabo e Wi-Fi de 5 GHz ou cabo no amigo. Pause downloads e envios na casa do dono |
-| A tela demora para abrir | [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez): assim ela já fica aberta enquanto houver amigos na sala. O **Registro** do PS5 mostra quanto cada etapa levou |
-| A tela do amigo não abre | O controle continua funcionando. No PS5, abra **Registro** logo depois: ele diz em que passo parou. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
-| Meu controle desliga quando um amigo abre a tela, ou a tela cai quando eu entro na TV | A tela está usando o seu perfil. [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez) |
-| Aparece um jogador que ninguém controla | É o controle que o Uso Remoto cria. A partir da 0.9.5 ele fica com um dos amigos. Atualize o auxiliar do PS5 |
-| O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
-| A imagem trava ou perde qualidade | Sozinho, diminua a taxa de bits em **Configurações > Imagem**. Com amigos, volte a qualidade para **Recomendada** ou **Mínima**. Cabo ou Wi-Fi de 5 GHz também ajudam |
-| "Uso remoto conectado" fica na tela | É um aviso do próprio PS5. Para tirar dos jogos, abra no console **Configurações > Sistema > Uso remoto** e ligue **Ocultar status de conexão do Uso remoto**. Segundo a Sony, ele aparece quando há outro usuário conectado: jogando sozinho, sair dos outros perfis deve tirá-lo também da tela inicial |
-| A imagem dos amigos está pixelada | O dono pode escolher **Alta** ou **Excelente** em [Qualidade para os amigos](#qualidade-para-os-amigos), se tiver envio de sobra |
-| O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |
+| The app can't find the PS5 | Check that the helper is open and that both are on the same network. On a Mac, see **System Settings > Privacy & Security > Local Network** |
+| I opened the icon on the PS5 and nothing loads | The helper isn't running. Open the `.elf` again with Payload Manager |
+| The friend's code doesn't work | Each code works once and for a short time. On the PS5, under **Friends**, choose **New code** |
+| The friend's code doesn't appear | The PS5 needs internet to make the code |
+| From far away, the code works but it doesn't connect | The two internet connections couldn't reach each other directly. On the PS5's router, turn on **UPnP** or open port **UDP 41701** to the PS5's address. If your provider uses **CGNAT**, ask for a public IP |
+| Windows asks whether Upvo remote may use the network | Choose **Yes**. It asks once, in the name of netsh, a tool of Windows itself. If you said no before, join your friend's PS5 again and answer **Yes** |
+| "Windows protected your PC" | The app has no digital signature. If you downloaded it from the [official page](https://github.com/devstoks/upvo-remote/releases/latest), choose **More info > Run anyway**. Updates made by the app don't go through this warning |
+| The antivirus deleted a file | Don't turn the antivirus off. Check the SHA-256 on the release page and send the file for [Microsoft's analysis](https://www.microsoft.com/wdsi/filesubmission) |
+| Friends can only join after the owner opens the app on the computer | Update the PS5 helper to 0.10.2 or newer: before that, it could stay offline after Rest Mode |
+| "The owner is streaming straight from this PS5" | The owner chooses **Leave** in the hub and then **Start playing** again |
+| A friend's controls feel late | It is almost always the picture that arrives late. See [how to get the lowest latency](#how-to-get-the-lowest-latency) |
+| The screen takes long to open | [Prepare a profile just for it](#prepare-the-screens-profile-once): it then stays open while there are friends in the room. **Record**, on the PS5, shows how long each step took |
+| The friend's screen doesn't open | The controller keeps working. On the PS5, open **Record** right after: it says at which step it stopped. If the helper closes because of the screen, it opens with the screen off next time; turn it on again under Friends |
+| My controller turns off when a friend opens the screen, or the screen drops when I log in on the TV | The screen is using your profile. [Prepare a profile just for it](#prepare-the-screens-profile-once) |
+| A player that nobody controls appears | It is the controller that Remote Play creates. Since 0.9.5, one of the friends gets it. Update the PS5 helper |
+| The game doesn't tell the players apart | Each person has to press **PS** and choose a different profile |
+| The picture freezes or loses quality | Alone, lower the bitrate under **Settings > Picture**. With friends, go back to **Recommended** or **Minimum**. A cable or 5 GHz Wi-Fi helps too |
+| The friends' picture is blocky | The owner can choose **High** or **Excellent** under [Picture quality for friends](#picture-quality-for-friends), with upload to spare |
+| "Remote Play connected" stays on the screen | It is the PS5's own notice. To take it off games, open **Settings > System > Remote Play** on the console and turn on **Hide Remote Play Connection Status**. Sony says it appears when another user is logged in: when you play alone, logging the other profiles out should remove it from the home screen too |
+| The app doesn't update itself on the Mac | It has to be in the Applications folder |
 
-Se não resolver, [abra uma issue](https://github.com/devstoks/upvo-remote/issues) com uma foto da página **Registro** do PS5 ou com o arquivo de **Meu PS5 >
-Opções de perfil e conexão > Exportar diagnóstico**. Leia o arquivo antes de publicar e **nunca** poste o código de 6 números.
+If that doesn't solve it, [open an issue](https://github.com/devstoks/upvo-remote/issues) with a photo of the PS5's **Record** page, or with the file from **My PS5 >
+Profile & connection options > Export diagnostics**. Read the file before you post it, and **never** post the 6-digit code.
 
-## Como funciona
+## How it works
 
 ```mermaid
 flowchart LR
   subgraph PS5
-    U[Uso Remoto do PS5]
-    H[Auxiliar do Upvo remote]
+    U[The PS5's Remote Play]
+    H[Upvo remote's helper]
   end
-  D[App do dono] <-- "imagem e controles" --> U
-  D <-- "pareamento e aprovação" --> H
-  H <-- "tela para todos" --> U
-  A1[Amigo 1] <-- "controle próprio e tela" --> H
-  A2[Amigo 2] <-- "controle próprio e tela" --> H
-  S[(Servidor Orbit Link)] -. "só apresenta os aparelhos" .- H
+  D[Owner's app] <-- "picture and controls" --> U
+  D <-- "pairing and approval" --> H
+  H <-- "screen for everybody" --> U
+  A1[Friend 1] <-- "own controller and screen" --> H
+  A2[Friend 2] <-- "own controller and screen" --> H
+  S[(Orbit Link server)] -. "only introduces the devices" .- H
   S -.- A1
   S -.- A2
 ```
 
-- **O auxiliar** lê o perfil aberto e obtém o PIN do Uso Remoto dentro do console. Por isso não é preciso entrar na PSN.
-- **Cada amigo** vira um controle virtual que o PS5 enxerga como um DualSense separado.
-- **A tela para todos** existe porque o Uso Remoto atende um aparelho só: o auxiliar é esse aparelho e repassa o vídeo (720p ou 1080p, 60 quadros) a quem quiser ver.
-- **O Orbit Link** apresenta os aparelhos uns aos outros. Depois disso, imagem e comandos vão direto e cifrados entre eles.
+- **The helper** reads the open profile and gets the Remote Play PIN inside the console. That is why no PSN login is needed.
+- **Each friend** becomes a virtual controller that the PS5 sees as a separate DualSense.
+- **The screen for everybody** exists because Remote Play serves one device: the helper is that device, and passes the video (540p to 1080p, 60 fps) on to whoever wants to see it.
+- **Orbit Link** introduces the devices to each other. After that, picture and controls go directly between them, encrypted.
 
-Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [protocol.md](source/orbit-play-0.8.1/ps5/docs/protocol.md).
+Details of the friends mode are in [docs/SALA.md](docs/SALA.md) (in Portuguese), and of the protocol in [protocol.md](source/orbit-play-0.8.1/ps5/docs/protocol.md).
 
-## Privacidade e segurança
-- O projeto não tem conta, anúncio nem coleta de dados. O app só pergunta ao GitHub qual é a versão mais nova, e dá para desligar isso no computador.
-- Pareamentos e chaves ficam no seu aparelho e no seu PS5.
-- **Código de 6 números** dá acesso de dono. **Código de amigo** só permite *pedir* para entrar. Não confunda os dois.
-- Na rede de casa, a comunicação com o auxiliar usa HTTP sem criptografia. Use uma rede em que você confia.
-- Quem pareou direto na sua rede local guarda a chave do Uso Remoto, e removê-lo da lista de amigos não apaga essa chave.
-- Fora de casa, o app usa por enquanto o servidor público do Orbit Link (`link.orbitplay.dev`), que não é mantido por este projeto.
-- As atualizações vêm deste repositório e só são instaladas se o arquivo bater com o tamanho e a soma SHA-256 publicados.
+## Privacy and security
+- No account, no ads and no data collection. The app only asks GitHub which version is the latest, and on the computer you can turn that off.
+- Pairings and keys stay on your device and on your PS5.
+- The **6-digit code** gives owner access. The **friend's code** only lets somebody *ask* to join. Don't mix them up.
+- On your home network, the app talks to the helper over plain HTTP. Use a network you trust.
+- Whoever paired directly on your local network keeps the Remote Play key, and removing them from the friends list doesn't erase that key.
+- Away from home, the app uses Orbit Link's public server for now (`link.orbitplay.dev`), which this project doesn't run.
+- Updates come from this repository and are installed only if the file matches the published size and SHA-256.
 
-## O que foi testado
+## What has been tested
 
-| | Situação |
+| | Status |
 | --- | --- |
-| Jogar do Mac e do Android, em casa e fora | Funcionou em um PS5 14.23 com ElNino, em versões anteriores |
-| Controles virtuais dos amigos na mesma rede | Funcionou no mesmo PS5, com um programa de teste |
-| Amigos entrando pelo app, com a tela para todos | Funcionou no mesmo PS5 com um Mac e celulares, na 0.9.1 |
-| Imagem em UDP e qualidade automática, da 0.9.9 | Medidas em rede simulada, com o túnel real, e usadas em partida real entre dois estados |
-| Tela dentro do app e qualidades para os amigos, da 0.10.0 e da 0.11.0 | Testes simulados; falta confirmar no console, no Mac e no Windows |
-| Volta do PS5 à internet depois de perder a rede e pergunta do Firewall, da 0.10.2 | Testes simulados; falta confirmar no console e no Windows |
-| Quatro jogadores e a volta automática da tela | Testes simulados; falta confirmar no console |
-| Windows | O app abre e se conecta ao servidor em PCs reais. A ligação de longe depende da rede de cada um |
-| Outros firmwares | Não testados por este projeto |
+| Playing from a Mac and Android, at home and away | Worked on a PS5 on 14.23 with ElNino |
+| Three friends at the same time, two from another state | Worked on the same PS5, on Wi-Fi. See [Latency](#latency) |
+| Friends joining from a Mac, Windows and phones, with the screen for everybody | Worked on the same PS5 |
+| The four qualities and the screen inside the app, from 0.10.0 and 0.11.0 | Simulated tests. HEVC and 1080p for friends still to be confirmed on the console |
+| The PS5 coming back online after losing the network, and the Firewall question, from 0.10.2 | Simulated tests; still to be confirmed on the console and on Windows |
+| Long-distance connection | Depends on each person's network. Some providers block direct connections |
+| Other firmwares | Not tested by this project |
 
-## Para quem desenvolve
+## For developers
 
-| Pasta | O que tem |
+| Folder | What is in it |
 | --- | --- |
-| `source/orbit-play-0.8.1/app` | App do computador (Python e Qt) |
-| `source/orbit-play-0.8.1/ps5` | Auxiliar do PS5 (C) |
+| `source/orbit-play-0.8.1/app` | Computer app (Python and Qt) |
+| `source/orbit-play-0.8.1/ps5` | PS5 helper (C) |
 | `source/orbit-play-0.8.1/link` | Orbit Link (Rust) |
-| `source/orbit-android` | App Android, como mudanças sobre o Momiji |
-| `source/chiaki` | Biblioteca de Remote Play usada na tela para todos |
-| `source/vpad` | Controles virtuais |
-| `source/brand` | Marca e ícones |
-| `docs`, `logs` | Documentação e registros de build e teste |
+| `source/orbit-play-0.8.1/tools/latency` | The latency tests |
+| `source/orbit-android` | Android app, as changes on top of Momiji |
+| `source/chiaki` | The Remote Play library used by the screen for everybody |
+| `source/vpad` | Virtual controllers |
+| `source/brand` | Brand and icons |
+| `docs`, `logs` | Documentation, and build and test records |
 
 ```sh
-./build-mac.sh                                        # auxiliar do PS5, com o Docker aberto
-./source/orbit-android/build-apk.sh --instalar        # APK, instalando antes o que falta pelo Homebrew
-make -C source/orbit-play-0.8.1/ps5 test              # testes do auxiliar, sem console
-make -C source/orbit-play-0.8.1/ps5 test-screen       # o receptor de vídeo real, com verificação de memória
-./publicar.sh                                         # publica a versão atual no GitHub
+./build-mac.sh                                        # PS5 helper, with Docker open
+./source/orbit-android/build-apk.sh --instalar        # APK, installing what is missing with Homebrew first
+make -C source/orbit-play-0.8.1/ps5 test              # helper tests, no console needed
+make -C source/orbit-play-0.8.1/ps5 test-screen       # the real video receiver, with memory checks
+./publicar.sh                                         # publishes the current version on GitHub
 ```
 
-- Os apps de Mac e Windows são montados por [`app/tools/repack.py`](source/orbit-play-0.8.1/app/tools/repack.py) a partir das versões oficiais do Orbit Play 0.8.1, que trazem o motor de vídeo já compilado.
-- A chave que assina o APK fica em `~/.orbit-mobile`, fora do repositório. Sem ela, o Android recusa atualizar o app: guarde uma cópia.
-- A tag `original-0.8.1` guarda o Orbit Play sem alterações, para comparação.
+- The Mac and Windows apps are put together by [`app/tools/repack.py`](source/orbit-play-0.8.1/app/tools/repack.py) from the official Orbit Play 0.8.1 releases, which bring the video engine already compiled.
+- The key that signs the APK is in `~/.orbit-mobile`, outside the repository. Without it, Android refuses to update the app: keep a copy.
+- The `original-0.8.1` tag keeps Orbit Play unchanged, for comparison.
 
-## Créditos e licenças
-O Upvo remote só existe por causa destes projetos: **Orbit Play** (saawant12), **Momiji** (Yazan Jarrar), **Chiaki** (Florian Märkl),
-**chiaki-ng** (Street Pea), **chiaki-py** (Rothen), **PS5 Payload SDK** (John Törnblom e colaboradores) e **ps5-wireless-pads**
-(AngelLopezTorres, X-F1REBALL-X e sinfiltros). A lista completa, com o uso e a licença de cada um, está em [CREDITS.md](CREDITS.md).
-O caminho até o firmware 14.23 veio do trabalho de EchoStretch no SDK. Nenhum desses autores endossa esta versão.
+## Made in Brazil
+🇧🇷 Upvo remote is a 100% Brazilian project. It is made in Brazil by Theeus, and tested with friends in different Brazilian states.
+It stands on open-source projects by people from other countries, credited below.
 
-O código segue as licenças dos projetos de origem: os apps são **AGPL-3.0**; o auxiliar e o motor do Orbit Link são
-**GPL-3.0-or-later**, e a biblioteca Chiaki dentro do auxiliar é **AGPL-3.0**. O texto está em [LICENSE](LICENSE) e nas pastas de cada parte.
+Follow the project on [YouTube](https://www.youtube.com/@o.theeus) and [X](https://x.com/distopkis). Problems and ideas are welcome in [Issues](https://github.com/devstoks/upvo-remote/issues), in English or Portuguese.
 
-"PlayStation", "PS5" e "DualSense" são marcas da Sony Interactive Entertainment, que não tem vínculo com este projeto.
-Use somente em um console seu e respeite as leis do seu país.
+## Credits and licenses
+Upvo remote is a modified version of [Orbit Play](https://github.com/saawant12/orbit-play-ps5), with an Android app based on [Momiji](https://github.com/yazanj082/momiji).
+It exists only because of these projects: **Orbit Play** (saawant12), **Momiji** (Yazan Jarrar), **Chiaki** (Florian Märkl),
+**chiaki-ng** (Street Pea), **chiaki-py** (Rothen), **PS5 Payload SDK** (John Törnblom and contributors) and **ps5-wireless-pads**
+(AngelLopezTorres, X-F1REBALL-X and sinfiltros). The full list, with how each one is used and its license, is in [CREDITS.md](CREDITS.md).
+Support for firmware 14.23 came from EchoStretch's work on the SDK. None of these authors endorses this version.
 
-## Acompanhe
-- **YouTube:** [@o.theeus](https://www.youtube.com/@o.theeus)
-- **X:** [@distopkis](https://x.com/distopkis)
-- **Problemas e ideias:** [issues](https://github.com/devstoks/upvo-remote/issues)
+The code follows the licenses of the projects it comes from: the apps are **AGPL-3.0**; the helper and Orbit Link's engine are
+**GPL-3.0-or-later**, and the Chiaki library inside the helper is **AGPL-3.0**. The text is in [LICENSE](LICENSE) and in each part's folder.
+
+"PlayStation", "PS5" and "DualSense" are trademarks of Sony Interactive Entertainment, which has no connection with this project.
+Use it only on a console of your own, and respect the laws of your country.
