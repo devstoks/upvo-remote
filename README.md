@@ -57,6 +57,8 @@ Ele é uma versão modificada do [Orbit Play](https://github.com/saawant12/orbit
 | **Modo local** | Só precisa do roteador, mesmo que ele esteja sem internet |
 | **Amigos** | Até 3 convidados, cada um com um controle próprio, aprovados por você |
 | **Tela para todos** | Cada amigo escolhe entre ver a tela e usar só o controle |
+| **Qualidade** | O dono escolhe entre quatro, de 540p a 1080p, e cada pessoa ajusta o que vê na própria tela |
+| **Hub no jogo** | O jogo abre dentro do app, com tela, controle, som e qualidade à mão. Em tela cheia sobra só um botão pequeno |
 | **Permissões** | Tire e devolva controle, teclado ou mouse de cada pessoa, ou remova quem quiser |
 | **Atualização** | O próprio app procura e instala a versão nova. O do computador também atualiza o PS5 |
 
@@ -91,7 +93,7 @@ Baixe em [Releases](https://github.com/devstoks/upvo-remote/releases/latest). O 
 **Windows**
 1. Extraia a pasta inteira do zip e abra `UPVORemote.exe`.
 2. Se o SmartScreen avisar, escolha **Mais informações > Executar assim mesmo**.
-3. Se o Firewall perguntar, marque redes **privadas e públicas** e permita. Se já recusou, o app mostra **Liberar no Firewall do Windows** quando a conexão falha.
+3. Ao entrar no PS5 de um amigo pela primeira vez, o Windows pergunta se o app pode usar a rede. Escolha **Sim**. É uma vez só, e a mesma pergunta conserta um bloqueio antigo.
 
 **Android**
 1. Abra o APK e permita a instalação por essa fonte quando o Android pedir.
@@ -216,7 +218,7 @@ O dono escolhe, e vale para todos: em **Amigos**, no hub ou na página Amigos do
 | **Alta** | 720p, 6 Mbps, HEVC | uns 7 Mbps |
 | **Excelente** | 1080p, 10 Mbps, HEVC | uns 11 Mbps |
 
-Se a internet não aguentar, a qualidade baixa sozinha. O HEVC só é usado quando todos que estão vendo conseguem abrir. 
+Se a internet não aguentar, a qualidade baixa sozinha. O HEVC só é usado quando todos que estão vendo conseguem abrir.
 
 **Só na sua tela.** Cada pessoa também escolhe, no próprio computador, entre **Leve** (540p a 30 quadros, para computador fraco), **Igual ao PS5** e **Mais nítida**. Isso não muda a imagem dos outros nem o uso de internet: o PS5 manda uma imagem só para todos.
 
@@ -265,7 +267,7 @@ Abra o ícone **Upvo remote** na tela inicial do console, com o auxiliar já em 
 ![Hub do Android](docs/imagens/android-hub.png)
 
 ## Teclado e mouse
-Estas são as teclas de fábrica no computador. Mude em **Controles**.
+Estas são as teclas de fábrica no computador. Mude em **Configurações > Controles**.
 
 | Tecla | Ação | Tecla | Ação |
 | --- | --- | --- | --- |
@@ -276,7 +278,7 @@ Estas são as teclas de fábrica no computador. Mude em **Controles**.
 | Q / E | L1 / R1 | P | Botão PS |
 | 1 / 3 | L2 / R2 | Tab ou clique do meio | Touchpad |
 
-No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer, **F** estatísticas, **F1** guia dos controles e **F2** solta o mouse.
+Durante o jogo: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer, **F** estatísticas, **F1** guia dos controles e **F2** solta o mouse.
 
 ## Problemas comuns
 
@@ -292,7 +294,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | "O Windows protegeu o computador" | O app não tem assinatura digital. Se você baixou da [página oficial](https://github.com/devstoks/upvo-remote/releases/latest), escolha **Mais informações > Executar assim mesmo**. As atualizações pelo botão do app não passam por esse aviso |
 | O antivírus apagou um arquivo | Não desligue o antivírus. Confira a soma SHA-256 na página da versão e envie o arquivo para [análise da Microsoft](https://www.microsoft.com/wdsi/filesubmission) |
 | Os amigos só conseguem entrar depois que o dono abre o app no computador | Atualize o auxiliar do PS5 para a 0.10.2: antes, ele podia ficar fora do ar depois do Modo Repouso |
-| "O dono está usando a tela direto deste PS5" | O dono fecha o player e clica em Começar a jogar de novo |
+| "O dono está usando a tela direto deste PS5" | O dono escolhe **Sair** no hub e depois **Começar a jogar** de novo |
 | O controle do amigo parece atrasado | Quase sempre é a imagem que chega tarde. Use a 0.9.9 ou mais nova nos dois lados, o PS5 no cabo e Wi-Fi de 5 GHz ou cabo no amigo. Pause downloads e envios na casa do dono |
 | A tela demora para abrir | [Prepare um perfil só para ela](#preparar-o-perfil-da-tela-uma-vez): assim ela já fica aberta enquanto houver amigos na sala. O **Registro** do PS5 mostra quanto cada etapa levou |
 | A tela do amigo não abre | O controle continua funcionando. No PS5, abra **Registro** logo depois: ele diz em que passo parou. Se o auxiliar fechar por causa da tela, na próxima vez ele abre com ela desligada; ligue de novo em Amigos |
@@ -300,7 +302,7 @@ No player: **M** microfone, **N** som, **B** formato da imagem, **T** miniplayer
 | Aparece um jogador que ninguém controla | É o controle que o Uso Remoto cria. A partir da 0.9.5 ele fica com um dos amigos. Atualize o auxiliar do PS5 |
 | O jogo não separa os jogadores | Cada pessoa precisa apertar **PS** e escolher um perfil diferente |
 | A imagem trava ou perde qualidade | Sozinho, diminua a taxa de bits em **Configurações > Imagem**. Com amigos, volte a qualidade para **Recomendada** ou **Mínima**. Cabo ou Wi-Fi de 5 GHz também ajudam |
-| "Uso remoto conectado" fica na tela do jogo | É um aviso do próprio PS5. No console, abra **Configurações > Sistema > Uso remoto** e ligue **Ocultar status de conexão do Uso remoto** |
+| "Uso remoto conectado" fica na tela | É um aviso do próprio PS5. Para tirar dos jogos, abra no console **Configurações > Sistema > Uso remoto** e ligue **Ocultar status de conexão do Uso remoto**. Segundo a Sony, ele aparece quando há outro usuário conectado: jogando sozinho, sair dos outros perfis deve tirá-lo também da tela inicial |
 | A imagem dos amigos está pixelada | O dono pode escolher **Alta** ou **Excelente** em [Qualidade para os amigos](#qualidade-para-os-amigos), se tiver envio de sobra |
 | O app não se atualiza no Mac | Ele precisa estar na pasta Aplicativos |
 
@@ -350,6 +352,7 @@ Detalhes do modo com amigos em [docs/SALA.md](docs/SALA.md) e do protocolo em [p
 | Amigos entrando pelo app, com a tela para todos | Funcionou no mesmo PS5 com um Mac e celulares, na 0.9.1 |
 | Imagem em UDP e qualidade automática, da 0.9.9 | Medidas em rede simulada, com o túnel real, e usadas em partida real entre dois estados |
 | Tela dentro do app e qualidades para os amigos, da 0.10.0 e da 0.11.0 | Testes simulados; falta confirmar no console, no Mac e no Windows |
+| Volta do PS5 à internet depois de perder a rede e pergunta do Firewall, da 0.10.2 | Testes simulados; falta confirmar no console e no Windows |
 | Quatro jogadores e a volta automática da tela | Testes simulados; falta confirmar no console |
 | Windows | O app abre e se conecta ao servidor em PCs reais. A ligação de longe depende da rede de cada um |
 | Outros firmwares | Não testados por este projeto |
